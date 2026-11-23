@@ -1,0 +1,109 @@
+@import "@fontsource-variable/inter";
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Hëna design tokens. Components use the semantic names (bg-surface, text-muted …),
+ * never raw palette values, so light/dark mode is a single switch of variables.
+ */
+:root {
+  --c-bg: #f6f7f9;
+  --c-surface: #ffffff;
+  --c-surface-2: #eef1f5;
+  --c-border: #dde2ea;
+  --c-text: #14213d;
+  --c-muted: #56627a;
+  --c-primary: #13315c;
+  --c-primary-hover: #0d2445;
+  --c-primary-fg: #ffffff;
+  --c-accent: #b45309;
+  --c-ring: #3b6fb6;
+  --c-danger: #b42318;
+  --c-danger-bg: #fdecea;
+  --c-success: #127a4b;
+  --c-success-bg: #e7f6ee;
+  --c-warning: #9a5b00;
+  --c-warning-bg: #fff4de;
+
+  /* Provenance badges */
+  --c-real: #127a4b;
+  --c-real-bg: #e7f6ee;
+  --c-derived: #1d5fb8;
+  --c-derived-bg: #e8f0fc;
+  --c-simulated: #7a3db8;
+  --c-simulated-bg: #f3ebfc;
+  color-scheme: light;
+}
+
+.dark {
+  --c-bg: #0c1424;
+  --c-surface: #121c30;
+  --c-surface-2: #1a2640;
+  --c-border: #27354f;
+  --c-text: #e6ebf3;
+  --c-muted: #9aa8c0;
+  --c-primary: #8fb4ec;
+  --c-primary-hover: #a9c6f1;
+  --c-primary-fg: #0c1424;
+  --c-accent: #f0a54a;
+  --c-ring: #8fb4ec;
+  --c-danger: #ff8f84;
+  --c-danger-bg: #3a1714;
+  --c-success: #5fd3a0;
+  --c-success-bg: #0f2e22;
+  --c-warning: #f5c26b;
+  --c-warning-bg: #33260c;
+
+  --c-real: #5fd3a0;
+  --c-real-bg: #0f2e22;
+  --c-derived: #8fb4ec;
+  --c-derived-bg: #14284a;
+  --c-simulated: #c9a2f2;
+  --c-simulated-bg: #2a1b40;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface-2);
+  --color-border: var(--c-border);
+  --color-text: var(--c-text);
+  --color-muted: var(--c-muted);
+  --color-primary: var(--c-primary);
+  --color-primary-hover: var(--c-primary-hover);
+  --color-primary-fg: var(--c-primary-fg);
+  --color-accent: var(--c-accent);
+  --color-ring: var(--c-ring);
+  --color-danger: var(--c-danger);
+  --color-danger-bg: var(--c-danger-bg);
+  --color-success: var(--c-success);
+  --color-success-bg: var(--c-success-bg);
+  --color-warning: var(--c-warning);
+  --color-warning-bg: var(--c-warning-bg);
+  --color-real: var(--c-real);
+  --color-real-bg: var(--c-real-bg);
+  --color-derived: var(--c-derived);
+  --color-derived-bg: var(--c-derived-bg);
+  --color-simulated: var(--c-simulated);
+  --color-simulated-bg: var(--c-simulated-bg);
+}
+
+html,
+body {
+  background: var(--c-bg);
+  color: var(--c-text);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1, "cv11" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-ring);
+  outline-offset: 2px;
+}
