@@ -71,3 +71,9 @@ def test_repository_is_clean():
     finally:
         os.chdir(old)
     assert findings == [], "\n".join(map(str, findings))
+
+
+def test_ai_coauthor_trailers_not_allowed():
+    """Commits must credit only the team: no AI-assistant noreply addresses."""
+    assert "noreply" + AT + "anthropic.com" not in scan.ALLOWED_COMMIT_EMAILS
+    assert "noreply" + AT + "github.com" in scan.ALLOWED_COMMIT_EMAILS

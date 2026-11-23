@@ -9,7 +9,7 @@ Blocks email addresses, API keys/tokens, private keys, hard-coded passwords and
   python scripts/scan_secrets.py --commits A..B    # pre-push: identities + messages
 
 The only email addresses allowed are GitHub noreply addresses
-(<id>+<user>@users.noreply.github.com) and well-known bot noreply addresses in
+(<id>+<user>@users.noreply.github.com) and GitHub's web-merge noreply address in
 commit metadata. Matches are printed redacted, never in full.
 
 Fake passwords used by tests are allowed only in test files (tests/, *.test.ts[x]);
@@ -28,7 +28,8 @@ EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-
 ALLOWED_EMAIL_RE = re.compile(r"^[0-9]+\+[A-Za-z0-9-]+@users\.noreply\.github\.com$", re.I)
 # Allowed only in commit metadata (author/committer/trailers), never in files.
 # (Assembled at runtime so this file itself contains no email address.)
-ALLOWED_COMMIT_EMAILS = {"noreply" + "@" + d for d in ("github.com", "anthropic.com")}
+# Only GitHub's own web-merge identity; AI-assistant co-author trailers are rejected.
+ALLOWED_COMMIT_EMAILS = {"noreply" + "@" + "github.com"}
 
 SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("private key", re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY")),

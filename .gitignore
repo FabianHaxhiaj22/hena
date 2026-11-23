@@ -28,3 +28,6 @@ pipeline/cache/
 .DS_Store
 Thumbs.db
 .scratch*
+
+# Claude Code personal overrides (shared settings live in .claude/settings.json)
+.claude/settings.local.json
