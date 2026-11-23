@@ -1,0 +1,52 @@
+# Local development: Postgres + FastAPI backend + Vite frontend.
+#   cp .env.example .env   # then edit the values
+#   docker compose up --build
+# App: http://localhost:5173   API: http://localhost:8000/api/health
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hena}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-hena}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-hena}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-hena}
+      HENA_SECRET_KEY: ${HENA_SECRET_KEY:?Set HENA_SECRET_KEY in .env}
+      HENA_COOKIE_SECURE: ${HENA_COOKIE_SECURE:-false}
+      HENA_SESSION_HOURS: ${HENA_SESSION_HOURS:-12}
+      HENA_ADMIN_USERNAME: ${HENA_ADMIN_USERNAME:-}
+      HENA_ADMIN_PASSWORD: ${HENA_ADMIN_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      target: dev
+    environment:
+      HENA_API_PROXY: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./frontend/src:/app/src
+
+volumes:
+  pgdata:
