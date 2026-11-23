@@ -1,0 +1,11 @@
+# Sourced by hooks: find a Python 3 interpreter (Linux/macOS/Windows Git Bash).
+hena_python() {
+  root=$(git rev-parse --show-toplevel)
+  for c in "$root/.venv/Scripts/python.exe" "$root/.venv/bin/python" python3 python "py -3"; do
+    if $c -c "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)" >/dev/null 2>&1; then
+      echo "$c"; return 0
+    fi
+  done
+  echo "hena hooks: Python 3 not found; cannot run the privacy scan." >&2
+  return 1
+}

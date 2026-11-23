@@ -1,0 +1,20 @@
+#!/bin/sh
+# Credits the whole team on every commit: appends a Co-authored-by trailer for each
+# team member who is NOT the committer, skipping trailers that already exist.
+# Enable once per clone:  git config core.hooksPath .githooks
+MSG_FILE="$1"
+TEAM_FILE="$(git rev-parse --show-toplevel)/.githooks/team"
+[ -f "$TEAM_FILE" ] || exit 0
+
+committer_email=$(git var GIT_COMMITTER_IDENT | sed -n 's/.*<\(.*\)>.*/\1/p' | tr 'A-Z' 'a-z')
+
+grep -v '^[[:space:]]*#' "$TEAM_FILE" | grep '|' | while IFS='|' read -r name email; do
+  [ -n "$email" ] || continue
+  lower=$(printf '%s' "$email" | tr 'A-Z' 'a-z')
+  [ "$lower" = "$committer_email" ] && continue
+  # Already credited (any casing of the trailer key)?
+  grep -qiF "<$email>" "$MSG_FILE" && continue
+  git interpret-trailers --in-place --if-exists addIfDifferent \
+    --trailer "Co-authored-by: $name <$email>" "$MSG_FILE"
+done
+exit 0

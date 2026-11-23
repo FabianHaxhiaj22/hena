@@ -1,0 +1,17 @@
+#!/bin/sh
+# Blocks commits whose staged changes contain email addresses, keys or passwords,
+# and commits made with a non-noreply git identity.
+. "$(git rev-parse --show-toplevel)/.githooks/_python"
+PY=$(hena_python) || exit 1
+
+email=$(git config user.email)
+case "$email" in
+  *@users.noreply.github.com) ;;
+  *)
+    echo "[FAIL] git user.email is not a GitHub noreply address." >&2
+    echo "  Run: git config user.email '<id>+<username>@users.noreply.github.com'" >&2
+    echo "  (see README → Privacy setup)" >&2
+    exit 1 ;;
+esac
+
+exec $PY "$(git rev-parse --show-toplevel)/scripts/scan_secrets.py" --staged
