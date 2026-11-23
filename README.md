@@ -64,11 +64,15 @@ We never commit personal emails, phones or addresses. Git identities use GitHub
    git config core.hooksPath .githooks
    ```
 
+   Instead of the two `user.*` lines, team members can run `scripts/set-author <fabian|avni|arbi>`.
+   Each commit must be authored by the member who did the work. See
+   [CONTRIBUTING.md → Authorship](CONTRIBUTING.md#authorship-who-did-the-work-is-the-author).
+
 The hooks in [.githooks/](.githooks/) then:
 
 * **prepare-commit-msg** – adds `Co-authored-by:` trailers for every team member who
-  is not the committer (no duplicates), so every commit credits all three of us.
-* **pre-commit** – refuses a non-noreply `user.email` and scans the staged changes for
+  is not the commit's author (no duplicates), so every commit credits all three of us.
+* **pre-commit** – refuses a non-noreply author or committer and scans the staged changes for
   email addresses, API keys, tokens, private keys, hard-coded passwords and `.env` files.
 * **pre-push** – scans all tracked files plus the author/committer/trailer emails of
   the commits being pushed; the push is aborted on any finding.

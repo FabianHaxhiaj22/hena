@@ -1,0 +1,98 @@
+#!/bin/sh
+# Switch the active commit author for this clone, so every commit is authored by
+# the team member who actually did the work (and they appear as GitHub contributors).
+#
+#   scripts/set-author fabian|avni|arbi      make that member the author (git user.name/user.email)
+#   scripts/set-author                       show who is active now
+#   scripts/set-author --committer fabian    pin the committer identity for this machine (once)
+#
+# Only the local repo config is changed. Existing commits are never touched.
+# Identities come from .githooks/team and are GitHub noreply addresses only.
+#
+# Internal modes used by the Claude Code hooks in .claude/settings.json:
+#   --session-start   forget the session's author confirmation, tell Claude to ask
+#   --check-commit    block `git commit` until set-author has run in this session
+set -eu
+
+root=$(git rev-parse --show-toplevel)
+team="$root/.githooks/team"
+marker="$(git rev-parse --absolute-git-dir)/hena-session-author"
+
+members() { grep -v '^[[:space:]]*#' "$team" | grep '|'; }
+keys() { members | cut -d'|' -f1 | paste -sd'|' -; }
+lookup() { members | awk -F'|' -v k="$1" 'tolower($1) == tolower(k) { print; exit }'; }
+ident() { git var "$1" 2>/dev/null | sed 's/ [0-9][0-9]* [-+][0-9][0-9]*$//' || echo "(not set)"; }
+
+resolve() {
+  row=$(lookup "$1")
+  if [ -z "$row" ]; then
+    echo "set-author: unknown member '$1'. Use one of: $(keys)" >&2
+    exit 2
+  fi
+  name=$(printf '%s' "$row" | cut -d'|' -f2)
+  email=$(printf '%s' "$row" | cut -d'|' -f3)
+  case "$email" in
+    *@users.noreply.github.com) ;;
+    *) echo "set-author: $email is not a GitHub noreply address; fix .githooks/team" >&2; exit 2 ;;
+  esac
+}
+
+show() {
+  echo "Active author:  $(ident GIT_AUTHOR_IDENT)"
+  echo "Committer:      $(ident GIT_COMMITTER_IDENT)"
+}
+
+case "${1:-}" in
+  "" | --show | -s)
+    show
+    ;;
+
+  --committer)
+    resolve "${2:?usage: scripts/set-author --committer <$(keys)>}"
+    git config --local committer.name "$name"
+    git config --local committer.email "$email"
+    echo "Committer pinned to $name <$email> for this clone."
+    show
+    ;;
+
+  --session-start)
+    rm -f "$marker"
+    author=$(ident GIT_AUTHOR_IDENT)
+    msg="Hena authorship rule: at the start of this session ask the user who is working (fabian, avni or arbi), then run 'scripts/set-author <name>' and confirm the active author with the user before the first commit. Git config currently has author: ${author}. Never change the author of existing commits."
+    msg=$(printf '%s' "$msg" | sed 's/\\/\\\\/g; s/"/\\"/g')
+    printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$msg"
+    ;;
+
+  --check-commit)
+    # Hook input (JSON) arrives on stdin. Only an actual `git ... commit` call is
+    # guarded; the hook's `if` filter can also let through unrelated commands.
+    input=""
+    [ -t 0 ] || input=$(cat)
+    if [ -n "$input" ] &&
+      ! printf '%s' "$input" | grep -Eq 'git([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+commit([^-a-z]|$)'; then
+      exit 0
+    fi
+    if [ ! -f "$marker" ]; then
+      reason="No author confirmed in this session. Ask the user who is working, run scripts/set-author <$(keys)>, confirm the active author with them, then commit."
+      printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$reason"
+    fi
+    ;;
+
+  -h | --help)
+    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+    ;;
+
+  -*)
+    echo "set-author: unknown option '$1' (see --help)" >&2
+    exit 2
+    ;;
+
+  *)
+    resolve "$1"
+    git config --local user.name "$name"
+    git config --local user.email "$email"
+    printf '%s %s\n' "$(printf '%s' "$1" | tr 'A-Z' 'a-z')" "$(date +%Y-%m-%dT%H:%M:%S)" > "$marker"
+    echo "Now working: $name <$email>"
+    show
+    ;;
+esac

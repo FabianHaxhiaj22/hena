@@ -16,6 +16,42 @@ Do the **Privacy setup** in the [README](README.md#1-privacy-setup-required-for-
 noreply git email, GitHub email-privacy settings, and `git config core.hooksPath .githooks`.
 Never bypass the hooks with `--no-verify`.
 
+## Authorship: who did the work is the author
+
+Most work happens on Fabian's computer, but every commit must be **authored by the team
+member who actually did that work**, so all three of us show up as GitHub contributors.
+The committer stays the person whose machine it is.
+
+```sh
+scripts/set-author avni        # switch the author: fabian | avni | arbi
+scripts/set-author             # show who is active (author + committer)
+```
+
+`set-author` sets this clone's `git user.name` / `user.email` to the member's name and
+GitHub noreply address, from [.githooks/team](.githooks/team). On the shared machine, the
+committer was pinned once with `scripts/set-author --committer fabian` (it sets
+`committer.name` / `committer.email`), so commits read *authored by Avni, committed by
+Fabian*. On your own clone you can skip `--committer`. Author and committer are then both you.
+
+Rules:
+
+1. **Switch before you start**, not before you commit. Run `scripts/set-author <you>` when
+   you sit down. Check `scripts/set-author` (no argument) when in doubt.
+2. **Co-authors are automatic.** The `prepare-commit-msg` hook adds a `Co-authored-by` trailer
+   for every member who is *not* the commit's author, never twice and never for the author.
+3. **Never change the author of existing commits**: no `--reset-author`, `--author=…` on
+   someone else's commit, `rebase --exec`, `filter-branch` or `filter-repo` to "fix" authors.
+   A wrong author on an unpushed commit is fixed by its own author amending it. Ask the team first.
+4. The `pre-commit` hook refuses any commit whose author or committer is not a GitHub
+   noreply address.
+
+**With Claude Code:** [.claude/settings.json](.claude/settings.json) has two hooks. At the
+start of every session a `SessionStart` hook tells Claude to ask who is working. Claude then
+runs `scripts/set-author <name>` and confirms the active author with you before the first
+commit. A `PreToolUse` hook blocks `git commit` until `set-author` has run in that session.
+The marker is `.git/hena-session-author` and is never committed. Claude Code adds no
+co-author trailer of its own (`attribution` is empty).
+
 ## Branch workflow
 
 `main` is always deployable. Nobody pushes directly to `main` after the initial skeleton.
@@ -25,8 +61,9 @@ Never bypass the hooks with `--no-verify`.
    git switch main && git pull
    git switch -c <name>/<short-topic>      # e.g. avni/red-flags, arbi/llm-quantities
    ```
-2. Commit in small steps with clear messages (see below). The hook adds the
-   `Co-authored-by` trailers for the rest of the team automatically.
+2. Make sure the right author is active (`scripts/set-author`), then commit in small steps
+   with clear messages (see below). The hook adds the `Co-authored-by` trailers for the
+   rest of the team automatically.
 3. Push and open a pull request:
    ```sh
    git push -u origin HEAD

@@ -1,17 +1,30 @@
 #!/bin/sh
 # Credits the whole team on every commit: appends a Co-authored-by trailer for each
-# team member who is NOT the committer, skipping trailers that already exist.
+# team member who is NOT the author of the commit, never twice, and never for the
+# author themselves. The author is whoever scripts/set-author made active (or
+# --author=..., or the original author when amending).
 # Enable once per clone:  git config core.hooksPath .githooks
 MSG_FILE="$1"
 TEAM_FILE="$(git rev-parse --show-toplevel)/.githooks/team"
 [ -f "$TEAM_FILE" ] || exit 0
 
-committer_email=$(git var GIT_COMMITTER_IDENT | sed -n 's/.*<\(.*\)>.*/\1/p' | tr 'A-Z' 'a-z')
+author_email=$(git var GIT_AUTHOR_IDENT | sed -n 's/.*<\(.*\)>.*/\1/p' | tr 'A-Z' 'a-z')
 
-grep -v '^[[:space:]]*#' "$TEAM_FILE" | grep '|' | while IFS='|' read -r name email; do
+# Drop a trailer that credits the author as their own co-author (e.g. after
+# `git commit --amend --reset-author` under a different member).
+if [ -n "$author_email" ]; then
+  tmp="$MSG_FILE.hena-tmp"
+  awk -v e="<$author_email>" '
+    { l = tolower($0) }
+    l ~ /^co-authored-by:/ && index(l, e) { next }
+    { print }
+  ' "$MSG_FILE" > "$tmp" && mv "$tmp" "$MSG_FILE"
+fi
+
+grep -v '^[[:space:]]*#' "$TEAM_FILE" | grep '|' | while IFS='|' read -r _key name email; do
   [ -n "$email" ] || continue
   lower=$(printf '%s' "$email" | tr 'A-Z' 'a-z')
-  [ "$lower" = "$committer_email" ] && continue
+  [ "$lower" = "$author_email" ] && continue
   # Already credited (any casing of the trailer key)?
   grep -qiF "<$email>" "$MSG_FILE" && continue
   git interpret-trailers --in-place --if-exists addIfDifferent \

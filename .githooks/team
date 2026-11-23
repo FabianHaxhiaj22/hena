@@ -1,5 +1,5 @@
-# Hëna team — used by prepare-commit-msg to add Co-authored-by trailers.
-# Format: Full Name|GitHub noreply email (never a personal email).
-Fabian Haxhiaj|187953086+FabianHaxhiaj22@users.noreply.github.com
-Avni Zeneli|193510836+Duke-sketch@users.noreply.github.com
-Arbi Varvarica|265744786+A4bi@users.noreply.github.com
+# Hëna team — used by scripts/set-author and the prepare-commit-msg hook.
+# Format: key|Full Name|GitHub noreply email (never a personal email).
+fabian|Fabian Haxhiaj|187953086+FabianHaxhiaj22@users.noreply.github.com
+avni|Avni Zeneli|193510836+Duke-sketch@users.noreply.github.com
+arbi|Arbi Varvarica|265744786+A4bi@users.noreply.github.com
