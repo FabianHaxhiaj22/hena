@@ -36,8 +36,12 @@ LABELS_SQ = {
 
 
 def deadline_days(df: pd.DataFrame) -> pd.Series:
+    """Whole days from announcement to the submission deadline (never negative).
+
+    Postgres returns the deadline timezone-aware, SQLite naive: both become UTC dates.
+    """
     start = pd.to_datetime(df["announced_on"])
-    end = pd.to_datetime(df["deadline"]).dt.normalize()
+    end = pd.to_datetime(df["deadline"], utc=True).dt.tz_convert(None).dt.normalize()
     return (end - start).dt.days.clip(lower=0)
 
 

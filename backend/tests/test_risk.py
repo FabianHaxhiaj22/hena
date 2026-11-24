@@ -91,6 +91,16 @@ def test_short_deadline_is_relative_to_the_procedure_median():
     }
 
 
+def test_deadline_days_with_naive_and_timezone_aware_deadlines():
+    from datetime import UTC
+
+    from app.risk.flags import deadline_days
+
+    naive = frame([tender(1, deadline=datetime(2022, 3, 21, 12))])
+    aware = frame([tender(1, deadline=datetime(2022, 3, 21, 12, tzinfo=UTC))])
+    assert deadline_days(naive).tolist() == deadline_days(aware).tolist() == [20]
+
+
 def test_repeat_winner_needs_share_and_volume():
     rows = [tender(i, winner_id=7) for i in range(1, 5)] + [tender(i) for i in range(5, 7)]
     out = compute_flags(frame(rows), NO_APPEALS, T)  # 4 of 6 wins = 67% ≥ 50%
