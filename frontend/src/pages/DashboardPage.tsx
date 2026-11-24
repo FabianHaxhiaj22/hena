@@ -14,21 +14,32 @@ const STATS: { key: keyof Overview; label: string; icon: typeof FileText }[] = [
   { key: "appeals", label: "Ankesa në KPP", icon: Gavel },
 ];
 
-const ROADMAP = [
+type Status = "done" | "active" | "planned";
+
+const STATUS: Record<Status, { label: string; cls: string }> = {
+  done: { label: "Përfunduar", cls: "bg-success-bg text-success" },
+  active: { label: "Në punë", cls: "bg-warning-bg text-warning" },
+  planned: { label: "E planifikuar", cls: "bg-surface-2 text-muted" },
+};
+
+const ROADMAP: { phase: string; title: string; body: string; status: Status }[] = [
   {
     phase: "Faza 2",
     title: "Të dhënat sintetike",
     body: "Tenderë, institucione, kompani dhe ankesa fiktive, të kalibruara sipas statistikave reale të prokurimeve të shëndetësisë 2013–2025.",
+    status: "done",
   },
   {
     phase: "Faza 3",
     title: "Shtresa analitike",
-    body: "Klasifikimi në nënsektorë, treguesit e rrezikut, çmimet për njësi të nxjerra nga dokumentet, rezultati 0–100 dhe rrjeti kompani–institucion.",
+    body: "Treguesit e rrezikut, Isolation Forest, rezultati 0–100 me arsye (SHAP), klasifikimi në nënsektorë dhe rrjeti kompani–institucion.",
+    status: "active",
   },
   {
     phase: "Faza 4",
     title: "Platforma e plotë",
     body: "Kërkimi dhe filtrat, profili i kompanisë, renditja e institucioneve, rrjeti dhe eksporti CSV.",
+    status: "planned",
   },
 ];
 
@@ -82,7 +93,7 @@ export function DashboardPage() {
 
       <div>
         <Card>
-          <CardHeader title="Plani i zhvillimit" description="Çfarë vjen në fazat e ardhshme." />
+          <CardHeader title="Plani i zhvillimit" description="Ku ndodhet projekti." />
           <ol className="divide-y divide-border">
             {ROADMAP.map((r) => (
               <li key={r.phase} className="flex gap-4 px-5 py-4">
@@ -90,7 +101,14 @@ export function DashboardPage() {
                   {r.phase}
                 </span>
                 <div>
-                  <p className="font-medium">{r.title}</p>
+                  <p className="flex flex-wrap items-center gap-2 font-medium">
+                    {r.title}
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS[r.status].cls}`}
+                    >
+                      {STATUS[r.status].label}
+                    </span>
+                  </p>
                   <p className="text-sm text-muted">{r.body}</p>
                 </div>
               </li>
