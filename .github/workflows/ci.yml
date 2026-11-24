@@ -90,7 +90,7 @@ jobs:
       - run: npm run build
 
   pipeline:
-    name: Pipeline + synthetic data (lint + tests)
+    name: Pipeline, synthetic data, benchmark (lint + tests)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -109,6 +109,11 @@ jobs:
         run: pytest -q
       - name: Synthetic data tests (calibration fit, no real names, answer-key isolation)
         run: python -m pytest -q synthetic/tests
+      - name: Lint benchmark scripts
+        working-directory: benchmark
+        run: ruff check . && ruff format --check .
+      - name: Benchmark protocol tests (freeze check before the answer key is read)
+        run: python -m pytest -q benchmark/tests
 
   compose:
     name: Docker Compose smoke test

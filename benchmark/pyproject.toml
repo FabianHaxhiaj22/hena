@@ -1,0 +1,10 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+ignore = ["S603", "S607"]  # freeze.py runs `git` to record the model commit
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
