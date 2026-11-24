@@ -2,12 +2,11 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.bootstrap import ensure_first_admin
-from app.config import get_settings
 from app.db import session_factory
+from app.origins import NetworkCORSMiddleware, is_allowed_origin
 from app.routers import auth, meta, users
 
 log = logging.getLogger("hena")
@@ -29,26 +28,26 @@ async def lifespan(_: FastAPI):
 def create_app() -> FastAPI:
     app = FastAPI(title="Hëna API", version="0.1.0", lifespan=lifespan)
 
-    origins = [o.strip() for o in get_settings().cors_origins.split(",") if o.strip()]
-    if origins:
-        app.add_middleware(
-            CORSMiddleware,
-            allow_origins=origins,
-            allow_credentials=True,
-            allow_methods=["*"],
-            allow_headers=["*"],
-        )
+    # CORS only for localhost, the configured LAN and Tailscale (app/origins.py).
+    app.add_middleware(
+        NetworkCORSMiddleware,
+        allow_origins=[],
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Content-Type", "X-Hena-Request"],
+    )
 
     @app.middleware("http")
     async def csrf_guard(request: Request, call_next):
         # Session cookie is SameSite=Strict; additionally require a custom header on
-        # state-changing requests, which cross-site HTML forms cannot send.
-        if (
-            request.method not in SAFE_METHODS
-            and request.url.path.startswith("/api/")
-            and request.headers.get(CSRF_HEADER) != "1"
-        ):
-            return JSONResponse({"detail": "Kërkesë e pavlefshme."}, status_code=403)
+        # state-changing requests (cross-site HTML forms cannot send it), and refuse
+        # them outright when the browser's Origin is outside the allowed networks.
+        if request.method not in SAFE_METHODS and request.url.path.startswith("/api/"):
+            origin = request.headers.get("origin")
+            if request.headers.get(CSRF_HEADER) != "1" or (
+                origin is not None and not is_allowed_origin(origin)
+            ):
+                return JSONResponse({"detail": "Kërkesë e pavlefshme."}, status_code=403)
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "same-origin")

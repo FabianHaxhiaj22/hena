@@ -11,6 +11,8 @@ os.environ.setdefault("DATABASE_URL", f"sqlite:///{Path(_tmpdir) / 'test.db'}")
 os.environ["HENA_SECRET_KEY"] = secrets.token_urlsafe(48)
 os.environ["HENA_ADMIN_USERNAME"] = "admin"
 os.environ["HENA_ADMIN_PASSWORD"] = "Fillestar-Test-2024!"
+os.environ["HENA_CORS_NETWORKS"] = "127.0.0.0/8,::1/128,192.168.1.0/24,100.64.0.0/10"
+os.environ["HENA_CORS_HOSTS"] = "localhost,.tail1234.ts.net"
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402

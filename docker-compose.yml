@@ -2,6 +2,10 @@
 #   cp .env.example .env   # then edit the values
 #   docker compose up --build
 # App: http://localhost:5173   API: http://localhost:8000/api/health
+#
+# Network exposure: only the frontend (5173) listens on all interfaces, so teammates on
+# the LAN / Tailscale can open the app; it proxies /api to the backend internally.
+# The API (8000) and Postgres (5432) stay bound to localhost. See README → Team access.
 services:
   db:
     image: postgres:16-alpine
@@ -28,6 +32,8 @@ services:
       HENA_SESSION_HOURS: ${HENA_SESSION_HOURS:-12}
       HENA_ADMIN_USERNAME: ${HENA_ADMIN_USERNAME:-}
       HENA_ADMIN_PASSWORD: ${HENA_ADMIN_PASSWORD:-}
+      HENA_CORS_NETWORKS: ${HENA_CORS_NETWORKS:-127.0.0.0/8,::1/128,100.64.0.0/10}
+      HENA_CORS_HOSTS: ${HENA_CORS_HOSTS:-localhost}
     depends_on:
       db:
         condition: service_healthy
@@ -40,11 +46,13 @@ services:
       target: dev
     environment:
       HENA_API_PROXY: http://backend:8000
+      HENA_ALLOWED_HOSTS: ${HENA_ALLOWED_HOSTS:-}
     depends_on:
       backend:
         condition: service_healthy
     ports:
-      - "127.0.0.1:5173:5173"
+      # All interfaces; the Windows Firewall rule limits it to private networks + Tailscale.
+      - "${HENA_FRONTEND_BIND:-0.0.0.0}:5173:5173"
     volumes:
       - ./frontend/src:/app/src
 

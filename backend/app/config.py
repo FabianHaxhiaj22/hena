@@ -33,7 +33,12 @@ class Settings(BaseSettings):
     login_max_failures: int = 5
     login_lockout_seconds: int = 300
 
-    cors_origins: str = Field(default="", alias="HENA_CORS_ORIGINS")
+    # Browser origins allowed for CORS and for state-changing requests (see app/origins.py).
+    # Default: loopback + Tailscale (100.64.0.0/10). Add the LAN subnet in .env.
+    cors_networks: str = Field(
+        default="127.0.0.0/8,::1/128,100.64.0.0/10", alias="HENA_CORS_NETWORKS"
+    )
+    cors_hosts: str = Field(default="localhost", alias="HENA_CORS_HOSTS")
 
 
 @lru_cache
