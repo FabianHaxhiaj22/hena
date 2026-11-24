@@ -37,6 +37,8 @@ services:
     volumes:
       # Synthetic dataset only (read-only). The answer-key folder is never mounted.
       - ./data/synthetic:/data/synthetic:ro
+      # Risk-model output (scores export for freezing); writable, holds no answers.
+      - ./data/scores:/data/scores
     depends_on:
       db:
         condition: service_healthy
