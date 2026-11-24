@@ -9,13 +9,12 @@ Provenance model (see docs/data-model.md):
 * ``derived``   – values computed from real documents. They live ONLY in
                   ``derived_values`` (with page + extracted text as evidence),
                   ``red_flags``, ``risk_scores`` and model-made ``subsector_labels``.
-* ``simulated`` – values that exist ONLY for Sandbox mode, in ``sandbox_values``,
-                  and are only ever rendered next to ``sandbox_aliases``
-                  ("Spitali A", "Kompania B"), never next to a real name.
 
-The ``dataset`` column separates the real dataset from the fictional Demo dataset
-used for tests. No table stores names of individual people: shared ownership is
-stored as a keyed hash (``company_owner_links.owner_key``).
+The app runs on synthetic data only (``dataset = demo``, ``tenders.source = 'synthetic'``,
+see docs/synthetic-data.md); the real-data model above is kept for the unused pipeline.
+The ``dataset`` column separates the real dataset from the fictional (synthetic) one.
+No table stores names of individual people: shared ownership is stored as a keyed hash
+(``company_owner_links.owner_key``).
 """
 
 import enum
@@ -444,44 +443,6 @@ class RiskScore(Base):
     reasons: Mapped[list | None] = mapped_column(JSONType)  # SHAP-based reasons
     model_version: Mapped[str] = mapped_column(String(64), nullable=False)
     computed_at: Mapped[datetime] = _ts_created()
-
-
-# ------------------------------------------------------------- sandbox (simulated)
-
-
-class SandboxAlias(Base):
-    """Anonymized display name used in Sandbox mode ("Spitali A", "Kompania B")."""
-
-    __tablename__ = "sandbox_aliases"
-    __table_args__ = (
-        UniqueConstraint("entity_type", "entity_id", name="uq_sandbox_alias_entity"),
-        UniqueConstraint("entity_type", "alias", name="uq_sandbox_alias_name"),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    entity_type: Mapped[EntityType] = mapped_column(
-        _enum(EntityType, "entity_type"), nullable=False
-    )
-    entity_id: Mapped[int] = mapped_column(Integer, nullable=False)
-    alias: Mapped[str] = mapped_column(String(64), nullable=False)
-
-
-class SandboxValue(Base):
-    """Simulated value. May ONLY be rendered in Sandbox mode, next to aliases."""
-
-    __tablename__ = "sandbox_values"
-    __table_args__ = (UniqueConstraint("tender_id", "field", name="uq_sandbox_values"),)
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    tender_id: Mapped[int] = mapped_column(
-        ForeignKey("tenders.id", ondelete="CASCADE"), nullable=False
-    )
-    field: Mapped[str] = mapped_column(String(64), nullable=False)
-    value_numeric: Mapped[Decimal | None] = mapped_column(Numeric(24, 6))
-    value_text: Mapped[str | None] = mapped_column(Text)
-    generator: Mapped[str] = mapped_column(String(64), nullable=False)
-    seed: Mapped[int | None] = mapped_column(Integer)
-    created_at: Mapped[datetime] = _ts_created()
 
 
 SUBSECTORS: list[tuple[str, str]] = [

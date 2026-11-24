@@ -37,10 +37,8 @@ def test_derived_values_store_evidence():
         assert c in cols
 
 
-def test_simulated_values_are_isolated():
-    """Simulated values may only live in sandbox_values, never in real tables."""
-    for name, table in Base.metadata.tables.items():
-        if name == "sandbox_values":
-            continue
-        assert "simulated" not in {c.name for c in table.columns}
-        assert "generator" not in {c.name for c in table.columns}, name
+def test_sandbox_tables_are_gone():
+    """The Sandbox design was replaced by the synthetic dataset (migration 0003)."""
+    assert not {"sandbox_aliases", "sandbox_values"} & set(Base.metadata.tables)
+    for table in Base.metadata.tables.values():
+        assert "generator" not in {c.name for c in table.columns}, table.name

@@ -13,8 +13,8 @@ shows one footer notice instead of per-value badges, and there is no Sandbox mod
 The schema still supports real data. The Phase 2 pipeline (`pipeline/`) is kept in the
 repo, unused, and would write `dataset = real` rows with `source_url` + `raw_document_id`
 (cached raw response), derived values with evidence in `derived_values`, and
-`tenders.source` = `openprocurement` / `kpp`. `sandbox_aliases` and `sandbox_values`
-are unused leftovers of the earlier Sandbox design.
+`tenders.source` = `openprocurement` / `kpp`. The earlier Sandbox tables were dropped
+in migration 0003.
 
 ## People are never stored
 
@@ -42,9 +42,8 @@ are unused leftovers of the earlier Sandbox design.
 | `appeals` | KPP appeals from OCDS, linked to tenders when matched; `upheld` |
 | `subsector_labels` | Analyst ground truth, rule labels and model predictions |
 | `derived_values` | Derived quantities and unit prices with evidence |
-| `red_flags` | Per-tender flag results with observed value, threshold, evidence |
-| `risk_scores` | 0–100 score within subsector, rule and anomaly components, SHAP reasons |
-| `sandbox_aliases`, `sandbox_values` | Unused (earlier Sandbox design) |
+| `red_flags` | Per-tender result of each of the 7 red flags: triggered, observed value, threshold, model version |
+| `risk_scores` | 0–100 score within subsector, rule and anomaly components, SHAP-based reasons ([explainer](explainers/risk-model.md)) |
 
 ## Subsectors
 
