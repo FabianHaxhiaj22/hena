@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models import Origin, Role
+from app.models import Role
 
 
 class UserOut(BaseModel):
@@ -46,16 +46,6 @@ class OneTimeCredentials(BaseModel):
     user: UserOut
     username: str
     password: str
-
-
-class ProvenancedValue(BaseModel):
-    """Every value the API returns for display carries its origin and evidence."""
-
-    value: float | int | str | None
-    origin: Origin
-    source_url: str | None = None
-    evidence_page: int | None = None
-    evidence_text: str | None = None
 
 
 class MessageOut(BaseModel):

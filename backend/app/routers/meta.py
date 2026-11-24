@@ -24,11 +24,11 @@ def subsectors(
 
 @router.get("/stats/overview")
 def overview(db: Session = Depends(get_db), _: User = Depends(get_active_user)) -> dict:
-    """Row counts of the real dataset (all values here are origin='real')."""
+    """Row counts of the synthetic dataset shown in the app (Dataset.demo = fictional)."""
 
     def count(model) -> int:  # noqa: ANN001
         return (
-            db.scalar(select(func.count()).select_from(model).where(model.dataset == Dataset.real))
+            db.scalar(select(func.count()).select_from(model).where(model.dataset == Dataset.demo))
             or 0
         )
 
