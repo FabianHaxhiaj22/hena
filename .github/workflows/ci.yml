@@ -119,10 +119,13 @@ jobs:
       - run: docker compose up -d --build --wait --wait-timeout 180
       - name: API answers and requires login
         run: |
-          curl -fsS http://localhost:8000/api/health
+          # The Vite dev server has no healthcheck and may still be starting when
+          # `--wait` returns, so retry until it answers (up to ~60 s).
+          RETRY="--retry 30 --retry-delay 2 --retry-all-errors --retry-connrefused"
+          curl -fsS $RETRY http://localhost:8000/api/health
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/auth/me)" = 401
-          curl -fsS http://localhost:5173/ | grep -q '<div id="root">'
-          curl -fsS http://localhost:5173/api/health
+          curl -fsS $RETRY http://localhost:5173/ | grep -q '<div id="root">'
+          curl -fsS $RETRY http://localhost:5173/api/health
       - if: failure()
         run: docker compose logs --no-color | tail -200
       - if: always()
