@@ -1,5 +1,17 @@
 # Handoff: Phase 2 (real data pipeline)
 
+> **Update 24.11.2026: change of direction.** The platform now runs **only on synthetic
+> data**, calibrated to aggregate statistics of the real sources evaluated below (branch
+> `feature/synthetic-data`, see [synthetic-data.md](synthetic-data.md)). No real tender data
+> is loaded. The pipeline code stays in the repo unused. The Mendeley "open decisions" below
+> are resolved as follows:
+> - The dataset is used for aggregates only, with v2 cited.
+> - The health definition is CPV 33 or health buyer.
+> - Small Value procurements are kept in the statistics.
+> - Sanction fields are not used.
+>
+> The rest of this file is the state before that decision.
+
 *Written 24.11.2026 at the end of a session. Branch `feature/data-pipeline`, author Fabian.
 Nothing is merged into `main` and no data has been loaded into the database.*
 

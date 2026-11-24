@@ -2,27 +2,32 @@
 
 **Tregues rreziku në prokurimet publike të shëndetësisë në Shqipëri.**
 
-Hëna audits public procurement tenders in Albania's health sector (since 2016) and
-ranks them by risk signals (single bidder, bids close to the ceiling, short
+Hëna analyses public procurement tenders in Albania's health sector and ranks them by
+risk signals (single bidder, bids close to the ceiling, short
 deadlines, repeat winners, upheld KPP appeals, unit prices above the subsector
 median, …). It is a university AI course project.
 
 > **Rezultati tregon sinjale rreziku, jo provë korrupsioni.**
 > The platform shows *risk indicators* ("tregues rreziku"), never accusations.
 
-## Data provenance
+## Data: synthetic only
 
-Every value carries an origin, shown as a badge in the UI:
+The platform runs **only on synthetic data**. All hospitals, institutions, companies,
+NIPTs, tenders and appeals are fictional. They are generated from a model calibrated to
+**aggregate statistics** of real Albanian health procurement (2013–2025): single-bid share,
+Small Value share, procedure mix, value and deadline distributions, KPP appeal rates.
+No real record is copied or loaded. The app shows one line in the footer,
+*"Të dhëna sintetike, të modeluara sipas statistikave reale të prokurimeve"*, and explains
+the method and the source attribution on the **Metodologjia** page.
 
-| Origin | Badge | Meaning |
-|---|---|---|
-| `real` | **Real** | Public data, copied from the source and never altered. Stored with its source URL and the cached raw response. |
-| `derived` | **E nxjerrë nga dokumenti** | Computed from real documents; the evidence (page + extracted text) is stored. |
-| `simulated` | **I simuluar** | Only in Sandbox mode, where institutions and companies are anonymized ("Spitali A", "Kompania B"). Never shown next to a real name. |
+Anomalies are planted blindly for benchmarking: their positions depend on a secret seed, and
+the answer key lives in a separate file the scoring code never reads. Tests make sure no real
+institution, place or company name and no real NIPT appears in the data or the UI.
+Details: [docs/synthetic-data.md](docs/synthetic-data.md).
 
-A separate **Demo** dataset of fictional entities with planted anomalies is used for tests.
-Names of individual people (owners, officials) are never stored or displayed. See
-[docs/data-model.md](docs/data-model.md).
+Statistics source: Veljanov & Fazekas (2026), *Public Procurement, Companies, and Contracting
+Networks*, Mendeley Data, [doi:10.17632/nfhtfwn5nk.2](https://doi.org/10.17632/nfhtfwn5nk.2),
+CC BY-NC-SA 4.0; KPP complaints via the Open Contracting Data Registry (CC BY 4.0).
 
 ## Team
 
@@ -37,7 +42,8 @@ Workflow, branches and reviews: [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Repository layout
 
 ```
-pipeline/   Python data + AI pipeline (crawling, cleaning, models)
+synthetic/  Synthetic data generator, calibration aggregates, real-name blocklist
+pipeline/   Real-data pipeline (kept in the repo, unused) + calibration script
 backend/    FastAPI API, SQLAlchemy models, Alembic migrations
 frontend/   React + Vite + TypeScript + Tailwind (Albanian UI)
 docs/       Data model, methodology, reports
@@ -86,6 +92,13 @@ Secrets live only in `.env` (gitignored). Copy [.env.example](.env.example) and 
 ```sh
 cp .env.example .env        # set POSTGRES_PASSWORD, HENA_SECRET_KEY, HENA_ADMIN_*
 docker compose up --build
+```
+
+Then generate and load the synthetic data (see [docs/synthetic-data.md](docs/synthetic-data.md)):
+
+```sh
+HENA_SYNTH_SEED=<from .env> python -m synthetic.generate      # writes data/synthetic + data/benchmark
+docker compose exec backend python -m app.synthetic_load /data/synthetic/dataset.json
 ```
 
 * App: <http://localhost:5173> — API: <http://localhost:8000/api/health>
@@ -179,6 +192,7 @@ cd frontend && npm install && npm run dev            # proxies /api to localhost
 cd backend  && ruff check . && ruff format --check . && pytest   # SQLite by default, Postgres via DATABASE_URL
 cd frontend && npm run lint && npm run typecheck && npm test
 python scripts/scan_secrets.py --all && pytest scripts/tests
+python -m pytest synthetic/tests     # calibration fit, no real names, answer-key isolation
 ```
 
 ## Status
@@ -186,6 +200,6 @@ python scripts/scan_secrets.py --all && pytest scripts/tests
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Skeleton, schema, invite-only auth, admin page, CI | ✅ done |
-| 2 | Real data pipeline (openprocurement.al, KPP OCDS, company data) | ⏳ next |
-| 3 | AI layer (subsectors, red flags, unit prices, anomaly score, SHAP, graph) | — |
-| 4 | Platform polish (filters, pages, Sandbox, exports, design) | — |
+| 2 | Data: synthetic dataset calibrated to real aggregates (real-data pipeline kept, unused) | 🔍 in review |
+| 3 | AI layer (subsectors, red flags, anomaly score, SHAP, graph), benchmarked on planted anomalies | — |
+| 4 | Platform polish (filters, pages, exports, design) | — |

@@ -3,27 +3,18 @@
 Source of truth: [backend/app/models.py](../backend/app/models.py) and the Alembic
 migrations in [backend/alembic/versions/](../backend/alembic/versions/).
 
-## Provenance: where each kind of value lives
+## Which data the app uses
 
-The separation is **structural**: real, derived and simulated values live in different
-tables, so a query that reads real tables can never pick up a simulated value by accident.
+**The app runs only on synthetic data** ([synthetic-data.md](synthetic-data.md)). All rows
+it shows have `dataset = demo` (fictional) and `tenders.source = 'synthetic'`. They are
+loaded by `backend/app/synthetic_load.py`, and the dashboard counts only these rows. The app
+shows one footer notice instead of per-value badges, and there is no Sandbox mode.
 
-| Origin | Tables | Provenance stored |
-|---|---|---|
-| `real` | `tenders`, `bids`, `institutions`, `companies`, `appeals`, `company_owner_links` | `source_url` + `raw_document_id` → `raw_documents` (cached raw HTTP response, SHA-256, fetch time) |
-| `derived` | `derived_values`, `red_flags`, `risk_scores`, `subsector_labels` (rule/model) | `method`, `model_version`, `evidence_url`, `evidence_page`, `evidence_text` |
-| `simulated` | `sandbox_values` only | `generator`, `seed`. Rendered only next to `sandbox_aliases` |
-
-* **Cleaning is not altering.** Albanian number/date formats are parsed into numeric/date
-  columns. The original text stays in the cached raw response. Missing values stay `NULL`;
-  they are never imputed into real tables.
-* **Datasets.** Core tables have `dataset ∈ {real, demo}`. `demo` holds fictional entities
-  with planted anomalies, used by tests. The Demo dataset is never mixed into real views.
-* **Sandbox.** It shows real tenders, but every institution and company is replaced by
-  its `sandbox_aliases.alias` ("Spitali A", "Kompania B"). Simulated values (such as unit
-  prices where none are public) come from `sandbox_values`. The API layer refuses to
-  serialize a simulated value together with a real entity name, and a test enforces this
-  from Phase 4.
+The schema still supports real data. The Phase 2 pipeline (`pipeline/`) is kept in the
+repo, unused, and would write `dataset = real` rows with `source_url` + `raw_document_id`
+(cached raw response), derived values with evidence in `derived_values`, and
+`tenders.source` = `openprocurement` / `kpp`. `sandbox_aliases` and `sandbox_values`
+are unused leftovers of the earlier Sandbox design.
 
 ## People are never stored
 
@@ -53,7 +44,7 @@ tables, so a query that reads real tables can never pick up a simulated value by
 | `derived_values` | Derived quantities and unit prices with evidence |
 | `red_flags` | Per-tender flag results with observed value, threshold, evidence |
 | `risk_scores` | 0–100 score within subsector, rule and anomaly components, SHAP reasons |
-| `sandbox_aliases`, `sandbox_values` | Sandbox-only anonymized names and simulated values |
+| `sandbox_aliases`, `sandbox_values` | Unused (earlier Sandbox design) |
 
 ## Subsectors
 
