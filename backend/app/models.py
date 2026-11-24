@@ -246,12 +246,19 @@ class Tender(Base):
     __table_args__ = (
         UniqueConstraint("dataset", "source_tender_id", name="uq_tenders_dataset_source_id"),
         Index("ix_tenders_announced_on", "announced_on"),
+        Index("ix_tenders_reference_number", "reference_number"),
         Index("ix_tenders_institution_id", "institution_id"),
         Index("ix_tenders_winner_company_id", "winner_company_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     dataset: Mapped[Dataset] = mapped_column(_enum(Dataset, "dataset"), nullable=False)
+    # Whose data this row holds: "openprocurement" (full tender) or "kpp" (a stub built
+    # from a KPP appeal: reference, title, buyer, value). A later openprocurement load
+    # for the same reference number fills the stub in place instead of duplicating it.
+    source: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="openprocurement", server_default="openprocurement"
+    )
     source_tender_id: Mapped[str] = mapped_column(String(64), nullable=False)
     source_url: Mapped[str | None] = mapped_column(String(1024))
     raw_document_id: Mapped[int | None] = mapped_column(
@@ -282,7 +289,10 @@ class Tender(Base):
     contract_signed_on: Mapped[date | None] = mapped_column(Date)
 
     cpv_code: Mapped[str | None] = mapped_column(String(32))
+    # Links to the source PDFs (stored, not downloaded).
+    announcement_document_url: Mapped[str | None] = mapped_column(String(1024))
     criteria_document_url: Mapped[str | None] = mapped_column(String(1024))
+    winner_notice_document_url: Mapped[str | None] = mapped_column(String(1024))
     fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _ts_created()
 
@@ -335,10 +345,14 @@ class Appeal(Base):
     complainant_company_id: Mapped[int | None] = mapped_column(
         ForeignKey("companies.id", ondelete="SET NULL")
     )
-    tender_reference: Mapped[str | None] = mapped_column(String(128))
+    tender_reference: Mapped[str | None] = mapped_column(String(128), index=True)
+    complaint_number: Mapped[str | None] = mapped_column(String(64))  # e.g. "2146/2023"
     filed_on: Mapped[date | None] = mapped_column(Date)
     decided_on: Mapped[date | None] = mapped_column(Date)
+    decision_type: Mapped[str | None] = mapped_column(String(16))  # code, e.g. "VP", "VD-P"
     decision_raw: Mapped[str | None] = mapped_column(Text)
+    # True only when the decision text itself says the complaint was accepted
+    # (VD-P fully, VD partially). Final decisions (VP) don't state the outcome: null.
     upheld: Mapped[bool | None] = mapped_column(Boolean)
 
 
