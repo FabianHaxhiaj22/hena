@@ -1,14 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Building2, FileText, Gavel, Landmark } from "lucide-react";
-import { Disclaimer } from "../components/Brand";
-import { ProvenanceBadge } from "../components/ProvenanceBadge";
 import { Alert } from "../components/ui/Alert";
 import { Card, CardHeader } from "../components/ui/Card";
 import { Spinner } from "../components/ui/Spinner";
-import { api, type Origin, type Overview } from "../lib/api";
+import { api, type Overview } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { formatNumber } from "../lib/format";
-import { ORIGIN_DESCRIPTIONS } from "../lib/provenance";
 
 const STATS: { key: keyof Overview; label: string; icon: typeof FileText }[] = [
   { key: "tenders", label: "Tenderë", icon: FileText },
@@ -20,8 +17,8 @@ const STATS: { key: keyof Overview; label: string; icon: typeof FileText }[] = [
 const ROADMAP = [
   {
     phase: "Faza 2",
-    title: "Të dhënat reale",
-    body: "Tenderët e shëndetësisë nga openprocurement.al (që nga 2016), ankesat e KPP dhe të dhënat e kompanive sipas NIPT.",
+    title: "Të dhënat sintetike",
+    body: "Tenderë, institucione, kompani dhe ankesa fiktive, të kalibruara sipas statistikave reale të prokurimeve të shëndetësisë 2013–2025.",
   },
   {
     phase: "Faza 3",
@@ -31,7 +28,7 @@ const ROADMAP = [
   {
     phase: "Faza 4",
     title: "Platforma e plotë",
-    body: "Kërkimi dhe filtrat, profili i kompanisë, renditja e institucioneve, Sandbox, metodologjia dhe eksporti CSV.",
+    body: "Kërkimi dhe filtrat, profili i kompanisë, renditja e institucioneve, rrjeti dhe eksporti CSV.",
   },
 ];
 
@@ -50,7 +47,6 @@ export function DashboardPage() {
           Mirë se vini{me.data?.display_name ? `, ${me.data.display_name}` : ""}
         </p>
         <h1 className="text-2xl font-semibold tracking-tight">Paneli</h1>
-        <Disclaimer />
       </header>
 
       <section aria-label="Përmbledhje" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -60,7 +56,7 @@ export function DashboardPage() {
               <span className="text-sm">{label}</span>
               <Icon className="size-4" aria-hidden="true" />
             </div>
-            <div className="mt-3 flex items-end justify-between gap-2">
+            <div className="mt-3">
               <span className="text-2xl font-semibold tabular-nums">
                 {overview.isPending ? (
                   <Spinner className="size-5 text-muted" />
@@ -68,7 +64,6 @@ export function DashboardPage() {
                   formatNumber(overview.data?.[key])
                 )}
               </span>
-              <ProvenanceBadge origin="real" />
             </div>
           </Card>
         ))}
@@ -81,13 +76,12 @@ export function DashboardPage() {
       )}
       {empty && (
         <Alert tone="info" title="Ende pa të dhëna">
-          Baza e të dhënave është gati, por tubacioni i të dhënave (Faza 2) nuk është ekzekutuar
-          ende.
+          Të dhënat sintetike nuk janë ngarkuar ende në bazën e të dhënave.
         </Alert>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
+      <div>
+        <Card>
           <CardHeader title="Plani i zhvillimit" description="Çfarë vjen në fazat e ardhshme." />
           <ol className="divide-y divide-border">
             {ROADMAP.map((r) => (
@@ -104,20 +98,6 @@ export function DashboardPage() {
           </ol>
         </Card>
 
-        <Card className="lg:col-span-2">
-          <CardHeader
-            title="Prejardhja e të dhënave"
-            description="Çdo vlerë në platformë mban një nga këto shenja."
-          />
-          <ul className="space-y-4 px-5 py-4">
-            {(["real", "derived", "simulated"] as Origin[]).map((o) => (
-              <li key={o} className="space-y-1.5">
-                <ProvenanceBadge origin={o} />
-                <p className="text-sm text-muted">{ORIGIN_DESCRIPTIONS[o]}</p>
-              </li>
-            ))}
-          </ul>
-        </Card>
       </div>
     </div>
   );

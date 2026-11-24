@@ -1,7 +1,7 @@
-import { LayoutDashboard, LogOut, Menu, Moon, Sun, UserCog, Users, X } from "lucide-react";
+import { BookOpen, LayoutDashboard, LogOut, Menu, Moon, Sun, UserCog, Users, X } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
-import { Disclaimer, Wordmark } from "../components/Brand";
+import { FooterNotice, Wordmark } from "../components/Brand";
 import { cx } from "../components/ui/cx";
 import { ROLE_LABELS, type User } from "../lib/api";
 import { useLogout } from "../lib/auth";
@@ -17,6 +17,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { to: "/", label: "Paneli", icon: LayoutDashboard },
   { to: "/admin/perdoruesit", label: "Përdoruesit", icon: Users, adminOnly: true },
+  { to: "/metodologjia", label: "Metodologjia", icon: BookOpen },
   { to: "/llogaria", label: "Llogaria ime", icon: UserCog },
 ];
 
@@ -133,7 +134,7 @@ export function AppShell({ user }: { user: User }) {
           <Outlet />
         </main>
         <footer className="border-t border-border px-4 py-4 sm:px-6 lg:px-8">
-          <Disclaimer />
+          <FooterNotice />
         </footer>
       </div>
     </div>

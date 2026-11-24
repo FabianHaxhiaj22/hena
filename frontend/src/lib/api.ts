@@ -1,5 +1,4 @@
 export type Role = "admin" | "analyst" | "viewer";
-export type Origin = "real" | "derived" | "simulated";
 
 export interface User {
   id: number;

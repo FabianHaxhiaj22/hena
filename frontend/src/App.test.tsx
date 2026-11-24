@@ -65,21 +65,40 @@ describe("app shell", () => {
     expect(router.state.location.pathname).toBe("/ndrysho-fjalekalimin");
   });
 
-  it("shows the disclaimer and provenance legend on the dashboard", async () => {
+  it("shows one synthetic-data notice and no per-value badges", async () => {
     mockApi({
       "GET /api/auth/me": () => ({ status: 200, body: admin }),
       "GET /api/stats/overview": () => ({
         status: 200,
-        body: { tenders: 0, companies: 0, institutions: 0, appeals: 0 },
+        body: { tenders: 4414, companies: 365, institutions: 111, appeals: 122 },
       }),
     });
     renderAt("/");
     expect(await screen.findByRole("heading", { name: "Paneli" })).toBeInTheDocument();
-    expect(
-      screen.getAllByText("Rezultati tregon sinjale rreziku, jo provë korrupsioni.").length,
-    ).toBeGreaterThan(0);
-    expect(await screen.findByText("Ende pa të dhëna")).toBeInTheDocument();
+    const notices = screen.getAllByText(
+      "Të dhëna sintetike, të modeluara sipas statistikave reale të prokurimeve.",
+    );
+    expect(notices).toHaveLength(1);
+    expect(notices[0]!.closest("footer")).not.toBeNull();
+    expect(notices[0]!.closest("a")).toHaveAttribute("href", "/metodologjia");
+    expect(screen.getByText(/Rezultati tregon sinjale rreziku/)).toBeInTheDocument();
+    expect(document.querySelector("[data-origin]")).toBeNull();
+    expect(screen.queryByText("I simuluar")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Sandbox/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/^4\s414$/)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/korrupsion(?!i\.)/i);
+  });
+
+  it("explains the data and credits the sources on the methodology page", async () => {
+    mockApi({ "GET /api/auth/me": () => ({ status: 200, body: admin }) });
+    renderAt("/metodologjia");
+    expect(await screen.findByRole("heading", { name: "Metodologjia" })).toBeInTheDocument();
+    expect(screen.getByText(/Të gjitha të dhënat në Hëna janë sintetike/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "doi:10.17632/nfhtfwn5nk.2" })).toHaveAttribute(
+      "href",
+      "https://doi.org/10.17632/nfhtfwn5nk.2",
+    );
+    expect(screen.getByRole("link", { name: "CC BY-NC-SA 4.0" })).toBeInTheDocument();
   });
 
   it("hides the users page from non-admins", async () => {

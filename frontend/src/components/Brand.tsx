@@ -1,4 +1,8 @@
+import { Link } from "react-router";
+
 export const DISCLAIMER = "Rezultati tregon sinjale rreziku, jo provë korrupsioni.";
+export const SYNTHETIC_NOTICE =
+  "Të dhëna sintetike, të modeluara sipas statistikave reale të prokurimeve.";
 
 export function Logo({ className = "size-8" }: { className?: string }) {
   return (
@@ -23,4 +27,17 @@ export function Wordmark() {
 
 export function Disclaimer({ className = "" }: { className?: string }) {
   return <p className={`text-xs text-muted ${className}`}>{DISCLAIMER}</p>;
+}
+
+/** The single data notice of the app: one quiet line in the footer. */
+export function FooterNotice() {
+  return (
+    <p className="text-xs text-muted">
+      <Link to="/metodologjia" className="underline-offset-2 hover:text-text hover:underline">
+        {SYNTHETIC_NOTICE}
+      </Link>
+      <span aria-hidden="true"> · </span>
+      {DISCLAIMER}
+    </p>
+  );
 }
