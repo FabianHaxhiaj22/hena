@@ -90,19 +90,25 @@ jobs:
       - run: npm run build
 
   pipeline:
-    name: Pipeline (lint + tests)
+    name: Pipeline + synthetic data (lint + tests)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: pipeline
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: pip install ruff==0.17.6 pytest==9.2.0
-      - run: ruff check . && ruff format --check .
-      - run: pytest -q
+      - name: Lint pipeline (kept in the repo, unused by the app)
+        working-directory: pipeline
+        run: ruff check . && ruff format --check .
+      - name: Lint synthetic data generator
+        working-directory: synthetic
+        run: ruff check . && ruff format --check .
+      - name: Pipeline tests
+        working-directory: pipeline
+        run: pytest -q
+      - name: Synthetic data tests (calibration fit, no real names, answer-key isolation)
+        run: python -m pytest -q synthetic/tests
 
   compose:
     name: Docker Compose smoke test
