@@ -1,0 +1,2400 @@
+# Real names that synthetic Hëna data must never use (checked by tests).
+# Places: Albanian/Kosovar municipalities and towns. Institutions: real contracting
+# authorities (public bodies) from the Mendeley dataset (DOI 10.17632/nfhtfwn5nk.2,
+# CC BY-NC-SA 4.0) and KPP OCDS (CC BY 4.0). No company or person names.
+# Regenerate:
+#   python -m hena_pipeline.blocklist data/raw synthetic/real_names_blocklist.txt
+Belsh
+Berat
+Bulqizë
+Cërrik
+Delvinë
+Devoll
+Dibër
+Divjakë
+Dropull
+Durrës
+Elbasan
+Fier
+Finiq
+Fushë-Arrëz
+Gjirokastër
+Gramsh
+Has
+Himarë
+Kamëz
+Kavajë
+Këlcyrë
+Klos
+Kolonjë
+Konispol
+Korçë
+Krujë
+Kuçovë
+Kukës
+Kurbin
+Lezhë
+Libohovë
+Librazhd
+Lushnjë
+Maliq
+Mallakastër
+Mat
+Memaliaj
+Mirditë
+Patos
+Peqin
+Përmet
+Pogradec
+Poliçan
+Prrenjas
+Pukë
+Pustec
+Roskovec
+Rrogozhinë
+Sarandë
+Selenicë
+Shijak
+Shkodër
+Skrapar
+Tepelenë
+Tiranë
+Tropojë
+Vlorë
+Vorë
+Laç
+Ersekë
+Burrel
+Peshkopi
+Rrëshen
+Krumë
+Ballsh
+Orikum
+Bilisht
+Çorovodë
+Koplik
+Fushë-Krujë
+Sukth
+Mamurras
+Lac
+Tirana
+Durrësi
+Shkodra
+Vlora
+Korça
+Elbasani
+Fieri
+Berati
+Lushnja
+Kavaja
+Pogradeci
+Saranda
+Gjirokastra
+Kukësi
+Lezha
+Kruja
+Peshkopia
+Prishtinë
+Prizren
+Pejë
+Gjakovë
+Ferizaj
+Mitrovicë
+Gjilan
+Tetovë
+Shkup
+Ulqin
+Struga
+Dibra
+Malësi e Madhe
+Vau i Dejës
+Bajram Curri
+Fushë Arrëz
+Fushë Krujë
+"Agjensia e Sherbimeve Publike Urbane"
+"Shoqeria Rajonale Ujesjelles Kanalizime Durres SH.A"
+(JO AKTIV)Shoqeria Rajonale Ujesjelles
+Administrimi i mbetjeve qarku Korce Sh.a
+Aeroporti Nene Tereza sh.a Tirane
+Agjencia e Administrimit te Pasurive te Sekuestruara dhe te Konfiskuara
+Agjencia e Administrimit Tregjeve Tirane
+Agjencia e Auditimit te Programeve te Asistences Akredituar nga BE
+Agjencia e Funksioneve te Patransferueshme Mat
+Agjencia e Funksioneve te Patrasnferueshme Klos
+Agjencia e Funksioneve te Transferueshme Bashkia Mat
+Agjencia e Funksioneve te Transferueshme Bulqize
+Agjencia e Funksioneve te Trasnferueshme Bulqizë
+Agjencia e Funksioneve te Trasnferueshme Klos
+Agjencia e Industrise Kreative Tirane
+AGJENCIA E INDUSTRISE SE MBROJTJES
+Agjencia e Inovacionit dhe Ekselences
+Agjencia e Inteligjencës Financiare
+Agjencia e Kerkimit, Teknologjise dhe Inovacionit
+Agjencia e Kultures,Turizmit,Trashgimise dhe Sportit Gjirokaster
+Agjencia e Mbikeqyerjes dhe Kontrollit
+Agjencia e Mbikqyrjes Policore
+Agjencia e Mbikëqyrjes Policore
+Agjencia e Mbrojtjes se Konsumatorit
+Agjencia e Menaxhimit te Burimeve Ujore
+Agjencia e Menaxhimit te Garancive dhe Kredive te Pakthyera
+Agjencia e Mireqenies dhe Kujdesit Social Gjirokaster
+Agjencia e Ofrimit te Sherbimeve Publike te Integruara (ADISA)
+Agjencia e Parqeve dhe Rekreacionit
+Agjencia e Parqeve Urbane
+Agjencia e Prokurimit Publik
+Agjencia e Puneve Publike dhe Mirembajtjes Mirdite
+Agjencia e Rinise
+Agjencia e Rinise dhe Mirëqenies Sociale
+Agjencia e Sherbimeve Bujqesore, Veterinare dhe Mjedisore Gjirokaster
+Agjencia e Sherbimeve Funerale
+Agjencia e Sherbimeve Komunale Divjake
+Agjencia e Sherbimeve Publike Bashkia Maliq
+Agjencia e Sherbimeve Publike Berat
+Agjencia e Sherbimeve Publike Rurale Elbasan
+Agjencia e Sherbimeve Publike Urbane
+Agjencia e Sherbimit Arkeologjik
+Agjencia e Sherbimit Publik Gjirokaster
+Agjencia e Shërbimeve Publike Berat
+Agjencia e Shërbimeve Publike Patos
+Agjencia e Shërbimeve Sociale
+Agjencia e Sigurimit te Cilesise ne Arsimin e Larte
+Agjencia e Sigurimit te Cilesise se Arsimit Parauniversitar
+Agjencia e Sigurimit te Depozitave
+Agjencia E Sigurimit të Cilësisë së Kujdesit Shëndetësor dhe Shoqëror
+Agjencia e Trajtimit te Koncensioneve
+Agjencia e Trajtimit te Pronave
+Agjencia e Zhvillimit te Territorit
+Agjencia Ekonomike Mbeshtetese
+Agjencia Kombetare Berthamore
+Agjencia Kombetare e Arsimit Parauniversitar
+Agjencia Kombetare e Arsimit, Formimit Profesional dhe Kualifikimeve
+Agjencia Kombetare e Barnave dhe Paisjeve Mjekesore
+Agjencia Kombetare e Barnave dhe Paisjeve Mjekesore (AKBPM)
+Agjencia Kombetare e Bregdetit
+Agjencia Kombetare e Burimeve Natyrore
+Agjencia Kombetare e Duhan - Cigareve
+Agjencia Kombetare e Ekonomise se Mbetjeve
+AGJENCIA KOMBETARE E FINANCIMIT TE ARSIMIT TE LARTE
+Agjencia Kombetare e Kerkimit Shkencor dhe Inovacionit
+Agjencia Kombetare e Kontrollit te Cannabis-it
+Agjencia Kombetare e Mbrojtjes Civile
+Agjencia Kombetare e Mjedisit
+Agjencia Kombetare e Planifikimit te Territorit
+Agjencia Kombetare e Punesimit dhe Aftesive Tirane
+Agjencia Kombetare e Shoqerise se Informacionit
+Agjencia Kombetare e SHoqerise se Informacionit
+Agjencia Kombetare e Turizmit
+Agjencia Kombetare e Zonave te Mbrojtura
+Agjencia Kombetare per Diasporen
+Agjencia Kombetare per Sigurine Kompjuterike
+Agjencia Kombetare te Ujesjelles
+Agjencia Kombetare te Ujesjelles-Kanalizimeve
+Agjencia Kombëtare e Falimentimit
+Agjencia Kombëtare e Pyjeve
+Agjencia Kombëtare e Rinisë
+Agjencia Lokale e Sigurimeve Shoqerore Delvine
+Agjencia Lokale e Sigurimeve Shoqerore Kucove
+Agjencia Lokale e Sigurimeve Shoqerore Skrapar
+Agjencia per Dialog dhe Bashkeqeverisje
+Agjencia per Eficencen e Energjise
+Agjencia per Efiçencen e Energjise
+Agjencia per Mbeshtetjen e Veteqeverisjes Vendore
+Agjencia per Mbeshtjetjen e Shoqerise Civile
+Agjencia per Zhvillim Bujqesor dhe Rural
+Agjencia per Zhvillim Ekonomik Rajonal Tirane
+Agjencia per Zhvillim Rajonal 1 Shkoder
+Agjencia per Zhvillim Rajonal 2 Tirane
+Agjencia per Zhvillim Rajonal 3 Korce
+Agjencia per Zhvillim Rajonal 4 Vlore
+Agjencia për Media dhe Informim
+Agjencia Rajonale e Ekstensionit Bujqesor Korçe
+Agjencia Rajonale e Ekstensionit Bujqesor Lushnje
+Agjencia Rajonale e Ekstensionit Bujqesor Shkoder
+Agjencia Rajonale e Mjedisit Berat, Korçë, Elbasan
+Agjencia Rajonale e Mjedisit Fier/Vlore/Gjirokaster
+Agjencia Rajonale e Mjedisit Tiranë, Durrës, Dibër
+Agjencia Shqiptare e Zhvillimit te Investimeve
+Agjencia Shteterore per Mbeshtetjen dhe Zhvillimin e Startup-eve dhe Lehtesuese
+Agjencia Shteterore per Mbrojtjen e te Drejtave te Femijeve
+Agjencia Shtetërore e Programimit Strategjik dhe Koordinimit të Ndihmës
+Agjencia Shtetërore e Prokurimeve të Përqëndruara
+AGJENCIA SHTETËRORE E PROKURIMEVE TË PËRQËNDRUARA
+Agjencia Shtetërore për Shpronësimin
+Agjencia Telegrafike Shqiptare
+Agjensia Rajonale e Ekstensionit Bujqesor Tirane
+Agjensia Sherbimit Sportit
+Akademia e Arteve Shkoder
+Akademia e Forcave te Armatosura Tirane
+Akademia e Shkencave
+Akademia e Sigurise Tirane
+Akademia e Studimeve Albanologjike Tirane
+Arkivi Qendror dhe Muzeu i Forcave te Armatosura (Reparti Ushtarak Nr.6016)
+Arkivi Qendror Shtetëror i Drejtësisë
+Arkivi Qendror Teknik i Ndertimit Tirane
+Arkivi Shteteror i Filmit
+Autoriteti i Aviacionit Civil
+Autoriteti i Komunikimeve Elektronike dhe Postare ( ish ERT )
+Autoriteti i Komunikimeve Elektronike dhe Postare (ish ERT)
+Autoriteti i Konkurences
+Autoriteti i Kontrollit Shteteror te Eksporteve
+Autoriteti i Mbikqyrjes Financiare
+Autoriteti i Mbikqyrjes se Lojrave te Fatit
+Autoriteti i Mediave Audiovizive
+Autoriteti i Sigurise Hekurudhore
+Autoriteti Kombetar i Ushqimit
+Autoriteti Kombetar per Certifikimin Elektronik
+Autoriteti Kombetar per Sigurine dhe Emergjencat ne Miniera
+Autoriteti Kombetar per Sigurine Kibernetike
+Autoriteti Kombëtar i Investigimit për Sigurinë e Operimit në Aviacionin Civil
+Autoriteti Kombëtar i Veterinarisë dhe Mbrojtjes së Bimëve
+Autoriteti Kombëtar për Sigurinë e Informacionit të Klasifikuar
+Autoriteti per Informimin mbi Dokumentet e Ish Sigurimit te Shtetit
+Autoriteti per Informimin mbi Dokumentet e Ish-Sigurimit te Shtetit
+Autoriteti Portual Durres
+Autoriteti Rrugor Shqiptar
+Autoriteti Shteteror per Informacionin Gjeohapesinor
+Bashkia Belsh
+Bashkia Berat
+Bashkia Bulqize
+Bashkia Cerrik
+Bashkia Delvine
+Bashkia Devoll
+Bashkia Diber
+Bashkia Dimal
+Bashkia Divjake
+Bashkia Dropull
+Bashkia Durres
+Bashkia Elbasan
+Bashkia Fier
+Bashkia Finiq
+Bashkia Fushe Arrez
+Bashkia Fushe Kruje
+Bashkia Gjirokaster
+Bashkia Gramsh
+Bashkia Has
+Bashkia Himare
+Bashkia Kamez
+Bashkia Kavaje
+Bashkia Kelcyre
+Bashkia Klos
+Bashkia Kolonje
+Bashkia Konispol
+Bashkia Korce
+Bashkia Kruje
+Bashkia Kucove
+Bashkia Kukes
+Bashkia Kurbin
+Bashkia Leskovik
+Bashkia Lezhe
+Bashkia Libohove
+Bashkia Librazhd
+Bashkia Lushnje
+Bashkia Malesi e Madhe
+Bashkia Maliq
+Bashkia Mallakaster
+Bashkia Mamurras
+Bashkia Manez
+Bashkia Mat
+Bashkia Memaliaj
+Bashkia Mirdite
+Bashkia Orikum
+Bashkia Patos
+Bashkia Peqin
+Bashkia Permet
+Bashkia Pogradec
+Bashkia Polican
+Bashkia Prrenjas
+Bashkia Puke
+Bashkia Pustec
+Bashkia Roskovec
+Bashkia Rrogozhine
+Bashkia Rubik
+Bashkia Sarande
+Bashkia Selenice
+Bashkia Shijak
+Bashkia Shkoder
+Bashkia Skrapar
+Bashkia Sukth
+Bashkia Tepelene
+Bashkia Tirane
+Bashkia Tirane Njesia Bashkiake nr.1
+Bashkia Tirane Njesia Bashkiake nr.10
+Bashkia Tirane Njesia Bashkiake nr.11
+Bashkia Tirane Njesia Bashkiake nr.2
+Bashkia Tirane Njesia Bashkiake nr.3
+Bashkia Tirane Njesia Bashkiake nr.4
+Bashkia Tirane Njesia Bashkiake nr.5
+Bashkia Tirane Njesia Bashkiake nr.6
+Bashkia Tirane Njesia Bashkiake nr.7
+Bashkia Tirane Njesia Bashkiake nr.8
+Bashkia Tirane Njesia Bashkiake nr.9
+Bashkia Tropoje
+Bashkia Vau Dejes
+Bashkia Vlore
+Bashkia Vore
+Biblioteka Kombetare
+Biblioteka Publike Durres
+Byroja Kombëtare e Hetimit
+Cirku Kombetar
+Dega Doganore Aeroporti i Kukësit
+Dega e Doganes Berat
+Dega e Doganes Bllate
+Dega e Doganes Durres
+Dega e Doganes Elbasan
+Dega e Doganes Fier
+Dega e Doganes Gjirokaster
+Dega e Doganes Kapshtice
+Dega e Doganes Korce
+Dega e Doganes Kukes
+Dega e Doganes Lezhe
+Dega e Doganes Pogradec
+Dega e Doganes Rinas
+Dega e Doganes Sarande
+Dega e Doganes Shkoder
+Dega e Doganes Tirane
+Dega e Doganes Tre Urat
+Dega e Doganes Vlore
+Dega e Fondit Lushnje
+Dega e Sigurimeve te Kujdesit Shendetesor Sarande
+Dega e Sigurimeve te Kujdesit Shendetesor Tropoje
+Dega e Tatimeve Taksa Paguesve Medhenj
+Dega e Thesarit Skrapar / Ministria e Financave
+Departamenti i Administrates Publike
+DEPARTAMENTI PER TEKNOLOGJINE E INFORMACIONIT
+Drejtoria ALUIZNI Kamez Vore
+Drejtoria Arsimore Rajonale Diber
+Drejtoria Arsimore Rajonale e Qarkut Tirane
+Drejtoria Arsimore Rajonale Elbasan
+Drejtoria e Administrates dhe Sherbimeve ne M.M.
+Drejtoria e Administrimit te Paketave Shendetesore dhe Ekzaminimeve Terciale
+Drejtoria e Antiterrorit
+Drejtoria e Arkivit Qendror te Sigurimeve Shoqerore
+Drejtoria e Artit dhe Kultures Fier
+Drejtoria e Bujqesise Administrimit te Pyjeve Ujrave e Sherbimit Veterinar Berat
+Drejtoria e Bujqesise Durres
+Drejtoria e Bujqesise Korce
+Drejtoria e Bujqesise Vlore
+Drejtoria e Cerdheve dhe Kopshteve Shkoder
+Drejtoria e Forces se Posaçme Operacionale
+Drejtoria e Konvikteve te Shkollave te Mesme
+Drejtoria e Koordinimit te Projekteve dhe Marredhenieve Nderkombetare
+Drejtoria e Mbledhjes se Detyrimeve Tatimore te Papaguara Rajoni Qendror
+Drejtoria e Mbledhjes se Detyrimeve te Papaguara Rajoni Verior
+Drejtoria e Mbrojtjes nga Zjarri dhe Shpetimin Gjirokaster
+Drejtoria e Ndihmes Juridike Falas
+Drejtoria e Pergjithshme Detare
+Drejtoria e Pergjithshme e Agjencise Shteterore e Kadastres
+Drejtoria e Pergjithshme e Akreditimit
+Drejtoria e Pergjithshme e Antikorrupsionit
+Drejtoria e Pergjithshme e Arkivave te Shtetit
+Drejtoria e Pergjithshme e Arsimit Parauniversitar
+Drejtoria e Pergjithshme e ASHK
+Drejtoria e Pergjithshme e Burgjeve
+Drejtoria e Pergjithshme e Doganave
+Drejtoria e Pergjithshme e Kopshtit Zoologjik
+Drejtoria e Pergjithshme e Metrologjise dhe Kalibrimit
+Drejtoria e Pergjithshme e Mirembajtjes se Objekteve Publike
+Drejtoria e Pergjithshme e Objekteve Publike Tirane
+Drejtoria e Pergjithshme e Pastrimit dhe Gjelberimit Tirane
+Drejtoria e Pergjithshme e Pastrimit, Gjelberimit
+Drejtoria e Pergjithshme e Permbarimit
+Drejtoria e Pergjithshme e Policise se Shtetit
+Drejtoria e Pergjithshme e Pronesise Industriale
+Drejtoria e Pergjithshme e Rezervave Materiale te Shtetit
+Drejtoria e Pergjithshme e Rrugeve dhe Ndriçimit Publik Tirane
+Drejtoria e Pergjithshme e RTSH
+Drejtoria e Pergjithshme e Sherbimeve te Transportit Rrugor Tirane
+Drejtoria e Pergjithshme e Standartizimeve
+Drejtoria e Pergjithshme e Taksave dhe e Tarifave Vendore Tirane
+Drejtoria e Pergjithshme e Taksave dhe Tarifave Vendore Tirane
+Drejtoria e Pergjithshme e Tatimeve
+Drejtoria e Pergjithshme e Tensionit te Larte
+Drejtoria e Pergjithshme e Çerdheve dhe Kopshteve Tirane
+Drejtoria e Pergjithshme per Kufirin dhe Migracionin
+Drejtoria e Perqasjes Juridike Nderkombetare Tirane
+Drejtoria e Policise Qarkut Elbasan
+Drejtoria e Policise Qarkut Gjirokaster
+Drejtoria e Policise Qarkut Korce
+Drejtoria e Policise Qarkut Lezhe
+Drejtoria e Policise Qarkut Shkoder
+Drejtoria e Policise Qarkut Tirane
+Drejtoria e Policise Qarkut Vlore
+Drejtoria e Policise Rrugore
+Drejtoria e Programeve Satelitore
+Drejtoria e Përgjithshme e Arsimit Parauniversitar Bashkia Elbasan
+Drejtoria e Përgjithshme e Kulturës dhe Sportit
+Drejtoria e Qendres se Shendetit Bajram Curri
+Drejtoria e Radio Gjirokastra
+Drejtoria e Radio Korca
+Drejtoria e Radio Kukesi
+Drejtoria e Radio Shkodra
+Drejtoria e Radio Tirana
+Drejtoria e Rajonale Rrugore Tirane
+Drejtoria e Rajonit Jugor Gjirokaster
+DREJTORIA E RAJONIT QENDER LINDJE KORCE
+Drejtoria e Rajonit Qendror Tirane
+Drejtoria e Rajonit Verior Shkoder
+Drejtoria e Riparimit te Transformatoreve dhe Likuidimit te Avarive
+Drejtoria e Shendetit Publik Bulqize
+Drejtoria e Shendetit Publik Delvine
+Drejtoria e Shendetit Publik Diber
+Drejtoria e Shendetit Publik Gjirokaster
+Drejtoria e Shendetit Publik Has
+Drejtoria e Shendetit Publik Kolonje
+Drejtoria e Shendetit Publik Kruje
+Drejtoria e Shendetit Publik Mirdite
+Drejtoria e Shendetit Publik Peqin
+Drejtoria e Shendetit Publik Pogradec
+Drejtoria e Shendetit Publik Sarande
+Drejtoria e Shendetit Publik Skrapar
+Drejtoria e Shendetit Publik Vlore
+Drejtoria e Sherbimeve Bujqesore dhe Pyjore Shkoder
+Drejtoria e Sherbimeve Qeveritare
+Drejtoria e Sherbimeve te Peshkimit dhe Akuakultures Tirane
+Drejtoria e Sherbimit Memaliaj
+Drejtoria e Sherbimit Pyjor Berat
+Drejtoria e Sherbimit Pyjor Bulqize
+Drejtoria e Sherbimit Pyjor Delvine
+Drejtoria e Sherbimit Pyjor Devoll
+Drejtoria e Sherbimit Pyjor Diber
+Drejtoria e Sherbimit Pyjor Durres
+Drejtoria e Sherbimit Pyjor Elbasan
+Drejtoria e Sherbimit Pyjor Fier
+Drejtoria e Sherbimit Pyjor Gjirokaster
+Drejtoria e Sherbimit Pyjor Gramsh
+Drejtoria e Sherbimit Pyjor Kavaje
+Drejtoria e Sherbimit Pyjor Kolonje
+Drejtoria e Sherbimit Pyjor Korce
+Drejtoria e Sherbimit Pyjor Kucove
+Drejtoria e Sherbimit Pyjor Kukes
+Drejtoria e Sherbimit Pyjor Lac
+Drejtoria e Sherbimit Pyjor Lezhe
+Drejtoria e Sherbimit Pyjor Lushnje
+Drejtoria e Sherbimit Pyjor M.Madhe
+Drejtoria e Sherbimit Pyjor Mallakaster
+Drejtoria e Sherbimit Pyjor Mat
+Drejtoria e Sherbimit Pyjor Mirdite
+Drejtoria e Sherbimit Pyjor Peqin
+Drejtoria e Sherbimit Pyjor Permet
+Drejtoria e Sherbimit Pyjor Pogradec
+Drejtoria e Sherbimit Pyjor Puke
+Drejtoria e Sherbimit Pyjor Sarande
+Drejtoria e Sherbimit Pyjor Shkoder
+Drejtoria e Sherbimit Pyjor Tepelene
+Drejtoria e Sherbimit Pyjor Tirane
+Drejtoria e Sherbimit Pyjor Tropoje
+Drejtoria e Sherbimit Pyjor Vlore
+Drejtoria e Sherbimit Spitalor Bulqize
+Drejtoria e Sherbimit Spitalor Delvine
+Drejtoria e Sherbimit Spitalor Devoll
+Drejtoria e Sherbimit Spitalor Gramsh
+Drejtoria e Sherbimit Spitalor Has
+Drejtoria e Sherbimit Spitalor Kolonje
+Drejtoria e Sherbimit Spitalor Korce
+Drejtoria e Sherbimit Spitalor Kruje
+Drejtoria e Sherbimit Spitalor Kucove
+Drejtoria e Sherbimit Spitalor Kukes
+Drejtoria e Sherbimit Spitalor Kurbin
+Drejtoria e Sherbimit Spitalor Librazhd
+Drejtoria e Sherbimit Spitalor Malesi e Madhe
+Drejtoria e Sherbimit Spitalor Mallakaster
+Drejtoria e Sherbimit Spitalor Mat
+Drejtoria e Sherbimit Spitalor Mirdite
+Drejtoria e Sherbimit Spitalor Peqin
+Drejtoria e Sherbimit Spitalor Permet
+Drejtoria e Sherbimit Spitalor Pogradec
+Drejtoria e Sherbimit Spitalor Puke
+Drejtoria e Sherbimit Spitalor Skrapar
+Drejtoria e Sherbimit Spitalor Tepelene
+Drejtoria e Sherbimit Spitalor Tropoje
+Drejtoria e Sherbimit te Mbrojtjes nga Zjarri dhe Shpetimit Shkoder
+Drejtoria e Sherbimit te Trupit Diplomatik
+Drejtoria e Sherbimit te Trupit Diplomatik, Tirane
+Drejtoria e SHISH Berat
+Drejtoria e SHISH Diber
+Drejtoria e SHISH Durres
+Drejtoria e SHISH Elbasan
+Drejtoria e SHISH Fier
+Drejtoria e SHISH Gjirokaster
+Drejtoria e SHISH Korçe
+Drejtoria e SHISH Kukes
+Drejtoria e SHISH Sarande
+Drejtoria e SHISH Shkoder
+Drejtoria e SHISH Vlore
+Drejtoria e SHISH-it Tiranë
+Drejtoria e Spitali Rajonal Berat
+Drejtoria e Spitalit Rajonal Diber
+Drejtoria e Spitalit Rajonal Durres
+Drejtoria e Spitalit Rajonal Gjirokaster
+Drejtoria e Spitalit Rajonal Lezhe
+Drejtoria e Spitalit Rajonal Shkoder
+Drejtoria e Spitalit Rajonal Vlore
+Drejtoria e Spitalit “Ihsan Çabej” Lushnje
+Drejtoria e Stacioneve Transmetuese RTV
+Drejtoria e Targave dhe Shtypshkrimeve Durres
+Drejtoria e Teknologjise se Informacionit ne Policine e Shtetit
+Drejtoria e Televizionit
+Drejtoria e Tensionit te Larte OSSH sh.a
+Drejtoria e Ujitjes dhe Kullimit Durres
+Drejtoria e Ujitjes dhe kullimit Durres
+Drejtoria e Ujitjes dhe Kullimit Fier
+Drejtoria e Ujitjes dhe Kullimit Korce
+Drejtoria e Ujitjes dhe Kullimit Lezhe
+Drejtoria e Verifikimit dhe Koordinimit ne Terren Rajoni Jugor
+Drejtoria e Verifikimit dhe Koordinimit ne Terren Rajoni Qendror
+Drejtoria e Verifikimit dhe Koordinimit ne Terren Rajoni Verior
+Drejtoria Ekonomike e Arsimit Shkoder
+Drejtoria Force e Posaçme Operacionale
+Drejtoria Mirembajtje Rruga Librazhd
+Drejtoria Pergjithshme e Rezervave Materiale te Shtetit
+Drejtoria Qendrore e Zyres se Sherbimit Turistik Tirane
+Drejtoria Rajonale e Agjencise Kombetare te Punesimit dhe Aftesive Gjirokaster
+Drejtoria Rajonale e Agjencise Kombetare te Punesimit dhe Aftesive Shkoder
+Drejtoria Rajonale e Agjencise Kombetare te Punesimit dhe Aftesive Tirane
+Drejtoria Rajonale e Agjencisë Kombëtare të Punësimit dhe Aftësive Dibër
+Drejtoria Rajonale e Agjencisë Kombëtare të Punësimit dhe Aftësive Durrës
+Drejtoria Rajonale e Agjencisë Kombëtare të Punësimit dhe Aftësive Elbasan
+Drejtoria Rajonale e Agjencisë Kombëtare të Punësimit dhe Aftësive Fier
+Drejtoria Rajonale e ALUIZNI Berat
+Drejtoria Rajonale e Arsimit Parauniversitar Durres
+Drejtoria Rajonale e Arsimit Parauniversitar Fier
+Drejtoria Rajonale e Arsimit Parauniversitar Korçe
+Drejtoria Rajonale e Arsimit Parauniversitar Lezhe
+Drejtoria Rajonale e Arsimit Parauniversitar Tirane
+Drejtoria Rajonale e Arsimit Prauniversitar Durres
+Drejtoria Rajonale e ASHK-se Kukes
+Drejtoria Rajonale e Autoritetit Kombetar te Ushqimit Berat
+Drejtoria Rajonale e Autoritetit Kombetar te Ushqimit Diber
+Drejtoria Rajonale e Autoritetit Kombetar te Ushqimit Durres
+Drejtoria Rajonale e Autoritetit Kombetar te Ushqimit Elbasan
+Drejtoria Rajonale e Autoritetit Kombetar te Ushqimit Fier
+Drejtoria Rajonale e Autoritetit Kombetar te Ushqimit Gjirokaster
+Drejtoria Rajonale e Autoritetit Kombetar te Ushqimit Korce
+Drejtoria Rajonale e Autoritetit Kombetar te Ushqimit Kukes
+Drejtoria Rajonale e Autoritetit Kombetar te Ushqimit Lezhe
+Drejtoria Rajonale e Autoritetit Kombetar te Ushqimit Shkoder
+Drejtoria Rajonale e Autoritetit Kombetar te Ushqimit Tirane
+Drejtoria Rajonale e Autoritetit Kombetar te Ushqimit Vlore
+Drejtoria Rajonale e Bujqesise Lushnje
+Drejtoria Rajonale e Bujqesise Ushqimit dhe Mbrojtjes se Konsumatorit Berat
+Drejtoria Rajonale e Bujqesise Ushqimit dhe Mbrojtjes se Konsumatorit Diber
+Drejtoria Rajonale e Bujqesise Ushqimit dhe Mbrojtjes se Konsumatorit Elbasan
+Drejtoria Rajonale e Bujqesise Ushqimit dhe Mbrojtjes se Konsumatorit Fier
+Drejtoria Rajonale e Bujqesise Ushqimit dhe Mbrojtjes se Konsumatorit Gjirokaster
+Drejtoria Rajonale e Bujqesise Ushqimit dhe Mbrojtjes se Konsumatorit Kukes
+Drejtoria Rajonale e Bujqesise Ushqimit dhe Mbrojtjes se Konsumatorit Lezhe
+Drejtoria Rajonale e Bujqesise Ushqimit dhe Mbrojtjes se Konsumatorit Shkoder
+Drejtoria Rajonale e Bujqesise Ushqimit dhe Mbrojtjes se Konsumatorit Tirane
+Drejtoria Rajonale e Entit Kombetar te Banesave Diber
+Drejtoria Rajonale e Entit Kombetar te Banesave Elbasan
+Drejtoria Rajonale e Entit Kombetar te Banesave Fier
+Drejtoria Rajonale e Entit Kombetar te Banesave Korce
+Drejtoria Rajonale e Entit Kombetar te Banesave Lezhe
+Drejtoria Rajonale e Entit Kombetar te Banesave Shkoder
+Drejtoria Rajonale e Entit Kombetar te Banesave Tirane
+Drejtoria Rajonale e Entit Kombetar te Banesave Vlore
+Drejtoria Rajonale e Fondit te Sigurimeve te Detyrueshem te Kujdesit Shendetesor Fier
+Drejtoria Rajonale e Fondit te Sigurimit te Detyrueshem te Kujdesit Shendetesor Gjirokaster
+Drejtoria Rajonale e Fondit te Sigurimit te Detyrueshem te Kujdesit Shendetesor Kamez-Vore
+Drejtoria Rajonale e Fondit te Sigurimit te Detyrueshem te Kujdesit Shendetesor Korce
+Drejtoria Rajonale e Fondit te Sigurimit te Detyrueshem te Kujdesit Shendetesor Lezhe
+Drejtoria Rajonale e Fondit te Sigurimit te Detyrueshem te Kujdesit Shendetesor Pogradec
+Drejtoria Rajonale e Fondit te Sigurimit te Detyrueshem te Kujdesit Shendetsore Lezhe
+Drejtoria Rajonale e Inspektoratit Shteteror te Punes dhe Sherbimeve Shoqerore Berat
+Drejtoria Rajonale e Inspektoratit Shteteror te Punes dhe Sherbimeve Shoqerore Durres
+Drejtoria Rajonale e Inspektoratit Shteteror te Punes dhe Sherbimeve Shoqerore Fier
+Drejtoria Rajonale e Inspektoratit Shteteror te Punes dhe Sherbimeve Shoqerore Gjirokaster
+Drejtoria Rajonale e Inspektoratit Shteteror te Punes dhe Sherbimeve Shoqerore Lezhe
+Drejtoria Rajonale e Inspektoratit Shteteror te Punes dhe Sherbimeve Shoqerore Shkoder
+Drejtoria Rajonale e Inspektoratit Shteteror te Punes dhe Sherbimeve Shoqerore Vlore
+Drejtoria Rajonale e ISHP Qarkut Diber
+Drejtoria Rajonale e ISHP Qarkut Tirane
+Drejtoria Rajonale e Kufirit dhe Migracionit Diber
+Drejtoria Rajonale e Kufirit dhe Migracionit Durres
+Drejtoria Rajonale e Kufirit dhe Migracionit Gjirokaster
+Drejtoria Rajonale e Kufirit dhe Migracionit Korce
+Drejtoria Rajonale e Kufirit dhe Migracionit Kukes
+Drejtoria Rajonale e Kufirit dhe Migracionit Shkoder
+Drejtoria Rajonale e Kufirit dhe Migracionit Tirane
+Drejtoria Rajonale e Kufirit dhe Migracionit Vlore
+Drejtoria Rajonale e Kujdesit Shendetesor Kukes
+Drejtoria Rajonale e Kultures Kombetare Diber
+Drejtoria Rajonale e Kultures Kombetare Tirane
+Drejtoria Rajonale e Mirembajtjes se Rrugeve Rurale Elbasan
+Drejtoria Rajonale e Mirembajtjes se Rrugeve Rurale Shkoder
+Drejtoria Rajonale e Mjedisit Diber
+Drejtoria Rajonale e Mjedisit Durres
+Drejtoria Rajonale e Mjedisit Elbasan
+Drejtoria Rajonale e Mjedisit Gjirokaster
+Drejtoria Rajonale e Mjedisit Korce
+Drejtoria Rajonale e Mjedisit Kukes
+Drejtoria Rajonale e Mjedisit Lezhe
+Drejtoria Rajonale e Mjedisit Shkoder
+Drejtoria Rajonale e Mjedisit Vlore
+Drejtoria Rajonale e Monumenteve te Kultures Diber
+Drejtoria Rajonale e Operatorit te Sherbimeve te Kujdesit Shendetesor Elbasan
+Drejtoria Rajonale e Operatorit te Sherbimeve te Kujdesit Shendetesor Shkoder
+Drejtoria Rajonale e Operatorit te Sherbimeve te Kujdesit Shendetesor Tirane
+Drejtoria Rajonale e Operatorit te Sherbimeve te Kujdesit Shendetesor Vlore
+Drejtoria Rajonale e OSHEE Berat
+Drejtoria Rajonale e OSHEE Burrel
+Drejtoria Rajonale e OSHEE Durres
+Drejtoria Rajonale e OSHEE Elbasan
+Drejtoria Rajonale e OSHEE Fier
+Drejtoria Rajonale e OSHEE Gjirokaster
+Drejtoria Rajonale e OSHEE Korce
+Drejtoria Rajonale e OSHEE Kukes
+Drejtoria Rajonale e OSHEE Shkoder
+Drejtoria Rajonale e OSHEE Tirane
+Drejtoria Rajonale e OSSH Berat
+Drejtoria Rajonale e OSSH Burrel
+Drejtoria Rajonale e OSSH Durres
+Drejtoria Rajonale e OSSH Elbasan
+Drejtoria Rajonale e OSSH Fier
+Drejtoria Rajonale e OSSH Gjirokaster
+Drejtoria Rajonale e OSSH Korce
+Drejtoria Rajonale e OSSH Kukes
+Drejtoria Rajonale e OSSH sh.a Vlorë
+Drejtoria Rajonale e OSSH Shkoder
+Drejtoria Rajonale e OSSH Tirane
+Drejtoria Rajonale e OSSH Vlore
+Drejtoria Rajonale e Q.L.F.P.P.per Zonen Verilindore
+Drejtoria Rajonale e Rezervave Materiale te Shtetit Durres
+Drejtoria Rajonale e Rezervave Materiale te Shtetit Elbasan
+Drejtoria Rajonale e Rezervave Materiale te Shtetit Korce
+Drejtoria Rajonale e Rezervave Materiale te Shtetit Mat
+Drejtoria Rajonale e Rezervave Materiale te Shtetit Puke
+Drejtoria Rajonale e Rezervave Materiale te Shtetit Tirane
+Drejtoria Rajonale e Rezervave Materiale te Shtetit Vlore
+Drejtoria Rajonale e Rrugeve Rurale Diber
+Drejtoria Rajonale e Shendetesise Kukes
+Drejtoria Rajonale e Sherbimit Komb. te Punesimit Korce
+Drejtoria Rajonale e Sherbimit Kombetar te Punesimit Berat
+Drejtoria Rajonale e Sherbimit Kombetar te Punesimit Korce
+Drejtoria Rajonale e Sherbimit Kombetar te Punesimit Kukes
+Drejtoria Rajonale e Sherbimit Kombetar te Punesimit Lezhe
+Drejtoria Rajonale e Sherbimit Social Shteteror Diber
+Drejtoria Rajonale e Sherbimit te Transportit Rrugor Berat
+Drejtoria Rajonale e Sherbimit te Transportit Rrugor Diber
+Drejtoria Rajonale e Sherbimit te Transportit Rrugor Durres
+Drejtoria Rajonale e Sherbimit te Transportit Rrugor Elbasan
+Drejtoria Rajonale e Sherbimit te Transportit Rrugor Fier
+Drejtoria Rajonale e Sherbimit te Transportit Rrugor Gjirokaster
+Drejtoria Rajonale e Sherbimit te Transportit Rrugor Korçe
+Drejtoria Rajonale e Sherbimit te Transportit Rrugor Kukes
+Drejtoria Rajonale e Sherbimit te Transportit Rrugor Lac
+Drejtoria Rajonale e Sherbimit te Transportit Rrugor Sarande
+Drejtoria Rajonale e Sherbimit te Transportit Rrugor Shkoder
+Drejtoria Rajonale e Sherbimit te Transportit Rrugor Tirane
+Drejtoria Rajonale e Sherbimit te Transportit Rrugor Vlore
+Drejtoria Rajonale e Sherbimit Veterinar dhe Mbrojtjes se Bimeve Tirane
+Drejtoria Rajonale e Sherbimit Veterinar dhe Mbrojtjes se Bimeve Vlore
+Drejtoria Rajonale e Shërbimit Veterinar dhe Mbrojtjes së Bimëve Elbasan
+Drejtoria Rajonale e Shërbimit Veterinar dhe Mbrojtjes së Bimëve Shkodër
+Drejtoria Rajonale e Sigurimeve Shoqerore Berat
+Drejtoria Rajonale e Sigurimeve Shoqerore Diber
+Drejtoria Rajonale e Sigurimeve Shoqerore Durres
+Drejtoria Rajonale e Sigurimeve Shoqerore Elbasan
+Drejtoria Rajonale e Sigurimeve Shoqerore Fier
+Drejtoria Rajonale e Sigurimeve Shoqerore Gjirokaster
+Drejtoria Rajonale e Sigurimeve Shoqerore Korce
+Drejtoria Rajonale e Sigurimeve Shoqerore Kukes
+Drejtoria Rajonale e Sigurimeve Shoqerore Lezhe
+Drejtoria Rajonale e Sigurimeve Shoqerore Sarande
+Drejtoria Rajonale e Sigurimeve Shoqerore Shkoder
+Drejtoria Rajonale e Sigurimeve Shoqerore Tirane
+Drejtoria Rajonale e Sigurimeve Shoqerore Tropoje
+Drejtoria Rajonale e Sigurimeve Shoqerore Vlore
+Drejtoria Rajonale e Sigurimeve te Kujdesit Shendetesor Berat
+Drejtoria Rajonale e Sigurimeve te Kujdesit Shendetesor Diber
+Drejtoria Rajonale e Sigurimeve te Kujdesit Shendetesor Elbasan
+Drejtoria Rajonale e Sigurimeve te Kujdesit Shendetesor Kukes
+Drejtoria Rajonale e Sigurimeve te Kujdesit Shendetesor Shkoder
+Drejtoria Rajonale e Sigurimeve te Kujdesit Shendetesor Tirane
+Drejtoria Rajonale e Sigurimeve te Kujdesit Shendetesor Vlore
+Drejtoria Rajonale e Sigurimit te Kujdesit Shendetesor Durres
+Drejtoria Rajonale e Tatimeve Berat
+Drejtoria Rajonale e Tatimeve Diber
+Drejtoria Rajonale e Tatimeve Durres
+Drejtoria Rajonale e Tatimeve Elbasan
+Drejtoria Rajonale e Tatimeve Fier
+Drejtoria Rajonale e Tatimeve Gjirokaster
+Drejtoria Rajonale e Tatimeve Korce
+Drejtoria Rajonale e Tatimeve Kukes
+Drejtoria Rajonale e Tatimeve Lezhe
+Drejtoria Rajonale e Tatimeve Sarande
+Drejtoria Rajonale e Tatimeve Tirane
+Drejtoria Rajonale e Tatimeve Vlore
+Drejtoria Rajonale e Trashegimise Kulturore Berat
+Drejtoria Rajonale e Trashegimise Kulturore Gjirokaster
+Drejtoria Rajonale e Trashegimise Kulturore Korçe
+Drejtoria Rajonale e Trashegimise Kulturore Shkoder
+Drejtoria Rajonale e Trashegimise Kulturore Tirane
+Drejtoria Rajonale e Trashegimise Kulturore Vlore
+Drejtoria Rajonale Formimit Profesional Publik Durres
+Drejtoria Rajonale Formimit Profesional Publik Gjirokaster
+Drejtoria Rajonale Formimit Profesional Publik Nr.1 Tirane
+Drejtoria Rajonale Formimit Profesional Publik Nr.4 Tirane
+Drejtoria Rajonale Nr. 3 SHISH
+Drejtoria Rajonale OSSH Fier
+Drejtoria Rajonale Rrugore Berat
+Drejtoria Rajonale Rrugore Diber
+Drejtoria Rajonale Rrugore Durres
+Drejtoria Rajonale Rrugore Elbasan
+Drejtoria Rajonale Rrugore Fier
+Drejtoria Rajonale Rrugore Korce
+Drejtoria Rajonale Rrugore Kukes
+Drejtoria Rajonale Rrugore Lezhe
+Drejtoria Rajonale Rrugore Vlore
+Drejtoria Rajonale Tatimore Shkoder
+Drejtoria Riparim Mirembajtje Furnizim Tirane
+Drejtoria SHISH Fier
+Drejtoria Vednore e Policise Durres
+Drejtoria Vendore ASHK-se Tepelene
+Drejtoria Vendore ASHK-se Tirana Jug
+Drejtoria Vendore ASHK-se Tirana Veri
+Drejtoria Vendore e ASHK-se Diber
+Drejtoria Vendore e ASHK-se Durrës-Kavajë-Krujë
+Drejtoria Vendore e ASHK-se Elbasan
+Drejtoria Vendore e ASHK-se Fier
+Drejtoria Vendore e ASHK-se Gjirokaster
+Drejtoria Vendore e ASHK-se Kamez-Vore
+Drejtoria Vendore e ASHK-se Kavaje
+Drejtoria Vendore e ASHK-se Korçe
+Drejtoria Vendore e ASHK-se Kruje
+Drejtoria Vendore e ASHK-se Kucove
+Drejtoria Vendore e ASHK-se Lezhe
+Drejtoria Vendore e ASHK-se Lushnje
+Drejtoria Vendore e ASHK-se Pogradec
+Drejtoria Vendore e ASHK-se Sarande
+Drejtoria Vendore e ASHK-se Shkoder
+Drejtoria Vendore e ASHK-se Tirane Rurale 1
+Drejtoria Vendore e ASHK-se Tirane Rurale 2
+Drejtoria Vendore e ASHK-se Vlore
+Drejtoria Vendore e Policise Berat
+Drejtoria Vendore e Policise Diber
+Drejtoria Vendore e Policise Durres
+Drejtoria Vendore e Policise Fier
+Drejtoria Vendore e Policisë Kukës
+Drejtoria Vendore Zonat e Stimuluara
+DURANA TECH PARK SH.A
+Enti Kombetar i Banesave Tirane
+Enti Kombëtar i Operimit Rrugor SH.A
+Enti Rregullator i Energjise
+Enti Rregullator i Ujit
+Enti Shteteror i Farerave dhe Fidaneve
+Federata Shqiptare e Alpinizmit
+Federata Shqiptare e Atletikes
+Federata Shqiptare e Boksit
+Federata Shqiptare e Ciklizmit
+Federata Shqiptare e Gjimnastikes
+Federata Shqiptare e Judos
+Federata Shqiptare e Karatese
+Federata Shqiptare e Mundjes
+Federata Shqiptare e Notit
+Federata Shqiptare e Peshengritjes
+Federata Shqiptare e Ping Pongut
+Federata Shqiptare e Qitjes Sportive
+Federata Shqiptare e Shahut
+Federata Shqiptare e Sportit Per Te Gjithe
+Federata Shqiptare e Sportit Universitar
+Federata Shqiptare e Tenisit
+Federata Shqiptare e Volejbollit
+Federata Shqiptare Taekwondo (WTF)
+Fondacioni Akademia e Futbollit Luftetari
+FONDACIONI “DURRAH CITY FOOTBALL ACADEMY”
+FONDACIONI"DURRAH CITY FOOTBALL ACADEMY"
+Fondi i Sigurimit te Detyrueshem te Kujdesit Shendetesor Tirane
+Fondi Shqiptar i Zhvillimit
+Fondi Shqiptar i Zhvillimit (FSHZH)
+Fondi Shqiptar per Zhvillimin e Diaspores
+Galeria Kombetare e Arteve
+Gjykata Administrative e Apelit Tirane
+Gjykata Administrative e Shkalles se Pare Durres
+Gjykata Administrative e Shkalles se Pare Gjirokaster
+Gjykata Administrative e Shkalles se Pare Korce
+Gjykata Administrative e Shkalles se Pare Shkoder
+Gjykata Administrative e Shkalles se Pare Tirane
+Gjykata Administrative e Shkalles se Pare Vlore
+Gjykata Administrative e Shkallës së Parë Lushnje
+Gjykata e Apelit Durres
+Gjykata e Apelit Gjirokaster
+Gjykata e Apelit Korce
+Gjykata e Apelit Shkoder
+Gjykata e Apelit Tirane
+Gjykata e Apelit Vlore
+Gjykata e Larte
+Gjykata e Posacme e Shkalles se Pare per Korrupsionin dhe Krimin e Organizuar
+Gjykata e Posaçme e Apelit per Korrupsionin dhe Krimin e Organizuar
+Gjykata e Posaçme e Shkalles se Pare per Korrupsionin dhe Krimin e Organizuar
+Gjykata e Rrethit Gjyqeosor Fier
+Gjykata e Rrethit Gjyqesor Berat
+Gjykata e Rrethit Gjyqesor Durres
+Gjykata e Rrethit Gjyqesor Elbasan
+Gjykata e Rrethit Gjyqesor Fier
+Gjykata e Rrethit Gjyqesor Kavaje
+Gjykata e Rrethit Gjyqesor Korce
+Gjykata e Rrethit Gjyqesor Kruje
+Gjykata e Rrethit Gjyqesor Kukes
+Gjykata e Rrethit Gjyqesor Lac
+Gjykata e Rrethit Gjyqesor Lezhe
+Gjykata e Rrethit Gjyqesor Lushnje
+Gjykata e Rrethit Gjyqesor Mat
+Gjykata e Rrethit Gjyqesor Permet
+Gjykata e Rrethit Gjyqesor Pogradec
+Gjykata e Rrethit Gjyqesor Puke
+Gjykata e Rrethit Gjyqesor Sarande
+Gjykata e Rrethit Gjyqesor Shkoder
+Gjykata e Rrethit Gjyqesor Tirane
+Gjykata e Rrethit Gjyqesor Tropoje
+Gjykata e Rrethit Gjyqesor Vlore
+Gjykata e Shkalles i Juridiksionit te Pergjithshem Vlore
+Gjykata e shkalles se pare e juridiksionit te pergjithshem berat
+Gjykata e Shkalles se Pare e Juridiksionit te Pergjithshem Gjirokster
+Gjykata e Shkallës së Parë e Juridiksionit të Përgjithshëm Dibër
+Gjykata e Shkallës së Parë e Juridiksionit të Përgjithshëm Vlorë
+Gjykata Kushtetuese
+Identitek Sh.a
+Inspektorati i Mbrojtjes se Territorit, Bashkia Tirane
+Inspektorati i Mbrojtjes së Territorit
+Inspektorati Kombetar i Mbrojtjes se Territorit
+Inspektorati Larte Deklarimit dhe Kontrollit Pasurive
+Inspektorati Qendror
+Inspektorati Shteteror i Arsimit
+Inspektorati Shteteror i Mbikeqyrjes se Tregut
+Inspektorati Shteteror i Mjedisit, Pyjeve dhe Ujerave Berat
+Inspektorati Shteteror i Mjedisit, Pyjeve dhe Ujerave Diber
+Inspektorati Shteteror i Mjedisit, Pyjeve dhe Ujerave Durres
+Inspektorati Shteteror i Mjedisit, Pyjeve dhe Ujerave Elbasan
+Inspektorati Shteteror i Mjedisit, Pyjeve dhe Ujerave Fier
+Inspektorati Shteteror i Mjedisit, Pyjeve dhe Ujerave Gjirokaster
+Inspektorati Shteteror i Mjedisit, Pyjeve dhe Ujerave Korce
+Inspektorati Shteteror i Mjedisit, Pyjeve dhe Ujerave Kukes
+Inspektorati Shteteror i Mjedisit, Pyjeve dhe Ujerave Lezhe
+Inspektorati Shteteror i Mjedisit, Pyjeve dhe Ujerave Shkoder
+Inspektorati Shteteror i Mjedisit, Pyjeve dhe Ujerave Tirane
+Inspektorati Shteteror i Mjedisit, Pyjeve dhe Ujerave Vlore
+Inspektorati Shteteror i Mjedisit, Pyjeve, Ujerave dhe Turizmit Qendror Tirane
+Inspektorati Shteteror i Punes dhe Sherbimeve Shoqerore Tirane
+Inspektorati Shteteror Shendetesor Dega Berat
+Inspektorati Shteteror Shendetesor Dega Elbasan
+Inspektorati Shteteror Shendetesor Dega Fier
+Inspektorati Shteteror Shendetesor Dega Gjirokaster
+Inspektorati Shteteror Shendetesor Dega Korce
+Inspektorati Shteteror Shendetesor Dega Kukes
+Inspektorati Shteteror Shendetesor Dega Lezhe
+Inspektorati Shteteror Shendetesor Dega Rajonale Vlore
+Inspektorati Shteteror Shendetesor Dega Tirane
+Inspektorati Shteteror Shendetesor Durres
+Inspektorati Shteteror Shendetesor Qendror Tirane
+Inspektorati Shteteror Teknik dhe Industrial
+Institucioni i Ekzekutimit te Vendimeve Penale Paraburgimi Elbasan
+Institucioni i Ekzekutimit Te Vendimeve Penale Paraburgimi Mine Peza
+Institucioni i Ekzekutimit Te Vendimeve Penale Paraburgimi Tropoje
+Institucioni i Ekzekutimit Te Vendimeve Penale Paraburgimi Vlore
+Institucioni i Ekzekutimit Te Vendimeve Penale Paraburgimit Durres
+Institucioni i Komisionereve Publik
+Institucioni i Presidentit te Republikes
+Institutcioni i Ekzekutimit te Vendimeve Penale Lezhe
+Instituti Gjeografik Ushtarak
+Instituti i Fizikes Berthamore te Zbatuar
+Instituti i Integrimit te Perndjekurve Politike
+Instituti i Mjekesise Ligjore
+Instituti i Ndertimit
+Instituti i Nxenesve qe nuk degjojne
+Instituti i Nxenesve qe nuk shikojne
+Instituti i Pergatitjes se Qenve te Policise
+Instituti i Policisë Shkencore
+Instituti i Shendetit Publik Tirane
+Instituti i Sigurimeve Shoqerore
+Instituti i Sigurise Ushqimore dhe Veterinare
+Instituti i Sigurise Ushqimore dhe Veterinarise
+Instituti i Statistikave
+Instituti i Studimeve e Projektimeve te Mbrojtjes
+Instituti i Studimeve Europiane
+Instituti i Studimeve te Krimeve te Komunizmit
+Instituti i te Miturve Kavaje
+Instituti i Transportit Tirane
+Instituti Kombetar i Regjistrimit te Trashegimise Kulturore
+Instituti Kombetar i Trashegimise Kulturore
+Kantieri i Ndertimit dhe Riparimit te Anijeve Reparti Ushtarak Nr.6022
+Keshilli i Larte Gjyqesor
+Keshilli i Larte i Prokurorise
+Keshilli i Ministrave
+Keshilli i Qarkut Berat
+Keshilli i Qarkut Diber
+Keshilli i Qarkut Durres
+Keshilli i Qarkut Elbasan
+Keshilli i Qarkut Fier
+Keshilli i Qarkut Gjirokaster
+Keshilli i Qarkut Korce
+Keshilli i Qarkut Kukes
+Keshilli i Qarkut Lezhe
+Keshilli i Qarkut Shkoder
+Keshilli i Qarkut Tirane
+Keshilli i Qarkut Vlore
+Keshilli Kombetar i Kontabilitetit
+Keshilli Veterinar Shqiptar
+Klinika Stomatologjike Universitare Tirane
+Klubi Sportiv Studenti Tirane
+Kolegji i Posaçem i Apelimit
+Komanda Mbeshtetese, Reparti Ushtarak Nr. 4001
+Kombinati i Sheqerit sh.a Maliq
+Kombinati Mekanik Polican
+Komisariati I Policise Kavaje
+Komisariati i Policise Kufitare Sarande
+Komisariati i Policise Nderhyrjes Shpejte Fier
+Komisariati I Policise Sarande
+Komisariati I Policise Tropoje
+Komisariati Rajonal i Policise Rrugore Tirane
+Komisioneri per Mbikqyrjen e Sherbimit Civil
+Komisioneri per mbrojtjen nga diskriminimi
+Komisioneri per te Drejten e Informimit dhe Mbrojtjen e te dhenave personale
+Komisioneri për të Drejtën e Informimit dhe Mbrojtjen e të Dhënave Personale
+Komisioni i Pavarur i Kualifikimit
+Komisioni i Prokurimit Publik
+Komisioni Qendror i Zgjedhjeve
+Komiteti Olimpik Kombetar Shqipetar
+Komiteti Olimpik Kombetar Shqiptar
+Komuna Aliko
+Komuna Allkaj
+Komuna Ana Malit
+Komuna Antigone
+Komuna Aranitas
+Komuna Armen
+Komuna Arras
+Komuna Arren
+Komuna Baldushk
+Komuna Ballaban
+Komuna Ballagat
+Komuna Balldre i ri
+Komuna Barmash
+Komuna Baz
+Komuna Berdice
+Komuna Berxulle
+Komuna Berzhite
+Komuna Bicaj
+Komuna Blerim
+Komuna Blinisht Lezhe
+Komuna Bogove
+Komuna Bradashesh
+Komuna Brataj
+Komuna Bubq
+Komuna Bubullime
+Komuna Bucimas
+Komuna Bujan
+Komuna Bushat
+Komuna Bushtrice
+Komuna Buz
+Komuna Bytyc
+Komuna Cakran
+Komuna Cepan
+Komuna Cepo
+Komuna Cerrave
+Komuna Clirim
+Komuna Cudhi
+Komuna Cukalat
+Komuna Dajc Lezhe
+Komuna Dajc Shkoder
+Komuna Dajt
+Komuna Dardhas
+Komuna Derjan
+Komuna Dermenas
+Komuna Deshnice
+Komuna Dhiver
+Komuna Drenove
+Komuna Dropull i Siperm
+Komuna Dushk
+Komuna Fajza
+Komuna Fan
+Komuna Farke
+Komuna Fier Shegan
+Komuna Fierze Elbasan
+Komuna Fierze Puke
+Komuna Fierze Tropoje
+Komuna Finiq
+Komuna Frakull
+Komuna Frasher
+Komuna Fratar
+Komuna Fshat Memaliaj
+Komuna Funare
+Komuna Fushe Bulqize
+Komuna Fushe Cidhen
+Komuna Fushe Kuqe
+Komuna Gjegjan
+Komuna Gjepalaj
+Komuna Gjerbes
+Komuna Gjergjan
+Komuna Gjinaj
+Komuna Gjinar
+Komuna Gjocaj
+Komuna Gjorice
+Komuna Golaj
+Komuna Golem Kavaje
+Komuna Golem Lushnje
+Komuna Gore
+Komuna Gose
+Komuna Gostime
+Komuna Grabian
+Komuna Gracen
+Komuna Gradisht
+Komuna Grekan
+Komuna Greshice
+Komuna Gruemire
+Komuna Gryk Caje
+Komuna Guri i Zi
+Komuna Gurre
+Komuna Hajmel
+Komuna Hekal
+Komuna Helmes
+Komuna Hocisht
+Komuna Hore Vranisht
+Komuna Hotolisht
+Komuna Hysgjokaj
+Komuna Iballe
+Komuna Ishem
+Komuna Kacinar
+Komuna Kajan
+Komuna Kala e Dodes
+Komuna Kalis
+Komuna Kallmet
+Komuna Karbunare
+Komuna Karine
+Komuna Kashar
+Komuna Kastrat
+Komuna Kastriot
+Komuna Katundi i Ri
+Komuna Kelmend
+Komuna Klos
+Komuna Kodovjat
+Komuna Kolonje
+Komuna Kolsh Kukes
+Komuna Kolsh Lezhe
+Komuna Komsi
+Komuna Kote
+Komuna Kozare
+Komuna Krahes
+Komuna Krrabe
+Komuna Krutje
+Komuna Kryevidh
+Komuna Ksamil
+Komuna Kthelle
+Komuna Kukur
+Komuna Kuman
+Komuna Kurjan
+Komuna Kurvelesh
+Komuna Kushove
+Komuna Kutalli
+Komuna Kute
+Komuna Labinot Fushe
+Komuna Labinot Mal
+Komuna Lazarat
+Komuna Lekaj
+Komuna Lekas
+Komuna Lekbibaj
+Komuna Lenie
+Komuna Leshnje
+Komuna Levan
+Komuna Libofshe
+Komuna Libonik
+Komuna Lis
+Komuna Livadhja
+Komuna Llugaj
+Komuna Lopes
+Komuna Luftinje
+Komuna Lukove
+Komuna Lumas
+Komuna Lunik
+Komuna Lunxheri
+Komuna Lure
+Komuna Luz i Vogel
+Komuna Luzni
+Komuna Macukull
+Komuna Malzi
+Komuna Maminas Durres
+Komuna Maqellare
+Komuna Margegaj
+Komuna Markat
+Komuna Martanesh
+Komuna Mbrostar
+Komuna Melan
+Komuna Mesopotam
+Komuna Milot
+Komuna Miras
+Komuna Moglice
+Komuna Mollaj
+Komuna Mollas Elbasan
+Komuna Mollas Kolonje
+Komuna Muhurr
+Komuna Ndroq
+Komuna Ngracan
+Komuna Nikel
+Komuna Novosele Erseke
+Komuna Novosele Vlore
+Komuna Odrie
+Komuna Orenje
+Komuna Orosh (Reps)
+Komuna Ostren
+Komuna Otllak
+Komuna Pajove
+Komuna Paper
+Komuna Paskuqan
+Komuna Perondi
+Komuna Perparim
+Komuna Petran
+Komuna Petrele
+Komuna Peze
+Komuna Picar
+Komuna Pirg
+Komuna Pishaj
+Komuna Pogon
+Komuna Pojan
+Komuna Polis
+Komuna Porocan
+Komuna Portez
+Komuna Poshnje
+Komuna Postribe
+Komuna Potom
+Komuna Preze
+Komuna Proger
+Komuna Proptisht
+Komuna Pult
+Komuna Qafe Mali
+Komuna Qelez
+Komuna Qender Bilisht
+Komuna Qender Bulgarec
+Komuna Qender Erseke
+Komuna Qender Fier
+Komuna Qender Leskovik
+Komuna Qender Libohove
+Komuna Qender Librazhd
+Komuna Qender Malesi e Madhe
+Komuna Qender Mallakaster
+Komuna Qender Piskove
+Komuna Qender Skrapar
+Komuna Qender Tepelene
+Komuna Qender Tomin
+Komuna Qender Vlore
+Komuna Qerret
+Komuna Qesarat
+Komuna Qukes
+Komuna Remas
+Komuna Roshnik
+Komuna Rrajce
+Komuna Rrape
+Komuna Rrase
+Komuna Rrashbull
+Komuna Rrethine
+Komuna Rukaj
+Komuna Ruzhdie
+Komuna Selishte
+Komuna Selite Kurbnesh
+Komuna Selite Mallakaster
+Komuna Sevaster
+Komuna Shale
+Komuna Shales
+Komuna Shengjergj
+Komuna Shengjin
+Komuna Shenkoll
+Komuna Sheze
+Komuna Shirgjan
+Komuna Shishtavec
+Komuna Shkrel
+Komuna Shllak
+Komuna Shosh
+Komuna Shtiqen
+Komuna Shupenze
+Komuna Shushice Elbasan
+Komuna Shushice Vlore
+Komuna Sinaballaj
+Komuna Sinje
+Komuna Skenderbegas
+Komuna Sllove
+Komuna Stebleve
+Komuna Stravaj
+Komuna Strum
+Komuna Suke
+Komuna Sult
+Komuna Surroj
+Komuna Suç
+Komuna Synej
+Komuna Temal
+Komuna Terbuf
+Komuna Terpan
+Komuna Terthore
+Komuna Thumane
+Komuna Topojan
+Komuna Topoje
+Komuna Trebinje
+Komuna Trebisht Bulqize
+Komuna Tregan
+Komuna Tropoje
+Komuna Tunje
+Komuna Udenisht
+Komuna Ujmisht
+Komuna Ulez
+Komuna Ungrej
+Komuna Vaqarr
+Komuna Velabisht
+Komuna Velcan
+Komuna Velipoje
+Komuna Vendreshe
+Komuna Vergo
+Komuna Vertop
+Komuna Vig Mnele
+Komuna Vithkuq
+Komuna Vllahine
+Komuna Voskop
+Komuna Voskopoje
+Komuna Vreshtas
+Komuna Xarre
+Komuna Xhafzotaj
+Komuna Xiber
+Komuna Zagori
+Komuna Zall Bastar
+Komuna Zall Dardhe
+Komuna Zall Herr
+Komuna Zall Reç
+Komuna Zapod
+Komuna Zavaline
+Komuna Zejmen
+Komuna Zerqan
+Komuna Zharres
+Komuna Zhepe
+Komuna Çarshove
+Kontrolli i Larte i Shtetit
+Kuvendi
+Ministria e Arsimit
+Ministria e Arsimit, Sportit dhe Rinise
+Ministria e Brendshme
+MINISTRIA E BUJQESISE
+Ministria e Bujqesise dhe Zhvillimit Rural
+Ministria e Drejtesise
+Ministria e Ekonomisë dhe Inovacionit
+Ministria e Ekonomisë, Kulturës dhe Inovacionit
+Ministria e Financave
+Ministria e Financave dhe Ekonomise
+Ministria e Infrastruktures dhe Energjise
+Ministria e Integrimit Evropian
+Ministria e Mbrojtjes
+Ministria e Mireqenies Sociale dhe Rinise
+Ministria e Mjedisit
+Ministria e Shendetesise dhe Mbrojtjes Sociale
+Ministria e Transportit dhe Infrastruktures
+Ministria e Turizmit dhe Mjedisit
+Ministria e Turizmit,Kulturës dhe Sportit
+Ministria e Zhvillimit Ekonomik Tregetise dhe Sipermarrjes
+Ministria e Zhvillimit Urban dhe Turizmit
+Ministria per Evropen dhe Punet e Jashtme
+Muzeu Historik Kombetar
+Muzeu i Artit Mesjetar Korce
+Muzeu Kombetar Gjethi
+Muzeu Kombetar i Fotografise Marubi
+Muzeu Kombetar i Pavaresise Vlore
+Muzeu Skenderbeu Kruje
+Nderkomunale Bushat sh.a
+Ndermarrja e Dekorit dhe Eventeve Tirane
+Ndermarrja e Gjelberim Ndricimit Pogradec
+Ndermarrja e Gjelberimit Berat
+Ndermarrja e Gjelberimit dhe Mirembajtjes se Varrezave Publike Bashkia Kamez
+Ndermarrja e Gjelberimit Patos
+Ndermarrja e Gjelberimit Vlore
+Ndermarrja e import-exportit te materialeve ushtarake MEICO
+Ndermarrja e Infrastruktures Rurale Pogradec
+Ndermarrja e Menaxhimit te Mbetjeve Vlore
+Ndermarrja e Mirembajtes se Infrastrukturave dhe Puneve Publike Pogradec
+Ndermarrja e Mirembajtjes se Infrastrukturave dhe Puneve Publike Pogradec
+Ndermarrja e Mirembajtjes se Rrugeve Rurale Korce
+Ndermarrja e Mirembajtjes se Rrugeve Rurale Pogradec
+Ndermarrja e Mirembajtjes se Terreneve Sportive Elbasan
+Ndermarrja e Parqeve dhe Rekreacionit
+Ndermarrja e Pastrim Gjelberimit Librazhd
+Ndermarrja e Pastrim-Gjelberimit Permet
+Ndermarrja e Pastrimit Gjelberimit e Treg Kamez
+Ndermarrja e Pastrimit Kamez
+Ndermarrja e Pastrimit Vlorë
+Ndermarrja e Pasurive Publike Lushnje
+Ndermarrja e Prodhimit te Celiqeve Elbasan
+Ndermarrja e Q.E.K. dhe Dekorit
+Ndermarrja e Rregullim Territorit Patos
+Ndermarrja e Rruge Kanalizimeve Laç
+Ndermarrja e Rrugeve Rurale Delvine
+Ndermarrja e Rrugeve Rurale Fier
+Ndermarrja e Rrugeve Rurale Gjirokaster
+Ndermarrja e Rrugeve Rurale Kukes
+Ndermarrja e Rrugeve Rurale Permet
+Ndermarrja e Rrugeve Rurale Pogradec
+Ndermarrja e Rrugeve Rurale Rajonale Durres
+Ndermarrja e Rrugeve Rurale Skrapar
+Ndermarrja e Rrugeve Rurale Tepelene
+Ndermarrja e Rrugeve Rurale Tirane
+Ndermarrja e Rrugeve Rurale Tropoje
+Ndermarrja e Rrugeve Rurale Vlore
+Ndermarrja e Seleksionimit Metaleve Elbasan
+Ndermarrja e Sherbimeve dhe Puneve Publike Shkoder
+Ndermarrja e Sherbimeve Mbeshtetese te Arsimit dhe Cerdhes, Korce
+Ndermarrja e Sherbimeve Publike Bulqize
+Ndermarrja e Sherbimeve Publike Corovode
+Ndermarrja e Sherbimeve Publike Fier
+Ndermarrja e Sherbimeve Publike Himar
+Ndermarrja e Sherbimeve Publike Himare
+Ndermarrja e Sherbimeve Publike Kamez
+Ndermarrja e Sherbimeve Publike Korce
+Ndermarrja e Sherbimeve Publike Mallakaster
+Ndermarrja e Sherbimeve Publike Roskovec
+Ndermarrja e Sherbimeve Publike Sarande
+Ndermarrja e Sherbimeve Publike Vlore
+Ndermarrja e Sherbimeve Rurale Fier
+Ndermarrja e Sherbimit Pyjor Skrapar
+Ndermarrja e Trajtimit te Studenteve Elbasan
+Ndermarrja e Trajtimit te Studenteve Gjirokaster
+Ndermarrja e Trajtimit te Studenteve Korce
+Ndermarrja e Trajtimit te Studenteve Nr.3
+Ndermarrja e Trajtimit te Studenteve Shkoder
+Ndermarrja e Trajtimit te Studenteve Vlore
+Ndermarrja e Ujesjellesit Vau Dejes
+Ndermarrja e Ujitjes dhe Kullimit Fier
+Ndermarrja Industriale Nr.1 Tirane
+Ndermarrja Komunale Banesa Gramsh
+Ndermarrja Komunale Kucove
+Ndermarrja Komunale Tepelene
+Ndermarrja Metalike Tirana
+Ndermarrja Rajonale e Mirembajtjes se Rrugeve Rurale Shkoder
+Ndermarrja Rajonale e Rrugeve Rurale Rreshen
+Ndermarrja Rruga Durres
+Ndermarrja Sherbimeve Komunale Durres
+Ndermarrja Sherbimeve Komunale Plazh
+Nderrmarrja e Kontrollit te Sherbimit te Mjeteve Ujore Vau Dejes Shkoder
+Nderrmarrja e Sherbimeve dhe Puneve Publike
+Ndërmarrja e Dekorit dhe Eventeve Tirane
+Ndërmarrja e Menaxhimit të Mbetjeve Vlorë
+Ndërmarrja e Menaxhimit të Parqeve dhe Gjelbërimit Fier
+Ndërmarrja e Parqeve dhe Rekreacionit Kamëz
+Ndërmarrja e Shërbimeve Publike Kamez
+Ndërmarrja e Shërbimeve të Gjelbërimit, Higjenës dhe Mirëmbajtjes së Varrezave Publike Fier
+Nen Prefektura Kavaje
+Nen Prefektura Lushnje
+Nen Prefektura Sarande
+Njesia e Emisioneve Tematike dhe Lajmeve RTSH
+Njesia e Menaxhimit te Projektit te Financuar nga Banka Islamike per Zhvillim
+Njesia e Prodhimit HEC Bistrice
+Njesia e Prodhimit HEC Fierze
+Njesia e Zbatimit te Projekteve Tirane
+Njesia e Zbatimit te Projektit Fier
+Njesia e Zbatimit te Projektit Zhvillimi i Rrugeve ne Bashkine e Tiranes
+Njesia Periferike HEC Koman
+Njesia Periferike HEC Vau Dejes
+Njesia Speciale e Kufirit dhe Migracionit DELTA
+Njesia Speciale e Mbrojtjes se Vecante
+Njesia Teknike RTSH
+Njesia Vendore e Kujdesit Shendetesor Devoll
+Njesia Vendore e kujdesit Shendetesor Durres
+Njesia Vendore e Kujdesit Shendetesor Durres
+Njesia Vendore e Kujdesit Shendetesor Elbasan
+Njesia Vendore e Kujdesit Shendetesor Fier
+Njesia Vendore e Kujdesit Shendetesor Gramsh
+Njesia Vendore e Kujdesit Shendetesor Kavaje
+Njesia Vendore e Kujdesit Shendetesor Korce
+Njesia Vendore e Kujdesit Shendetesor Kurbin
+Njesia Vendore e Kujdesit Shendetesor Kuçove
+Njesia Vendore e Kujdesit Shendetesor Lezhe
+Njesia Vendore e Kujdesit Shendetesor Librazhd
+Njesia Vendore e Kujdesit Shendetesor Lushnje
+Njesia Vendore e Kujdesit Shendetesor Malesi e Madhe
+Njesia Vendore e Kujdesit Shendetesor Mallakaster
+Njesia Vendore e Kujdesit Shendetesor Mat
+Njesia Vendore e Kujdesit Shendetesor Permet
+Njesia Vendore e Kujdesit Shendetesor Puke
+Njesia Vendore e Kujdesit Shendetesor Shkoder
+Njesia Vendore e Kujdesit Shendetesor Tepelene
+Njesia Vendore e Kujdesit Shendetesor Tirane
+Njesia Vendore e Kujdesit Shendetesor Tropoje
+Njesia Vendore e Kujdesit Shendetsor Fier
+Njesia Vendore e Kujdesit Shendetsor Kavaj
+Njësia Vendore e Kujdesit Shëndetësor Berat
+Njësia Vendore e Kujdesit Shëndetësor Mat
+Operatori i Blerjeve te Perqendruara
+Operatori i Blerjeve te Perqëndruara
+Operatori i Sherbimeve te Kujdesit Shendetesor
+Operatori i Shperndarjes se Energjise Elektrike Group sh.a
+Operatori i Sistemit te Shperndarjes
+Operatori i Sistemit te Transmetimit
+Operatori i Sistemit te Transmetimit OST
+OSHEE Drejtoria e Njesise Vlore
+OST Njesia e Mirembajtjes se Transmetimit
+OST Njesia Operative Burrel
+OST Njesia Operative Elbasan
+OST Njesia Operative Fier
+OST Njesia Operative Korce
+OST Njesia Operative Shkoder
+OST Njesia Operative Tirane
+Parku i Transportit Urban te Udhetareve Tirane
+Parku i Udhetareve Berat
+Parku i Udhetareve Durres
+Parku i Udhetareve Vlore
+Prefekti i Qarkut Berat
+Prefekti i Qarkut Diber
+Prefekti i Qarkut Durres
+Prefekti i Qarkut Elbasan
+Prefekti i Qarkut Fier
+Prefekti i Qarkut Gjirokaster
+Prefekti i Qarkut Korce
+Prefekti i Qarkut Kukes
+Prefekti i Qarkut Lezhe
+Prefekti i Qarkut Shkoder
+Prefekti i Qarkut Tirane
+Prefekti i Qarkut Vlore
+Prokuroria e Apelit Durres
+Prokuroria e Apelit Gjirokaster
+Prokuroria e Apelit Korce
+Prokuroria e Apelit per Krime te Renda
+Prokuroria e Apelit Shkoder
+Prokuroria e Apelit Tirane
+Prokuroria e Apelit Vlore
+Prokuroria e Posacme Kunder Korrupsionit dhe Krimit te Organizuar
+Prokuroria e Posaçme Kunder Korrupsionit dhe Krimit te Organizuar
+Prokuroria e Rrethit Gjyqesor Berat
+Prokuroria e Rrethit Gjyqesor Diber
+Prokuroria e Rrethit Gjyqesor Durres
+Prokuroria e Rrethit Gjyqesor Elbasan
+Prokuroria e Rrethit Gjyqesor Fier
+Prokuroria e Rrethit Gjyqesor Gjirokaster
+Prokuroria e Rrethit Gjyqesor Kavaje
+Prokuroria e Rrethit Gjyqesor Korce
+Prokuroria e Rrethit Gjyqesor Kruje
+Prokuroria e Rrethit Gjyqesor Kukes
+Prokuroria e Rrethit Gjyqesor Kurbin
+Prokuroria e Rrethit Gjyqesor Lezhe
+Prokuroria e Rrethit Gjyqesor Lushnje
+Prokuroria e Rrethit Gjyqesor Mat
+Prokuroria e Rrethit Gjyqesor Permet
+Prokuroria e Rrethit Gjyqesor Pogradec
+Prokuroria e Rrethit Gjyqesor Puke
+Prokuroria e Rrethit Gjyqesor Sarande
+Prokuroria e Rrethit Gjyqesor Shkoder
+Prokuroria e Rrethit Gjyqesor Tirane
+Prokuroria e Rrethit Gjyqesor Tropoje
+Prokuroria e Rrethit Gjyqesor Vlore
+Prokuroria per Krime te Renda
+Qendra Arsimore Pogradec
+Qendra Balneare Peshkopi
+Qendra Ditore e te Moshuarve Durres
+Qendra Ditore Polivalente Kamez
+Qendra Ditore Polivalente Sarande
+Qendra e Arsimit Lushnje
+Qendra e Artit dhe e Kultures Korce
+Qendra e Artit Elbasan
+Qendra e Botimeve per Diasporen
+Qendra e Botimeve Zyrtare
+Qendra e Formimit Profesional Publik Elbasan
+Qendra e Formimit Profesional Publik Fier
+Qendra e Formimit Profesional Publik Korce
+Qendra e Formimit Profesional Publik Shkoder
+Qendra e Formimit Profesional Publik Vlore
+Qendra e Furnizimit Materialo Teknik Mullet
+Qendra e Grumbullimit dhe Trajtimit te Kimikateve te rrezikshme Elbasan
+Qendra e Grumbullimit dhe Trajtimit te Kimikateve te Rrezikshme Elbasan
+Qendra e Inovacionit te Sigurise dhe Mbrojtjes
+Qendra e Kadastres Digjitale
+Qendra e Koordinimit Kundër Ekstremizmit të Dhunshëm
+Qendra e Parandalimit të Krimeve të të Miturve dhe të Rinjve
+Qendra e Pritjes per Azil Tirane
+Qendra e Realizimit te Veprave te Artit
+Qendra e Rehabilitimit te te Verberve
+Qendra e Restaurimit dhe Realizimit te Veprave te Artit, Tirana
+Qendra e Riparimit dhe Mirembatjes se Teknikes se FA
+Qendra e Rregjistrimit te Aksioneve
+Qendra e Sherbimeve Arsimore
+Qendra e Sherbimit dhe Administrimit te Mjeteve te Transportit te Policise se Shtetit
+Qendra e Sherbimit Mjekesor
+Qendra e Specialiteteve Paskuqan Tirane
+Qendra e Studimeve dhe Publikimeve per Arbereshet
+Qendra e Trajnimit dhe Kualifikimit per Arsimin
+Qendra e Trajnimit te Administrates Tatimore dhe Doganore
+Qendra e Transferimit te Teknologjive Bujqesore Fushe Kruje
+Qendra e Transferimit Te Teknologjive Bujqesore Fushe Kruje
+Qendra e Transferimit Te Teknologjive Bujqesore Korce
+Qendra e Transferimit te Teknologjive Bujqesore Korce
+Qendra e Transferimit Te Teknologjive Bujqesore Lushnje
+Qendra e Transferimit Te Teknologjive Bujqesore Shkoder
+Qendra e Transferimit Te Teknologjive Bujqesore Vlore
+Qendra e Trashegimise Kulturore Elbasan
+Qendra e Zhvillimit Berat
+Qendra e Zhvillimit Ditor Korce
+Qendra e Zhvillimit Ditor Trendafilat
+Qendra e Zhvillimit Edukimit Integrimit Lira
+Qendra e Zhvillimit Pellumbat Tirane
+Qendra e Zhvillimit Rezidencial Durres
+Qendra e Zhvillimit Rezidencial Korce
+Qendra e Zhvillimit Rezidencial Une jam si Ju Berat
+Qendra e Zhvillimit Shkoder
+Qendra e Zhvillimit te Personave me Aftesi te Kufizuar Vlore
+Qendra Ekonomike Arsimit Durres
+Qendra Ekonomike e Arsimit Bashkia Berat
+Qendra Ekonomike e Arsimit Bashkia Durres
+Qendra Ekonomike e Arsimit Bashkia Fier
+Qendra Ekonomike e Arsimit Bashkia Kucove
+Qendra Kombetare e Artit dhe Kultures Tirane
+Qendra Kombetare e Biznesit
+Qendra Kombetare e Cilesise Sigurise dhe Akreditimit te Institucioneve Shteterore Tirane
+Qendra Kombetare e Edukimit ne Vazhdim
+Qendra Kombetare e Kinematografise
+Qendra Kombetare e Kultures per Femije
+Qendra Kombetare e Librit dhe Leximit
+Qendra Kombetare e Licencimit
+Qendra Kombetare e Panaireve
+Qendra Kombetare e Trajtimit te Viktimave te Dhunes ne Familje
+Qendra Kombetare e Transfuzionit te Gjakut Tirane
+Qendra Kombetare e Urgjences Mjekesore
+Qendra Kombetare e Veprimtarive Folklorike
+Qendra Kombetare Pritese e Viktimave te Trafikimit
+Qendra Kombetare Teknike Bio-Mjekesore
+Qendra Kombetare Terapeutike dhe Rehabilituese per Femijet Tirane
+Qendra Kombetare Tranzitore Emergjencave Tirane
+Qendra Komunitare e Moshes se trete Palase
+Qendra Komunitare e Terrenit
+QENDRA KOMUNITARE MULTIDISIPLINARE
+Qendra Komunitare Multidisiplinare Tirane
+Qendra Komunitare Multifunksionale Nitulla
+Qendra Komunitare për Personat me Aftësi të Kufizuar Tiranë
+Qendra Komunitare Për Personat me Aftësi të Kufizuara
+Qendra Komunitare Shkoze Tirane
+Qendra Komunitare Sociale Streheza
+Qendra Komunitare Te qendrojme se bashku
+Qendra Komunitare Te Qendrojme se Bashku
+Qendra Kulturore dhe Klubi Sportiv Lushnje
+Qendra Kulturore Durres
+Qendra Kulturore e Femijeve Durres
+Qendra Kulturore FAN NOLI Erseke
+Qendra Kulturore Fenix Kucove
+Qendra Kulturore Lasgush Poradeci Pogradec
+Qendra Kulturore Margarita Tutulani Berat
+Qendra Kulturore Sarande
+Qendra Kulturore Tirana
+Qendra Kulturore Vlore
+Qendra Kulturore “Haki Stermilli”
+Qendra Multifunksionale Pogradec Sh.a
+Qendra muzeore Berat Muzeu Ikonografik Onufri Berat
+Qendra Muzeore Berat-Muzeu i Ikonografise “ONUFRI”, Muzeu Etnografik Berat
+Qendra Muzeore Durres
+Qendra Nderinstitucionale e Rrjetit Akademik Shqiptar
+Qendra Nderinstitucionale Operacionale Detare
+Qendra Nderkombetare e Kultures Arbnori
+Qendra Polivalente per Sherbime te Perkujdesit Shoqeror Polican
+Qendra Rajonale e Inovacionit te Insitutit Evropian te Teknologjise dhe Inovacionit per Lendet ePara
+Qendra Rekreative Kultures Tirane
+Qendra Rinore Ten
+Qendra shendet. NR 10
+Qendra Shendetesore Aliko Sarande
+Qendra Shendetesore Allkaj Lushnje
+Qendra Shendetesore Ana e Malit
+Qendra Shendetesore Antigone
+Qendra Shendetesore Aranitas
+Qendra Shendetesore Armen Vlore
+Qendra Shendetesore Arras Diber
+Qendra Shendetesore Arren Kukes
+Qendra Shendetesore Baldushk
+Qendra Shendetesore Ballaban Permet
+Qendra Shendetesore Ballagat Lushnje
+Qendra Shendetesore Balldre
+Qendra Shendetesore Ballsh
+Qendra Shendetesore Barmash Kolonje
+Qendra Shendetesore Bathore
+Qendra Shendetesore Belsh
+Qendra Shendetesore Berdice Shkoder
+Qendra Shendetesore Berxulle Tirane
+Qendra Shendetesore Berzhite
+Qendra Shendetesore Bicaj Kukes
+Qendra Shendetesore Bilisht Devoll
+Qendra Shendetesore Blerim Puke
+Qendra Shendetesore Blinisht Lezhe
+Qendra Shendetesore Bogove Vendreshe
+Qendra Shendetesore Bradashesh Elbasan
+Qendra Shendetesore Brataj
+Qendra Shendetesore Bregu i Lumit
+Qendra Shendetesore Bubq
+Qendra Shendetesore Bubullime Lushnje
+Qendra Shendetesore Bucimas
+Qendra Shendetesore Bujan
+Qendra Shendetesore Bulgarec Qender Korce
+Qendra Shendetesore Bulqize
+Qendra Shendetesore Burrel
+Qendra Shendetesore Bushat Shkoder
+Qendra Shendetesore Bushtrice-Kalise
+Qendra Shendetesore Buz
+Qendra Shendetesore Bytyc
+Qendra Shendetesore Cakran
+Qendra Shendetesore Carshove Permet
+Qendra Shendetesore Cepan Skrapar
+Qendra Shendetesore Cepo Gjirokaster
+Qendra Shendetesore Cerrave
+Qendra Shendetesore Cerrik
+Qendra Shendetesore Cudhi
+Qendra Shendetesore Cukalat Berat
+Qendra Shendetesore Dajc Lezhe
+Qendra Shendetesore Dajc Shkoder
+Qendra Shendetesore Dajt Tirane
+Qendra Shendetesore Dardhas
+Qendra Shendetesore Delvine
+Qendra Shendetesore Derjan
+Qendra Shendetesore Dermenas
+Qendra Shendetesore Deshnice
+Qendra Shendetesore Dhiver Sarande
+Qendra Shendetesore Divjak Lushnje
+Qendra Shendetesore Drenove
+Qendra Shendetesore Dropull i Poshtem Gjirokaster
+Qendra Shendetesore Dropull i Siperm Gjirokaster
+Qendra Shendetesore Dushk
+Qendra Shendetesore Dushk Lushnje
+Qendra Shendetesore e Specialiteteve Dispanceria
+Qendra Shendetesore e Specialiteteve Nr. 3 Tirane
+Qendra Shendetesore e Specialiteteve Nr.1
+Qendra Shendetesore e Specialiteteve Nr.2
+Qendra Shendetesore e Specialiteteve Nr.3 Tirane
+Qendra Shendetesore Erseke
+Qendra Shendetesore Fajza-Gjinaj Has
+Qendra Shendetesore Fan
+Qendra Shendetesore Farke
+Qendra Shendetesore Fier
+Qendra Shendetesore Fier Shegan
+Qendra Shendetesore Fierze Belesh Elbasan
+Qendra Shendetesore Fierze Puke
+Qendra Shendetesore Fierze Tropoje
+Qendra Shendetesore Finiq Delvine
+Qendra Shendetesore Frakull Fier
+Qendra Shendetesore Frasher
+Qendra Shendetesore Fratar Mallakaster
+Qendra Shendetesore Funar
+Qendra Shendetesore Fush Kuqe Kurbin
+Qendra Shendetesore Fushe Arrez
+Qendra Shendetesore Fushe Bulqize
+Qendra Shendetesore Fushe Cidhen
+Qendra Shendetesore Fushe Kruje
+Qendra Shendetesore Gjegjan
+Qendra Shendetesore Gjepalaj Durres
+Qendra Shendetesore Gjergjan Elbasan
+Qendra Shendetesore Gjinaj Has
+Qendra Shendetesore Gjinar
+Qendra Shendetesore Gjirokaster
+Qendra Shendetesore Gjocaj
+Qendra Shendetesore Gjorice
+Qendra Shendetesore Golaj
+Qendra Shendetesore Golem Kavaje
+Qendra Shendetesore Golem Lushnje
+Qendra Shendetesore Gore
+Qendra Shendetesore Gose Kavaje
+Qendra Shendetesore Gostime
+Qendra Shendetesore Grabian
+Qendra Shendetesore Gradisht
+Qendra Shendetesore Grekan
+Qendra Shendetesore Greshice Mallakaster
+Qendra Shendetesore Gruemire Malesi e Madhe
+Qendra Shendetesore Gryke Caje Kukes
+Qendra Shendetesore Guri i Zi Shkoder
+Qendra Shendetesore Gurre Mat
+Qendra Shendetesore Hajmel
+Qendra Shendetesore Hekal
+Qendra Shendetesore Helmes
+Qendra Shendetesore Himare
+Qendra Shendetesore Hocisht Devoll
+Qendra Shendetesore Hotolisht Librazhd
+Qendra Shendetesore Hysgjokaj
+Qendra Shendetesore Iballe
+Qendra Shendetesore Ishem
+Qendra Shendetesore Kacinar
+Qendra Shendetesore Kajan
+Qendra Shendetesore Kala e Dodes Diber
+Qendra Shendetesore Kalise
+Qendra Shendetesore Kallmet Lezhe
+Qendra Shendetesore Kamez
+Qendra Shendetesore Karbunare Lushnje
+Qendra Shendetesore Karine Peqin
+Qendra Shendetesore Kastrat Malesi e Madhe
+Qendra Shendetesore Kastriot Diber
+Qendra Shendetesore Katund i Ri Durres
+Qendra Shendetesore Kavaje
+Qendra Shendetesore Kelcyre
+Qendra Shendetesore Kelmend
+Qendra Shendetesore Kenete Durres
+Qendra Shendetesore Klos
+Qendra Shendetesore Klos Elbasan
+Qendra Shendetesore Klos Mat
+Qendra Shendetesore Koder Kamez Tirane
+Qendra Shendetesore Kodovjat
+Qendra Shendetesore Kolonje Lushnje
+Qendra Shendetesore Kolsh Kukes
+Qendra Shendetesore Kolsh Lezhe
+Qendra Shendetesore Komsi Mat
+Qendra Shendetesore Komuna F Memaliaj
+Qendra Shendetesore Komuna Kurvelesh
+Qendra Shendetesore Komuna Qender Tepelene
+Qendra Shendetesore Konispol Sarande
+Qendra Shendetesore Koplik Shkoder
+Qendra Shendetesore Kote Vlore
+Qendra Shendetesore Kozare
+Qendra Shendetesore Krahes
+Qendra Shendetesore Kraste Martanesh
+Qendra Shendetesore Krrabe Tirane
+Qendra Shendetesore Kruje
+Qendra Shendetesore Krume
+Qendra Shendetesore Krutje Lushnje
+Qendra Shendetesore Kryevidh Kavaje
+Qendra Shendetesore Ksmail Sarande
+Qendra Shendetesore Kthelle Mirdite
+Qendra Shendetesore Kucove
+Qendra Shendetesore Kukes
+Qendra Shendetesore Kukur-Lenie Gramsh
+Qendra Shendetesore Kuman Fier
+Qendra Shendetesore Kurjan
+Qendra Shendetesore Kushove Gramsh
+Qendra Shendetesore Kutalli
+Qendra Shendetesore Kute Mallakaster
+Qendra Shendetesore Labinot Fushe Elbasan
+Qendra Shendetesore Labinot Mal Elbasan
+Qendra Shendetesore Lac
+Qendra Shendetesore Lazarat
+Qendra Shendetesore Lekaj
+Qendra Shendetesore Lekas
+Qendra Shendetesore Lekbibaj Tropoje
+Qendra Shendetesore Lenie Gramsh
+Qendra Shendetesore Leskovik Kolonje
+Qendra Shendetesore Levan Fier
+Qendra Shendetesore Lezhe
+Qendra Shendetesore Libofshe Fier
+Qendra Shendetesore Libohove
+Qendra Shendetesore Libonik
+Qendra Shendetesore Librazhd
+Qendra Shendetesore Lis Mat
+Qendra Shendetesore Livadhja Sarande
+Qendra Shendetesore Llugaj Tropoje
+Qendra Shendetesore Lopes Tepelene
+Qendra Shendetesore Luf Qerret
+Qendra Shendetesore Luftinje Tepelene
+Qendra Shendetesore Lukove Sarande
+Qendra Shendetesore Lumas Berat
+Qendra Shendetesore Lunxheri-Antigone
+Qendra Shendetesore Lure Diber
+Qendra Shendetesore Luz i Vogel
+Qendra Shendetesore Luzni
+Qendra Shendetesore Macukull Mat
+Qendra Shendetesore Maliq
+Qendra Shendetesore Malzi
+Qendra Shendetesore Maminas Durres
+Qendra Shendetesore Mamurras
+Qendra Shendetesore Manez Durres
+Qendra Shendetesore Maqellare Diber
+Qendra Shendetesore Margegaj Tropoje
+Qendra Shendetesore Markat Sarande
+Qendra Shendetesore Martanesh
+Qendra Shendetesore Mbrostar
+Qendra Shendetesore Melan Diber
+Qendra Shendetesore Mesopotam Delvine
+Qendra Shendetesore Milot
+Qendra Shendetesore Miras
+Qendra Shendetesore Moglice Korce
+Qendra Shendetesore Mollaj Korce
+Qendra Shendetesore Mollas Elbasan
+Qendra Shendetesore Mollas Kolonje
+Qendra Shendetesore Muhurr
+Qendra Shendetesore Narte Vlore
+Qendra Shendetesore Ndroq
+Qendra Shendetesore Nikel Kruje
+Qendra Shendetesore Novosele Erseke
+Qendra Shendetesore Novosele Vlore
+Qendra Shendetesore Nr.1 Berat
+Qendra Shendetesore Nr.1 Durres
+Qendra Shendetesore Nr.1 Elbasan
+Qendra Shendetesore Nr.1 Lushnje
+Qendra Shendetesore Nr.1 Shkoder
+Qendra Shendetesore Nr.1 Vlore
+Qendra Shendetesore Nr.10 Tirane
+Qendra Shendetesore Nr.2 Berat
+Qendra Shendetesore Nr.2 Elbasan
+Qendra Shendetesore Nr.2 Fier
+Qendra Shendetesore Nr.2 Lushnje
+Qendra Shendetesore Nr.2 Shkoder
+Qendra Shendetesore Nr.2 Vlore
+Qendra Shendetesore Nr.3 Berat
+Qendra Shendetesore Nr.3 Durres
+Qendra Shendetesore Nr.3 Elbasan
+Qendra Shendetesore Nr.3 Fier
+Qendra Shendetesore Nr.3 Shkoder
+Qendra Shendetesore Nr.3 Tirane
+Qendra Shendetesore Nr.3 Vlore
+Qendra Shendetesore Nr.4 Durres
+Qendra Shendetesore Nr.4 Elbasan
+Qendra Shendetesore Nr.4 Shkoder
+Qendra Shendetesore Nr.4 Tirane
+Qendra Shendetesore Nr.4 Vlore
+Qendra Shendetesore Nr.5 Durres
+Qendra Shendetesore Nr.5 Tirane
+Qendra Shendetesore Nr.5 Vlore
+Qendra Shendetesore Nr.6 Durres
+Qendra Shendetesore Nr.6 Tirane
+Qendra Shendetesore Nr.7 Durres
+Qendra Shendetesore Nr.7 Tirane
+Qendra Shendetesore Nr.8 Spitalle Durres
+Qendra Shendetesore Nr.8 Tirane
+Qendra Shendetesore Nr.9 Tirane
+Qendra Shendetesore Odrie
+Qendra Shendetesore Orenje Librazhd
+Qendra Shendetesore Orikum
+Qendra Shendetesore Orosh
+Qendra Shendetesore Ostren
+Qendra Shendetesore Otllak Berat
+Qendra Shendetesore Pajove
+Qendra Shendetesore Paper
+Qendra Shendetesore Paskuqan
+Qendra Shendetesore Pellumb Dollani Polican
+Qendra Shendetesore Peqin
+Qendra Shendetesore Permet
+Qendra Shendetesore Perondi
+Qendra Shendetesore Perparim Peqin
+Qendra Shendetesore Peshkopi
+Qendra Shendetesore Petran
+Qendra Shendetesore Petrele
+Qendra Shendetesore Peze Tirane
+Qendra Shendetesore Picar Gjirokaster
+Qendra Shendetesore Pirg
+Qendra Shendetesore Pishaj Gramsh
+Qendra Shendetesore Piskove Permet
+Qendra Shendetesore Pogon-Zagori
+Qendra Shendetesore Pogradec
+Qendra Shendetesore Pojan
+Qendra Shendetesore Polis Librazhd
+Qendra Shendetesore Porocan
+Qendra Shendetesore Portez Fier
+Qendra Shendetesore Poshnje Berat
+Qendra Shendetesore Postribe
+Qendra Shendetesore Preze Tirane
+Qendra Shendetesore Proger
+Qendra Shendetesore Proptisht
+Qendra Shendetesore Prrenjas
+Qendra Shendetesore Puke
+Qendra Shendetesore Pult
+Qendra Shendetesore Pustec
+Qendra Shendetesore Qafe Mali Puke
+Qendra Shendetesore Qelez Puke
+Qendra Shendetesore Qender Bilisht
+Qendra Shendetesore Qender Fier
+Qendra Shendetesore Qender Kolonje
+Qendra Shendetesore Qender Koplik
+Qendra Shendetesore Qender Libohove
+Qendra Shendetesore Qender Mallakaster
+Qendra Shendetesore Qender Potom Leshnje
+Qendra Shendetesore Qesarat
+Qendra Shendetesore Qukes Librazhd
+Qendra Shendetesore Qytet Esma Brace Gramsh
+Qendra Shendetesore Qytet Studenti Tirane
+Qendra Shendetesore Rajoni Nr.1 Korçe
+Qendra Shendetesore Rajoni Nr.2 Korçe
+Qendra Shendetesore Rajoni Nr.3 Korçe
+Qendra Shendetesore Rajoni Nr.4 Korce
+Qendra Shendetesore Remas Lushnje
+Qendra Shendetesore Roshnik Berat
+Qendra Shendetesore Roskovec
+Qendra Shendetesore Rrajce
+Qendra Shendetesore Rrape Puke
+Qendra Shendetesore Rrase Elbasan
+Qendra Shendetesore Rrashbull Durres
+Qendra Shendetesore Rreshen
+Qendra Shendetesore Rrethine Shkoder
+Qendra Shendetesore Rrogozhine
+Qendra Shendetesore Rubik Mirdite
+Qendra Shendetesore Rukaj Mat
+Qendra Shendetesore Ruzhdie Fier
+Qendra Shendetesore Sarande
+Qendra Shendetesore Sauk Tirane
+Qendra Shendetesore Selenice
+Qendra Shendetesore Selishte
+Qendra Shendetesore Selite Mallakaster
+Qendra Shendetesore Selite Mirdite
+Qendra Shendetesore Selite Tirane
+Qendra Shendetesore Sevaster Vlore
+Qendra Shendetesore Shale Shkoder
+Qendra Shendetesore Shales Elbasan
+Qendra Shendetesore Shengjergj
+Qendra Shendetesore Shengjin Lezhe
+Qendra Shendetesore Shenkoll Lezhe
+Qendra Shendetesore Sherbimi Onkologjik ne Banese
+Qendra Shendetesore Sheze
+Qendra Shendetesore Shijak Durres
+Qendra Shendetesore Shirgjan Elbasan
+Qendra Shendetesore Shishtavec
+Qendra Shendetesore Shkoze Tirane
+Qendra Shendetesore Shkrel Malesi e Madhe
+Qendra Shendetesore Shllak
+Qendra Shendetesore Shllak-Temal
+Qendra Shendetesore Shosh Shkoder
+Qendra Shendetesore Shtiqen
+Qendra Shendetesore Shupenze
+Qendra Shendetesore Shushice Elbasan
+Qendra Shendetesore Shushice Vlore
+Qendra Shendetesore Sinje Berat
+Qendra Shendetesore Skenderbegas Gramsh
+Qendra Shendetesore Sllove Diber
+Qendra Shendetesore Sterbleve
+Qendra Shendetesore Stravaj Librazhd
+Qendra Shendetesore Strum Fier
+Qendra Shendetesore Suc Mat
+Qendra Shendetesore Suke Permet
+Qendra Shendetesore Sukth Durres
+Qendra Shendetesore Sult Gramsh
+Qendra Shendetesore Surroj - Arren
+Qendra Shendetesore Synej Kavaje
+Qendra Shendetesore Tepelene
+Qendra Shendetesore Terbuf Lushnje
+Qendra Shendetesore Terpan Berat
+Qendra Shendetesore Terthore Kukes
+Qendra Shendetesore Thoma Rrudha Patos
+Qendra Shendetesore Thumane Kruje
+Qendra Shendetesore Tomin Diber
+Qendra Shendetesore Topojan Kukes
+Qendra Shendetesore Topoje Fier
+Qendra Shendetesore Trebinje Pogradec
+Qendra Shendetesore Trebisht
+Qendra Shendetesore Tregan
+Qendra Shendetesore Tropoje
+Qendra Shendetesore Tunje
+Qendra Shendetesore Udenisht
+Qendra Shendetesore Ujmisht
+Qendra Shendetesore Ulez
+Qendra Shendetesore Ungrej Lezhe
+Qendra Shendetesore Ura Vajgurore Berat
+Qendra Shendetesore Vaqarr
+Qendra Shendetesore Vau Dejes Shkoder
+Qendra Shendetesore Velabisht Berat
+Qendra Shendetesore Velcan Pogradec
+Qendra Shendetesore Velipoje
+Qendra Shendetesore Vergo Delvine
+Qendra Shendetesore Vertop Berat
+Qendra Shendetesore Vig Mnele Shkoder
+Qendra Shendetesore Vithkuq Korce
+Qendra Shendetesore Vllahine
+Qendra Shendetesore Vore Tirane
+Qendra Shendetesore Voskop Korce
+Qendra Shendetesore Voskopoje Korce
+Qendra Shendetesore Vranisht
+Qendra Shendetesore Vreshtas Korce
+Qendra Shendetesore Xarre Sarande
+Qendra Shendetesore Xhafzotaj
+Qendra Shendetesore Xiber Mat
+Qendra Shendetesore Zagori
+Qendra Shendetesore Zall Bastar Tirane
+Qendra Shendetesore Zall Dardh Diber
+Qendra Shendetesore Zall Herr Tirane
+Qendra Shendetesore Zall Rec Diber
+Qendra Shendetesore Zapod
+Qendra Shendetesore Zavaline Elbasan
+Qendra Shendetesore Zejmen Lezhe
+Qendra Shendetesore Zerqan
+Qendra Shendetesore Zharrez Fier
+Qendra Shendetesore Çlirim Kolonje
+Qendra Shendetesore Çorovode Skrapar
+Qendra Shendetsore Baz Mat
+Qendra Shëndetësore Lunik - Steblevë
+Qendra Sociale Gonxhe Bojaxhi
+Qendra Sociale Shtepia e Perbashket Tirane
+Qendra Socio-Shendetesore Kashar
+Qendra Socio-Shendetesore Nr.1 Tirane
+Qendra Socio-Shendetesore Nr.2 Durres
+Qendra Socio-Shendetesore Nr.2 Tirane
+Qendra Spitalore e Burgjeve Tirane
+Qendra Spitalore Rajonale Berat
+Qendra Spitalore Rajonale e Tiranes Shefqet Ndroqi
+Qendra Spitalore Universitare Nene Tereza Tirane
+Qendra Spitalore Xhaferr Kongoli Elbasan
+Qendra Sportive Korçe
+Qendra Sportive Tirane
+QENDRA TRANSFERIMIT TË TEKNOLOGJISË BUJQËSORE VLORE
+Qendra “Klubi Sportiv Tirana”
+Regjimenti i Mbeshtetjes SHPFA
+Reparti 6002
+Reparti 731 FNSH-se Shkoder
+Reparti 752 FNSH-se Fier
+Reparti I Policise RENEA Tirane
+Reparti I Policise RESI Tirane
+Reparti I Sigurimit Brendshem dhe Ceremonial Tirane
+Reparti Ushtarak 4001
+Reparti Ushtarak 4002
+Reparti Ushtarak Nr. 1030
+Reparti Ushtarak Nr. 2030
+Reparti Ushtarak Nr. 6604
+Reparti Ushtarak Nr. 6690
+Reparti Ushtarak Nr.1001 Komanda e Forces Tokesore Tirane
+Reparti Ushtarak Nr.1010
+Reparti Ushtarak Nr.1050 Tirane
+Reparti Ushtarak Nr.1060
+Reparti Ushtarak Nr.2001 Komanda e Forcave Detare Durres
+Reparti Ushtarak Nr.3001 Komanda e Forcave Ajrore Tirane
+Reparti Ushtarak Nr.3006 Farke
+Reparti Ushtarak Nr.4007
+Reparti Ushtarak Nr.4030
+REPARTI USHTARAK NR.4040
+Reparti Ushtarak Nr.5001 Komanda e Doktrines dhe Stervitjes Tirane
+Reparti Ushtarak Nr.5005
+Reparti Ushtarak Nr.6002 Agjencia e Inteligjences dhe Sigurise se Mbrojtjes
+Reparti Ushtarak Nr.6615 Baza e Mbrojtjes Civile Tirane
+Reparti Ushtarak Nr.6630 Tirane
+Reparti Ushtarak Nr.6640 Agjencia e Sistemeve te Nderlidhjes dhe Informacionit(Ish 4402)
+Reparti Ushtarak Nr.6660 Qendra e Kultures, Medias dhe Botimeve te Mbrojtjes
+Reparti Ushtarak Nr.6670 Qendra e Personel Rekrutimit Tirane
+Reparti Ushtarak Nr.6680
+Sekretariati Kombetar i Nismes per Transparence ne Industrine Nxjerrese
+SH.A Administrimi i Mbetjeve Qarkut Korce
+Sh.A Albkontrolli Durres
+Sh.A Albpetrol Qendra e Prodhimit te Naftes Ballsh
+Sh.A Kombinati Energjitik Elbasan
+Sh.A Posta Shqiptare
+Sh.A Posta Shqiptare Filiali Berat
+Sh.A Posta Shqiptare Filiali Durres
+Sh.A Posta Shqiptare Filiali Elbasan
+Sh.A Posta Shqiptare Filiali Fier
+Sh.A Posta Shqiptare Filiali Gjirokaster
+Sh.A Posta Shqiptare Filiali Hibrid Mail
+Sh.A Posta Shqiptare Filiali Korce
+Sh.A Posta Shqiptare Filiali Kukes
+Sh.A Posta Shqiptare Filiali Lezhe
+Sh.A Posta Shqiptare Filiali Lushnje
+Sh.A Posta Shqiptare Filiali Mat
+Sh.A Posta Shqiptare Filiali Qendra Tranzite
+Sh.A Posta Shqiptare Filiali Sarande
+Sh.A Posta Shqiptare Filiali Shkoder
+Sh.A Posta Shqiptare Filiali Tirane
+Sh.A Posta Shqiptare Filiali Vlore
+Sh.A Qendra Sportive Tirane Pallati i Sportit Asllan Rusi
+Sh.A Ujesjelles - Kanalizime Finiq
+Sh.A Ujesjelles Bilisht
+Sh.A Ujesjelles Bulqize
+Sh.A Ujesjelles Delvine
+Sh.A Ujesjelles Fshat Elbasan
+Sh.A Ujesjelles Fshat Lushnje
+Sh.A Ujesjelles Fshat Shkoder
+Sh.A Ujesjelles Gramsh
+Sh.A Ujesjelles Has
+Sh.A Ujesjelles Himare
+Sh.A Ujesjelles Kanalizime Belsh
+Sh.A Ujesjelles Kanalizime Berat-Kucove
+Sh.A Ujesjelles Kanalizime Cerrik
+Sh.A Ujesjelles Kanalizime Diber
+Sh.A Ujesjelles Kanalizime Divjake
+Sh.A Ujesjelles Kanalizime Dropull
+Sh.A Ujesjelles Kanalizime Durres
+Sh.A Ujesjelles Kanalizime Elbasan
+Sh.A Ujesjelles Kanalizime Erseke
+Sh.A Ujesjelles Kanalizime Fier
+Sh.A Ujesjelles Kanalizime Fushe Arrez Puke
+Sh.A Ujesjelles Kanalizime Fushe Kruje
+Sh.A Ujesjelles Kanalizime Gjirokaster
+Sh.A Ujesjelles Kanalizime Kamez
+Sh.A Ujesjelles Kanalizime Kavaje
+SH.A Ujesjelles Kanalizime Kelcyre
+Sh.A Ujesjelles Kanalizime Konispol
+Sh.A Ujesjelles Kanalizime Korce
+SH.A Ujesjelles Kanalizime Kraste Martanesh
+Sh.A Ujesjelles Kanalizime Kruje
+Sh.A Ujesjelles Kanalizime Lezhe
+Sh.a Ujesjelles Kanalizime Libohove
+Sh.A Ujesjelles Kanalizime Librazhd
+Sh.A Ujesjelles Kanalizime Lushnje
+SH.A Ujesjelles Kanalizime Maliq
+SH.A Ujesjelles Kanalizime Mallakaster
+Sh.A Ujesjelles Kanalizime Pogradec
+Sh.A Ujesjelles Kanalizime Puke
+Sh.A Ujesjelles Kanalizime Pustec
+Sh.A Ujesjelles Kanalizime Roskovec
+Sh.A Ujesjelles Kanalizime Rrogozhine
+Sh.A Ujesjelles Kanalizime Sarande
+Sh.A Ujesjelles Kanalizime Shkoder
+SH.A Ujesjelles Kanalizime Skrapar
+SH.A Ujesjelles Kanalizime Tirane
+Sh.A Ujesjelles Kanalizime Vau Dejes
+Sh.A Ujesjelles Kanalizime Vlore
+Sh.A Ujesjelles Kanalizime Vore
+Sh.A Ujesjelles Kukes
+Sh.A Ujesjelles Lac Kurbin
+Sh.A Ujesjelles Malesi e Madhe
+Sh.A Ujesjelles Mat
+Sh.A Ujesjelles Mirdite
+Sh.A Ujesjelles Novosele
+SH.A Ujesjelles Orikum
+Sh.A Ujesjelles Patos
+Sh.A Ujesjelles Peqin
+Sh.A Ujesjelles Permet
+Sh.A Ujesjelles Polican
+Sh.A Ujesjelles Selenice
+Sh.A Ujesjelles Tepelene
+Sh.A Ujesjelles Ura Vajgurore
+Sherbim Informativ Kombetar
+Sherbimi Gjeologjik Shqiptar
+Sherbimi i Kontrollit te Brendshem ne Sistemin e Burgjeve
+Sherbimi i Proves
+Sherbimi Informativ i Shtetit Drejtoria Vlore
+Sherbimi Informativ i Shtetit SHISH
+SHERBIMI SHOQEROR PER AKOMODIMIN E FEMIJEVE TE PA SHOQERUAR TE KTHYER NGA SIRIA DHE IRAKU
+Sherbimi Social Sheteror Tirane
+Sherbimi Social Shteteror
+SHISH Sherbimi Informativ i Shtetit
+Shkolla e Magjistratures
+Shkolla e Mesme Agrobiznes Irakli Terova Korce
+Shkolla e Mesme Ali Myftiu Elbasan
+Shkolla e Mesme Artistike Prenk Jakova Shkoder
+Shkolla e Mesme Bujqesore Rakip Kryeziu Clirim
+Shkolla e Mesme e Gjuheve te Huaja Asim Vokshi Tirane
+Shkolla e Mesme e Ndertimit Karl Gega Tirane
+Shkolla e Mesme Hoteleri Turizem Tirane
+Shkolla e Mesme Industriale Arben Broci Shkoder
+Shkolla e Mesme Industriale Pavaresia Vlore
+Shkolla e Mesme Kombetare e Futbollit Loro Boriçi Tirane
+Shkolla e Mesme Kombetare e Koreografise Tirane
+Shkolla e Mesme Kombetare Sportive Durres
+Shkolla e Mesme Kristo Isak Berat
+Shkolla e Mesme Mihal Shahini Cerrik
+Shkolla e Mesme Profesionale 26 Marsi Kavaje
+Shkolla e Mesme Profesionale Antoni Athanas Sarande
+Shkolla e Mesme Profesionale Beqir Cela Durres
+Shkolla e Mesme Profesionale Charles Telford Erikson Kavaje
+Shkolla e Mesme Profesionale e Ndertimit Korce
+Shkolla e Mesme Profesionale e Teknologjise Hamdi Bushati Shkoder
+Shkolla e Mesme Profesionale Kamez
+Shkolla e Mesme Profesionale Kolin Gjoka
+Shkolla e Mesme Profesionale Nazmi Rushiti Peshkopi
+Shkolla e Mesme Profesionale Ndre Mjeda Bushat
+Shkolla e Mesme Profesionale Petro Sota Fier
+Shkolla e Mesme Profesionale Stiliano Bandilli Berat
+Shkolla e Mesme Profesionale Thoma Papapano Gjirokaster
+Shkolla e Mesme Teknike Ekonomike ISUF GJATA Korce
+Shkolla e Mesme Teknike Elektrike Tirane
+Shkolla e Mesme Teknike Pyjore Kole Margjini Shkoder
+Shkolla e Mesme Teknologjike Hysen Çela Durres
+Shkolla e Mesme Tregtare Vlore
+Shkolla e Ndertimit Korce
+Shkolla Koreografike Tiranë
+Shkolla Luigj Gurakuqi Tirane
+Shkolla me status te vecante “Jordan Misja” Tirane
+Shkolla Mekanike Bujqesore “Hasan D Gina” Lushnje
+SHKOLLA PROFESIONALE ELBASAN
+Shkolla Profesionale Fan S. Noli Korce
+Shkolla Profesionale Sali Ceka Elbasan
+Shkolla Profesionale Sherbime Korce
+Shkolla Profesionale Teknike Korce
+Shkolla Shqiptare e Administrates Publike Tirane
+Shkolla Teknike Ekonomike Tirane
+Shkolla Teknike Profesionale Demir Progri Korce
+Shkolla Teknike Profesionale Enver Qiraxhi Pogradec
+Shoqata Kombetare e Jetimeve
+Shoqeria Rajonale Ujesjelles Kanalizime Fier Sh.a
+Shoqeria Rajonale Ujesjelles Kanalizime Gjirokaster sh.a
+Shoqeria Rajonale Ujesjelles Kanalizime Lushnje SH.A
+Shoqeria Rajonale Ujesjelles Kanalizime Shkoder
+Shoqeria Rajonale Ujesjelles Kanalizime Vlore
+Shoqeria Rajonale Ujesjelles Kanalizime Vlore Sh.A
+Shoqeria Rajonale Ujesjelles-Kanalizime Qarku Shkoder SH.A
+Shoqeria Rajonale Ujësjelles Kanalizime Korce SHA
+Shoqerite Huamarrese ne Administrim
+Shoqëria Rajonale Ujësjellës Kanalizime Berat SH.A
+Shoqëria Rajonale Ujësjellës Kanalizime Dibër SH.A
+Shoqëria Rajonale Ujësjellës Kanalizime Durrës Sh.A
+Shoqëria Rajonale Ujësjellës Kanalizime Elbasan sh.a
+Shoqëria Rajonale Ujësjellës Kanalizime Elbasan SH.A
+Shoqëria Rajonale Ujësjellës Kanalizime Fier SH.A
+Shoqëria Rajonale Ujësjellës Kanalizime Gjirokastër SH.A
+Shoqëria Rajonale Ujësjellës Kanalizime Korçë Sh.A
+Shoqëria Rajonale Ujësjellës Kanalizime Korçë SH.A
+Shoqëria Rajonale Ujësjellës Kanalizime Kukës SH.A
+SHOQËRIA RAJONALE UJËSJELLËS KANALIZIME KUKËS SH.A
+Shoqëria Rajonale Ujësjellës Kanalizime Lezhë SH.A
+Shoqëria Rajonale Ujësjellës Kanalizime Lushnje SH.A
+Shoqëria Rajonale Ujësjellës Kanalizime Pogradec Sh.A
+Shoqëria Rajonale Ujësjellës Kanalizime Sarandë SH.A
+Shperndarja e Librit Shkollor
+Shtepia e Femijes Shkollor “Vangjel Pulla” Sarande
+Shtepia e Femijeve Shkollore Tirane
+Shtepia Qendrore e Forcave te Armatosura
+Shërbimi Informativ i Shtetit Departamenti Operativ Drejtoria Korçë
+Spitali Fier
+Spitali Kavaje
+Spitali Obestrik Gjinekologjik Mbreteresha Geraldine
+Spitali Obsetrik Gjinekologjik Koco Gliozheni
+Spitali Obsetrik Gjinekologjik Mbreteresha Geraldine
+Spitali Obstetrik Gjinekologjik Koco Gliozheni
+Spitali Psikiatrik Ali Mihali Vlore
+Spitali Psikiatrik Sadik Dinci Elbasan
+Spitali Rajonal Elbasan
+SPITALI RAJONAL ELBASAN
+Spitali Rajonal “Memorial” Fier
+Spitali Sarande
+Spitali Universitar i Traumes
+Spitali Ushtarak Qendror Universitar Reparti Ushtarak 6619
+Teatri Kombetar
+Teatri Kombetar Eksperimental Kujtim Spahivogli
+Teatri Kombetar i Operas, Baletit dhe Ansamblit Popullor
+Teatri Migjeni Shkoder
+Teatri Petro Marko Vlore
+Tirana Parking
+Ujesjelles
+UJESJELLES FSHAT LUSHNJE SH.A
+Ujesjelles Kanalizime Berat Kucove Sh.a
+Ujesjelles Kanalizime Diber
+Ujesjelles Kanalizime Elbasan
+Ujesjelles Kanalizime Fier sh.a.
+Ujesjelles Kanalizime Kavaje sh.a.
+Ujesjelles Kanalizime Kruje Sh.a
+Ujesjelles Kanalizime Lezhe
+Ujesjelles Kanalizime Lushnje Sh.a
+Ujesjelles Kanalizime Mallakaster Sh.a
+Ujesjelles Kanalizime Sarande Sh.a
+Ujesjelles Kanalizime Tropoje Sh.a
+Ujesjelles Kanalizime Vlore sh.a.
+Ujesjelles Kanalizime Vora
+Ujesjelles-Kanalizime Kamez Sh.a
+Ujësjellës Kanalizime Dimal Sh.a
+Ujësjellës Kanalizime Gjirokastër SH.A
+Ujësjellës Kanalizime Sh.a Memaliaj
+Universiteti "Luigj Gurakuqi" Shkoder
+Universiteti Aleksander Moisiu Durres
+Universiteti Aleksander Xhuvani Elbasan
+Universiteti Bujqesor Tirane
+Universiteti Eqerem Cabej Gjirokaster
+Universiteti Eqrem Çabej Gjirokaster
+Universiteti Fan Noli Korce
+Universiteti i Arteve
+Universiteti i Mjekesise Tirane
+Universiteti i Mjeksise Tirane
+Universiteti i Sporteve te Tiranes (ish A.E.F.S Vojo Kushi)
+Universiteti i Tiranes
+Universiteti Ismail Qemali Vlore
+Universiteti Luigj Gurakuqi Shkoder
+UNIVERSITETI POLITEKNIK I TIRANES
+Universiteti Politeknik Tirane
+Uzina e Lendeve Plasese Mjekes Elbasan
+Uzina e Plehrave Azotike Fier
+Uzina Mekanike Gramsh
+Uzina Mekanike Tirane
+Uzina Nr.12 & Ni-Co Elbasan
+Uzina Pjese Nderrimi Automjete Tirane
+Zyra Arsimore Devoll
+Zyra Arsimore Gramsh
+Zyra Arsimore Has
+Zyra Arsimore Kamez
+Zyra Arsimore Kavaje
+Zyra Arsimore Kolonje
+Zyra Arsimore Kucove
+Zyra Arsimore Librazhd
+Zyra Arsimore Lushnje
+Zyra Arsimore Malesi e Madhe
+Zyra Arsimore Mallakaster
+Zyra Arsimore Mat
+Zyra Arsimore Peqin
+Zyra Arsimore Permet
+Zyra Arsimore Pogradec
+Zyra Arsimore Puke
+Zyra Arsimore Sarande
+Zyra Arsimore Skrapar
+Zyra Arsimore Tepelene
+Zyra Arsimore Tropoje
+Zyra Arsimore Vendore Kurbin
+Zyra e Administrimit dhe Koordinimit te Parkut Arkelogjik Antigone Gjirokaster
+Zyra e Administrimit dhe Koordinimit te Parqeve Arkeologjike Apoloni dhe Bylis
+Zyra e Administrimit dhe Koordinimit te Qytet Muze Gjirokater
+Zyra e Administrimit dhe Kordinimit Butrint
+Zyra e Administrimit te Buxhetit Gjyqesor
+Zyra e Menaxhimit te Banesave Sociale Elbasan
+Zyra e Menaxhimit te Parkut Arkeologjik Lezhe
+Zyra e permbarimit Tirane
+Zyra e Prokurorit te Pergjithshem
+Zyra Ekonomike e Arsimit Sarande
+Zyra Rajonale e Sherbimit Social Shteteror Berat
+Zyra Rajonale e Sherbimit Social Shteteror Durres
+Zyra Rajonale e Sherbimit Social Shteteror Elbasan
+Zyra Rajonale e Sherbimit Social Shteteror Fier
+Zyra Rajonale e Sherbimit Social Shteteror Gjirokaster
+Zyra Rajonale e Sherbimit Social Shteteror Korce
+Zyra Rajonale e Sherbimit Social Shteteror Lezhe
+Zyra Rajonale e Sherbimit Social Shteteror Shkoder
+Zyra Rajonale e Sherbimit Social Shteteror Tirane
+Zyra Rajonale e Sherbimit Social Shteteror Vlore
+Zyra Shqiptare per te Drejten e Autorit
+Zyra Vendore Arsimore Belsh
+Zyra Vendore Arsimore Berat
+Zyra Vendore Arsimore Bulqize
+Zyra Vendore Arsimore Cerrik
+Zyra Vendore Arsimore Divjake
+Zyra Vendore Arsimore Durres
+Zyra Vendore Arsimore Fier
+Zyra Vendore Arsimore Finiq-Dropull
+Zyra Vendore Arsimore Gjirokaster-Libohove-Dropull
+Zyra Vendore Arsimore Klos
+Zyra Vendore Arsimore Korçe-Pustec
+Zyra Vendore Arsimore Kukes
+Zyra Vendore Arsimore Lezhe
+Zyra Vendore Arsimore Maliq
+Zyra Vendore Arsimore Mirdite
+Zyra Vendore Arsimore Patos
+Zyra Vendore Arsimore Poliçan
+Zyra Vendore Arsimore Prrenjas
+Zyra Vendore Arsimore Roskovec
+Zyra Vendore Arsimore Rrogozhine
+Zyra Vendore Arsimore Selenicë
+Zyra Vendore Arsimore Shijak
+Zyra Vendore Arsimore Shkoder
+Zyra Vendore Arsimore Tirane
+Zyra Vendore Arsimore Ura Vajgurore
+Zyra Vendore Arsimore Vau i Dejes
+Zyra Vendore Arsimore Vlore-Himare
+Zyra Vendore e Arsimit Parauniversitar Kruje
+Zyra Vendore e Arsimit Parauniversitar Vore
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Berat
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Bulqize
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Devoll
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Diber
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Durres
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Elbasan
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Fier
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Gjirokaster
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Gramsh
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Has
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Kavaje
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Kolonje
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Korçe
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Kukes
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Lac
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Lezhe
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Librazhd
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Lushnje
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Malesi e Madhe
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Mallakaster
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Mat
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Mirdite
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Peqin
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Permet
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Puke
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Sarande
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Shkoder
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Skrapar
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Tropoje
+Zyra Vendore e Regjistrimit te Pasurive te Paluajtshme Vlore
+Zyra Vendore e Sherbimit Kombetar te Punesimit Bulqize
+Zyra Vendore e Sherbimit Kombetar te Punesimit Delvine
+Zyra Vendore e Sherbimit Kombetar te Punesimit Devoll
+Zyra Vendore e Sherbimit Kombetar te Punesimit Gramsh
+Zyra Vendore e Sherbimit Kombetar te Punesimit Kavaje
+Zyra Vendore e Sherbimit Kombetar te Punesimit Kolonje
+Zyra Vendore e Sherbimit Kombetar te Punesimit Kruje
+Zyra Vendore e Sherbimit Kombetar te Punesimit Kucove
+Zyra Vendore e Sherbimit Kombetar te Punesimit Lac- Kurbin
+Zyra Vendore e Sherbimit Kombetar te Punesimit Librazhd
+Zyra Vendore e Sherbimit Kombetar te Punesimit Lushnje
+Zyra Vendore e Sherbimit Kombetar te Punesimit Malesi e Madhe
+Zyra Vendore e Sherbimit Kombetar te Punesimit Mallakaster
+Zyra Vendore e Sherbimit Kombetar te Punesimit Mat
+Zyra Vendore e Sherbimit Kombetar te Punesimit Mirdite
+Zyra Vendore e Sherbimit Kombetar te Punesimit Peqin
+Zyra Vendore e Sherbimit Kombetar te Punesimit Permet
+Zyra Vendore e Sherbimit Kombetar te Punesimit Pogradec
+Zyra Vendore e Sherbimit Kombetar te Punesimit Puke
+Zyra Vendore e Sherbimit Kombetar te Punesimit Sarande
+Zyra Vendore e Sherbimit Kombetar te Punesimit Skrapar
+Zyra Vendore e Sherbimit Kombetar te Punesimit Tepelene
+Zyra Vendore e Sherbimit Kombetar te Punesimit Tropoje
+Zyra Vendore e Sherbimit Kombetar te Punesimit Vlore
