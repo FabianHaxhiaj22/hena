@@ -213,10 +213,14 @@ Run `graph-1.1-1004e5db3c`, 4,415 tenders, new secret seed:
 
   Both fixes follow from the definition, but they were made with the output in view. Say
   so if asked.
-- Risk model v2 must be evaluated on a **newly generated dataset with a new secret
-  seed**, as the benchmark report already requires. **That dataset now exists (v2):**
+- **The v2 dataset:**
   - It uses a new seed (`HENA_SYNTH_SEED_V2`) and its own answer key
-    (`answer_key_v2.json`). Nobody has read the key.
+    (`answer_key_v2.json`).
+  - That key has been read **once**, by `benchmark/evaluate.py`, for the blind replication
+    of the frozen v1 risk model (aggregates per type only; no graph result was compared
+    with it). So v2 is no longer a blind test set: **the final risk model v2, including
+    any network signals from here, must be evaluated on a fresh v3 test set with a new
+    secret seed generated at its freeze.**
   - The rotation thresholds were not changed for v2.
   - The fake-competition planting was added without reading the existing planting
     code. Only the few lines that define how an anomaly is recorded were read (they

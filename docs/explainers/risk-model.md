@@ -107,6 +107,16 @@ which the backend can't see. The order of work was:
 - **Honest surprise:** on this data the Isolation Forest is close to random and *lowers*
   the result. Rules alone reach AUC 0.87.
 
+**Blind replication on v2 (29.11.2026).** The same frozen model, unchanged, was run on the
+v2 dataset (new secret seed, new anomaly positions). Its outputs were frozen
+(`benchmark/freeze_v1_on_v2.json`) before the v2 answer key was read:
+- precision@50 78%, AUC 0.76; rules alone 0.83; Isolation Forest alone 0.56
+- the same types found and missed as before, so v1's numbers were not one lucky seed
+- *fake competition* (new in v2) is left out of the headline, as "detectable by rule, by
+  construction"
+
+Report: [docs/benchmark/risk-model-v1-replication-v2.md](../benchmark/risk-model-v1-replication-v2.md).
+
 ## Limitations (say these before someone else does)
 
 1. **Synthetic data.** It's calibrated to real statistics, but the anomalies are the ones
@@ -132,6 +142,13 @@ which the backend can't see. The order of work was:
 - **After a change:** run the model, then `python benchmark/freeze.py data/scores/scores.json`,
   then commit the freeze. Evaluate on a **newly generated dataset with a new secret seed**:
   the current key has been seen, so tuning against it would give optimistic numbers.
+- **The final risk model v2 is evaluated on a fresh v3 test set.** Both answer keys (v1
+  and v2) have now been read. So the order for v2 is:
+  1. Freeze v2.
+  2. Generate the v3 dataset with a new secret seed, created at that point.
+  3. Evaluate once.
+
+  Develop and tune v2 on v1/v2 data only.
 - **Tests:** `backend/tests/test_risk.py` covers each flag, the cap, the normalisation,
   that reasons add up to the score, pooling, determinism and storage.
 

@@ -205,5 +205,5 @@ python -m pytest synthetic/tests     # calibration fit, no real names, answer-ke
 |---|---|---|
 | 1 | Skeleton, schema, invite-only auth, admin page, CI | ✅ done |
 | 2 | Data: synthetic dataset calibrated to real aggregates (real-data pipeline kept, unused) | ✅ done |
-| 3 | AI layer: risk model (red flags, Isolation Forest, SHAP, blind benchmark: [explainer](docs/explainers/risk-model.md), [results](docs/benchmark/risk-model-benchmark.md)); company graph (communities, concentration, bid rotation: [explainer](docs/explainers/graph.md)); next: subsector classifier | ⏳ part 2 in review |
+| 3 | AI layer: risk model (red flags, Isolation Forest, SHAP, blind benchmark: [explainer](docs/explainers/risk-model.md), [results](docs/benchmark/risk-model-benchmark.md), [blind replication on v2](docs/benchmark/risk-model-v1-replication-v2.md)); company graph (communities, concentration, bid rotation: [explainer](docs/explainers/graph.md)); next: subsector classifier | ⏳ part 2 in review |
 | 4 | Platform polish (filters, pages, exports, design) | — |

@@ -77,10 +77,12 @@ synthetic/calibration.json        aggregates only: shares, quantiles, counts (co
 | Version | Files | Seed (secret, `.env`) | What's in it |
 |---|---|---|---|
 | v1 | `data/synthetic/dataset.json`, `data/benchmark/answer_key.json` (copies in `data/archive/v1/`, never touched) | `HENA_SYNTH_SEED` | Tenders, bids, appeals, 6 anomaly types. Used for the risk-model v1 benchmark, so **its answer key has been seen**. |
-| v2 (in the app) | `data/synthetic/dataset_v2.json`, `data/benchmark/answer_key_v2.json` | `HENA_SYNTH_SEED_V2` (new) | v1 content generated afresh, plus **anonymous company owners** and a 7th anomaly type, **fake competition**. Answer key not read by anyone. |
+| v2 (in the app) | `data/synthetic/dataset_v2.json`, `data/benchmark/answer_key_v2.json` | `HENA_SYNTH_SEED_V2` (new) | v1 content generated afresh, plus **anonymous company owners** and a 7th anomaly type, **fake competition**. Answer key read **once**, by the blind replication of the frozen v1 risk model (aggregates per type only), so it is no longer a blind test set. |
 
-v2 uses a **new** secret seed, so all anomaly positions in v2 are unknown, including those
-of the six old types. `generate(seed, ownership=False)` / `--no-ownership` reproduces the v1
+v2 uses a **new** secret seed, so all anomaly positions in v2 were unknown, including those
+of the six old types, until the v1 replication read the key ([report](benchmark/risk-model-v1-replication-v2.md)).
+**The final risk model v2 must be evaluated on a fresh v3 test set:** freeze v2 first,
+then generate v3 with a new secret seed created at that freeze, then evaluate once. `generate(seed, ownership=False)` / `--no-ownership` reproduces the v1
 generator exactly. Ownership uses its own random stream derived from the seed, so with
 the same seed the tenders, bids and other anomalies are identical with or without it,
 except for the cover bids that fake competition adds (tested in
@@ -161,8 +163,9 @@ with a shared owner bid against each other is a planted fake-competition tender.
 who has the ownership data and runs the graph can therefore list them: **the positions
 of this type are not blind**, unlike the other six. It checks that the whole chain
 (ownership → graph → signal → risk model v2) works, not how good a detection method is.
-To make it harder, a later version could let some legitimate sister companies bid
-against each other too, at an assumed rate. That is a decision for the team.
+In benchmark reports it is listed separately as **"detectable by rule, by
+construction"**, outside the headline numbers (team decision, 29.11.2026; the
+planting stays as it is).
 
 
 ## No real names: tests

@@ -101,3 +101,8 @@ vocabulary.
 
 Because this answer key has now been seen, a tuned v2 must be evaluated on a **newly
 generated dataset with a new secret seed**. Otherwise its numbers would be optimistic.
+
+**Update 29.11.2026.** The unchanged frozen model was replicated blind on the v2 dataset
+(new seed): [risk-model-v1-replication-v2.md](risk-model-v1-replication-v2.md). That read
+the v2 key, so the final v2 model must be evaluated on a fresh **v3** test set, generated
+with a new seed at its freeze.
