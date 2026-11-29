@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Building2, FileText, Gavel, Landmark } from "lucide-react";
+import { ExplainCard } from "../components/ExplainCard";
 import { Alert } from "../components/ui/Alert";
 import { Card, CardHeader } from "../components/ui/Card";
 import { Spinner } from "../components/ui/Spinner";
@@ -22,7 +23,12 @@ const STATUS: Record<Status, { label: string; cls: string }> = {
   planned: { label: "E planifikuar", cls: "bg-surface-2 text-muted" },
 };
 
-const ROADMAP: { phase: string; title: string; body: string; status: Status }[] = [
+const ROADMAP: {
+  phase: string;
+  title: string;
+  body: string;
+  status: Status;
+}[] = [
   {
     phase: "Faza 2",
     title: "Të dhënat sintetike",
@@ -32,7 +38,7 @@ const ROADMAP: { phase: string; title: string; body: string; status: Status }[] 
   {
     phase: "Faza 3",
     title: "Shtresa analitike",
-    body: "Treguesit e rrezikut, Isolation Forest, rezultati 0–100 me arsye (SHAP), klasifikimi në nënsektorë dhe rrjeti kompani–institucion.",
+    body: 'Treguesit e rrezikut, Isolation Forest, rezultati 0–100 me arsye (SHAP), rrjeti kompani–institucion, klasifikuesi i nënsektorëve, analiza e dokumenteve dhe "Ma shpjego".',
     status: "active",
   },
   {
@@ -49,7 +55,8 @@ export function DashboardPage() {
     queryKey: ["stats", "overview"],
     queryFn: () => api<Overview>("/api/stats/overview"),
   });
-  const empty = overview.data && Object.values(overview.data).every((v) => v === 0);
+  const empty =
+    overview.data && Object.values(overview.data).every((v) => v === 0);
 
   return (
     <div className="space-y-8">
@@ -60,7 +67,10 @@ export function DashboardPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Paneli</h1>
       </header>
 
-      <section aria-label="Përmbledhje" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section
+        aria-label="Përmbledhje"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+      >
         {STATS.map(({ key, label, icon: Icon }) => (
           <Card key={key} className="p-4">
             <div className="flex items-center justify-between text-muted">
@@ -91,9 +101,14 @@ export function DashboardPage() {
         </Alert>
       )}
 
+      <ExplainCard />
+
       <div>
         <Card>
-          <CardHeader title="Plani i zhvillimit" description="Ku ndodhet projekti." />
+          <CardHeader
+            title="Plani i zhvillimit"
+            description="Ku ndodhet projekti."
+          />
           <ol className="divide-y divide-border">
             {ROADMAP.map((r) => (
               <li key={r.phase} className="flex gap-4 px-5 py-4">
@@ -115,7 +130,6 @@ export function DashboardPage() {
             ))}
           </ol>
         </Card>
-
       </div>
     </div>
   );
