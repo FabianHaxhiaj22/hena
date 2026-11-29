@@ -8,8 +8,11 @@ Anomalies are planted at random positions chosen by a secret seed (HENA_SYNTH_SE
 Their answer key is written to a separate file (default data/benchmark/), which the
 backend never mounts and the scoring code never reads.
 
-    python -m synthetic.generate --out data/synthetic/dataset.json \
-                                 --answer-key data/benchmark/answer_key.json
+    python -m synthetic.generate --out data/synthetic/dataset_v2.json \
+                                 --answer-key data/benchmark/answer_key_v2.json
+
+v2 adds anonymous company owners ("P-0047") and the "fake competition" anomaly
+(plant_ownership). ``--no-ownership`` reproduces the v1 generator for the same seed.
 
 Calibration targets and deliberate deviations are documented in docs/synthetic-data.md.
 """
@@ -524,6 +527,142 @@ def plant_anomalies(w: World) -> None:
         record("upheld_appeal_same_winner", [t], company=t["winner"])
 
 
+# --------------------------------------------------------------------- ownership
+#
+# There are no real ownership statistics to calibrate against, so every number below is
+# an assumption (documented in docs/synthetic-data.md). Owners are anonymous codes
+# ("P-0047"): never a name, real or invented.
+
+OWNERS_PER_COMPANY = {1: 0.62, 2: 0.30, 3: 0.08}  # "most companies have 1–2 owners"
+MAX_OWNERS = 3
+HOLDING_COMPANY_SHARE = 0.10  # share of companies in a legitimate holding group
+HOLDING_GROUP_SIZES = {2: 0.6, 3: 0.3, 4: 0.1}
+FAKE_COMPETITION_PAIRS_PER_COMPANY = 1 / 50  # ~7 planted pairs for 365 companies
+FAKE_COMPETITION_TENDERS = (2, 5)  # planted tenders per pair
+FAKE_COMPETITION_MARKUP = (1.02, 1.10)  # cover bid this much above the winning bid
+
+
+def plant_ownership(w: World, rng: random.Random) -> None:
+    """Give every company anonymous owners, form legitimate holding groups, and plant the
+    "fake competition" anomaly: a winner's sister company (shared owner) submits a cover
+    bid against it.
+
+    Uses its own random generator, so everything generated before (tenders, bids, the
+    other anomalies) is identical with or without ownership. Legitimate holding members
+    are chosen among companies that never bid in the same tender, so outside the planted
+    tenders, companies with a shared owner never compete with each other.
+    """
+    by_key = {c["key"]: c for c in w.companies}
+    met: dict[str, set[str]] = defaultdict(set)
+    for t in w.tenders:
+        keys = [b["company"] for b in t["bids"]]
+        for k in keys:
+            met[k].update(x for x in keys if x != k)
+    planted = {k for a in w.anomalies for k in a["tenders"]}
+    planted_winners = {t["winner"] for t in w.tenders if t["key"] in planted}
+
+    next_owner = iter(range(1, 1_000_000))
+    owners: dict[str, list[int]] = {}
+    for c in w.companies:
+        n = int(weighted(rng, {str(k): v for k, v in OWNERS_PER_COMPANY.items()}))
+        owners[c["key"]] = [next(next_owner) for _ in range(n)]
+
+    shared: set[int] = set()
+
+    def share_owner(group: list[str]) -> None:
+        common = next(next_owner)
+        shared.add(common)
+        for k in group:
+            own = owners[k]
+            if len(own) >= MAX_OWNERS:  # drop an individual owner, never a shared one
+                own.remove(rng.choice([o for o in own if o not in shared] or own))
+            own.append(common)
+
+    def compatible(k: str, group: list[str]) -> bool:
+        return all(k not in met[g] for g in group)
+
+    # Legitimate holding groups.
+    grouped: set[str] = set()
+    order = [c["key"] for c in w.companies]
+    rng.shuffle(order)
+    target = round(HOLDING_COMPANY_SHARE * len(order))
+    for start in order:
+        if len(grouped) >= target:
+            break
+        if start in grouped:
+            continue
+        size = int(weighted(rng, {str(k): v for k, v in HOLDING_GROUP_SIZES.items()}))
+        group = [start]
+        for k in rng.sample(order, len(order)):
+            if len(group) >= size:
+                break
+            if k not in grouped and k not in group and compatible(k, group):
+                group.append(k)
+        if len(group) >= 2:
+            share_owner(group)
+            grouped.update(group)
+
+    # Planted anomaly: fake competition between companies with a shared owner.
+    wins: dict[str, list[dict]] = defaultdict(list)
+    for t in w.tenders:
+        if t["key"] not in planted:
+            wins[t["winner"]].append(t)
+    used: set[str] = set(planted)
+    n_pairs = max(3, round(len(w.companies) * FAKE_COMPETITION_PAIRS_PER_COMPANY))
+    winners = [k for k, ts in wins.items() if len(ts) >= 3 and k not in planted_winners]
+    for wk in rng.sample(winners, len(winners)):
+        if n_pairs == 0:
+            break
+        subs = by_key[wk]["subsectors"]
+        sisters = [
+            c["key"]
+            for c in w.companies
+            if c["key"] != wk
+            and c["key"] not in planted_winners
+            and c["key"] not in grouped
+            and set(c["subsectors"]) & set(subs)
+            and compatible(c["key"], [wk])
+        ]
+        tenders = [t for t in wins[wk] if t["key"] not in used]
+        if not sisters or len(tenders) < FAKE_COMPETITION_TENDERS[0]:
+            continue
+        sk = rng.choice(sisters)
+        k = min(len(tenders), rng.randint(*FAKE_COMPETITION_TENDERS))
+        chosen = sorted(rng.sample(tenders, k), key=lambda t: t["key"])
+        for t in chosen:
+            t["bids"].append(
+                {
+                    "company": sk,
+                    "value": round_lek(t["winning_bid"] * rng.uniform(*FAKE_COMPETITION_MARKUP)),
+                    "is_winner": False,
+                    "is_disqualified": False,
+                }
+            )
+            t["bids"].sort(key=lambda b: (not b["is_winner"], b["value"]))
+            for r, b in enumerate(t["bids"], 1):
+                b["rank"] = r
+            t["num_bidders"] = len(t["bids"])
+            used.add(t["key"])
+        share_owner([wk, sk])
+        grouped.update((wk, sk))
+        w.anomalies.append(
+            {
+                "id": f"A{len(w.anomalies) + 1:03d}",
+                "type": "fake_competition",
+                "tenders": [t["key"] for t in chosen],
+                "companies": [wk, sk],
+            }
+        )
+        n_pairs -= 1
+
+    # Anonymous codes, numbered in random order so a code says nothing about its role.
+    ids = sorted({o for own in owners.values() for o in own})
+    numbers = rng.sample(range(1, len(ids) + 1), len(ids))
+    code = {o: f"P-{n:04d}" for o, n in zip(ids, numbers, strict=True)}
+    for c in w.companies:
+        c["owners"] = sorted(code[o] for o in owners[c["key"]])
+
+
 def build_appeals(w: World) -> None:
     rate = w.cal["kpp"]["appeals_per_non_small_value_tender"] or 0.1
     shares = {k: v for k, v in w.cal["kpp"]["decision_code_shares"].items() if k in DECISIONS}
@@ -565,7 +704,8 @@ def build_appeals(w: World) -> None:
         )
 
 
-def generate(seed: str, scale: float = 0.1) -> tuple[dict, dict]:
+def generate(seed: str, scale: float = 0.1, ownership: bool = True) -> tuple[dict, dict]:
+    """ownership=False reproduces the v1 generator exactly (no owners, no fake competition)."""
     cal = json.loads(CALIBRATION.read_text(encoding="utf-8"))
     rng = random.Random(hashlib.sha256(seed.encode()).hexdigest())
     w = World(rng=rng, cal=cal, names=NameFactory(rng))
@@ -596,6 +736,9 @@ def generate(seed: str, scale: float = 0.1) -> tuple[dict, dict]:
             )
 
     plant_anomalies(w)
+    if ownership:
+        orng = random.Random(hashlib.sha256(f"ownership:{seed}".encode()).hexdigest())
+        plant_ownership(w, orng)
     build_appeals(w)
 
     truth = {t["key"]: t["_subsector"] for t in w.tenders}
@@ -610,6 +753,7 @@ def generate(seed: str, scale: float = 0.1) -> tuple[dict, dict]:
         "generated_at": datetime.now(UTC).strftime("%Y-%m-%d %H:%M"),
         "seed_fingerprint": fingerprint,
         "scale": scale,
+        "ownership": ownership,
         "calibration_sha256": hashlib.sha256(CALIBRATION.read_bytes()).hexdigest(),
         "counts": {
             "institutions": len(institutions),
@@ -639,9 +783,14 @@ def generate(seed: str, scale: float = 0.1) -> tuple[dict, dict]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--out", default="data/synthetic/dataset.json")
-    ap.add_argument("--answer-key", default="data/benchmark/answer_key.json")
+    ap.add_argument("--out", default="data/synthetic/dataset_v2.json")
+    ap.add_argument("--answer-key", default="data/benchmark/answer_key_v2.json")
     ap.add_argument("--scale", type=float, default=0.1)
+    ap.add_argument(
+        "--no-ownership",
+        action="store_true",
+        help="v1 generator: no owners and no fake-competition anomaly",
+    )
     args = ap.parse_args()
     seed = os.environ.get("HENA_SYNTH_SEED")
     if not seed:
@@ -651,7 +800,7 @@ def main() -> None:
     out, key = Path(args.out), Path(args.answer_key)
     if out.resolve().parent == key.resolve().parent:
         raise SystemExit("The answer key must not live next to the dataset.")
-    dataset, answer_key = generate(seed, args.scale)
+    dataset, answer_key = generate(seed, args.scale, ownership=not args.no_ownership)
     for path, obj in ((out, dataset), (key, answer_key)):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -80,13 +80,20 @@ def test_no_real_names_in_ui():
     assert sorted(t for t in BLOCKED_TOKENS if t in words) == []
 
 
-APP_DATASET = ROOT / "data" / "synthetic" / "dataset.json"
+APP_DATASETS = [
+    ROOT / "data" / "synthetic" / "dataset.json",  # v1
+    ROOT / "data" / "synthetic" / "dataset_v2.json",  # v2: with anonymous owners
+]
 
 
-@pytest.mark.skipif(not APP_DATASET.exists(), reason="no generated app dataset on this machine")
-def test_app_dataset_has_no_real_names():
-    """The dataset actually loaded into the app (generated with the secret seed)."""
-    app = json.loads(APP_DATASET.read_text(encoding="utf-8"))
+@pytest.mark.parametrize("path", APP_DATASETS, ids=lambda p: p.name)
+def test_app_dataset_has_no_real_names(path):
+    """The datasets actually loaded into the app (generated with the secret seeds)."""
+    if not path.exists():
+        pytest.skip("no generated app dataset on this machine")
+    app = json.loads(path.read_text(encoding="utf-8"))
+    owners = [o for c in app["companies"] for o in c.get("owners", [])]
+    assert all(re.fullmatch(r"P-\d{4}", o) for o in owners)  # codes, never names
     assert [n for n in entity_names(app) if _real(n)] == []
     assert REAL_NIPT.findall(json.dumps(app, ensure_ascii=False)) == []
     if (RAW / "mendeley_nfhtfwn5nk").exists():
