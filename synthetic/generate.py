@@ -13,6 +13,9 @@ backend never mounts and the scoring code never reads.
 
 v2 adds anonymous company owners ("P-0047") and the "fake competition" anomaly
 (plant_ownership). ``--no-ownership`` reproduces the v1 generator for the same seed.
+``--title-variation`` (off by default, so v1–v3 stay reproducible) re-draws every title
+from the larger template set in synthetic/titles.py and varies it (synonyms,
+abbreviations, word order, typos); only the titles change.
 
 Calibration targets and deliberate deviations are documented in docs/synthetic-data.md.
 """
@@ -30,6 +33,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from synthetic.names import NameFactory
+from synthetic.titles import vary_dataset_titles
 
 CALIBRATION = Path(__file__).with_name("calibration.json")
 
@@ -704,8 +708,14 @@ def build_appeals(w: World) -> None:
         )
 
 
-def generate(seed: str, scale: float = 0.1, ownership: bool = True) -> tuple[dict, dict]:
-    """ownership=False reproduces the v1 generator exactly (no owners, no fake competition)."""
+def generate(
+    seed: str, scale: float = 0.1, ownership: bool = True, title_variation: bool = False
+) -> tuple[dict, dict]:
+    """ownership=False reproduces the v1 generator exactly (no owners, no fake competition).
+
+    title_variation=True re-draws and varies the titles (synthetic/titles.py) with its own
+    random stream; everything else is identical to title_variation=False.
+    """
     cal = json.loads(CALIBRATION.read_text(encoding="utf-8"))
     rng = random.Random(hashlib.sha256(seed.encode()).hexdigest())
     w = World(rng=rng, cal=cal, names=NameFactory(rng))
@@ -740,6 +750,9 @@ def generate(seed: str, scale: float = 0.1, ownership: bool = True) -> tuple[dic
         orng = random.Random(hashlib.sha256(f"ownership:{seed}".encode()).hexdigest())
         plant_ownership(w, orng)
     build_appeals(w)
+    if title_variation:
+        trng = random.Random(hashlib.sha256(f"titles:{seed}".encode()).hexdigest())
+        vary_dataset_titles(w.tenders, w.anomalies, trng)
 
     truth = {t["key"]: t["_subsector"] for t in w.tenders}
     for t in w.tenders:
@@ -764,6 +777,8 @@ def generate(seed: str, scale: float = 0.1, ownership: bool = True) -> tuple[dic
         },
         "notice": "Të dhëna sintetike, të modeluara sipas statistikave reale të prokurimeve.",
     }
+    if title_variation:
+        meta["title_variation"] = True
     dataset = {
         "meta": meta,
         "institutions": institutions,
@@ -791,6 +806,11 @@ def main() -> None:
         action="store_true",
         help="v1 generator: no owners and no fake-competition anomaly",
     )
+    ap.add_argument(
+        "--title-variation",
+        action="store_true",
+        help="re-draw and vary titles (synthetic/titles.py); off for v1–v3",
+    )
     args = ap.parse_args()
     seed = os.environ.get("HENA_SYNTH_SEED")
     if not seed:
@@ -800,7 +820,9 @@ def main() -> None:
     out, key = Path(args.out), Path(args.answer_key)
     if out.resolve().parent == key.resolve().parent:
         raise SystemExit("The answer key must not live next to the dataset.")
-    dataset, answer_key = generate(seed, args.scale, ownership=not args.no_ownership)
+    dataset, answer_key = generate(
+        seed, args.scale, ownership=not args.no_ownership, title_variation=args.title_variation
+    )
     for path, obj in ((out, dataset), (key, answer_key)):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
