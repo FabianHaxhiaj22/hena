@@ -32,12 +32,14 @@ function formatP(p: number): string {
 function failedCriteria(p: RotationPair, t: Rotation | undefined): string[] {
   if (!t) return [];
   const out: string[] = [];
-  if (p.co_bids_market > t.max_co_bids)
-    out.push(`kanë ofertuar ${p.co_bids_market} herë në të njëjtin tender`);
+  if (p.contested_bids > t.max_contested_bids)
+    out.push(
+      `konkurrojnë vërtet me njëra-tjetrën te ky institucion (${p.contested_bids} tenderë, secila fiton ndonjëherë)`,
+    );
   if (p.alternation < t.min_alternation)
     out.push(`nuk fitojnë me radhë (${formatPercent(p.alternation)})`);
-  if (p.p_no_meeting > t.max_p_no_meeting)
-    out.push(`fakti që nuk takohen mund të jetë rastësi (p = ${formatP(p.p_no_meeting)})`);
+  if (p.p_chance > t.max_p_chance)
+    out.push(`modeli mund të jetë rastësi (p = ${formatP(p.p_chance)})`);
   return out;
 }
 
@@ -308,7 +310,7 @@ function RotationCard({
         title="Rotacion i mundshëm i ofertave"
         description={
           rotation
-            ? `Dy kompani që fitojnë me radhë te i njëjti institucion (secila ≥ ${rotation.min_wins_each} herë, radhitje ≥ ${formatPercent(rotation.min_alternation)}), por nuk ofertojnë kurrë në të njëjtin tender të këtij nënsektori, dhe kjo nuk shpjegohet me rastësi (p ≤ ${formatNumber(rotation.max_p_no_meeting, 2)}).`
+            ? `Dy kompani që fitojnë me radhë te i njëjti institucion (secila ≥ ${rotation.min_wins_each} herë, radhitje ≥ ${formatPercent(rotation.min_alternation)}) dhe atje nuk konkurrojnë vërtet me njëra-tjetrën: ose nuk ofertojnë në të njëjtin tender, ose njëra humbet gjithmonë ndaj tjetrës (ofertë mbuluese). Kjo nuk shpjegohet me rastësi (p ≤ ${formatNumber(rotation.max_p_chance, 2)}).`
             : undefined
         }
       />
@@ -361,11 +363,13 @@ function RotationCard({
                       <p className="text-xs text-muted">nga {p.cell_tenders}</p>
                     </td>
                     <td className="px-3 py-2 tabular-nums">{formatPercent(p.alternation)}</td>
-                    <td className="px-3 py-2 tabular-nums">{formatP(p.p_no_meeting)}</td>
+                    <td className="px-3 py-2 tabular-nums">{formatP(p.p_chance)}</td>
                     <td className="px-5 py-2 text-xs">
                       {none
                         ? failedCriteria(p, rotation).join("; ")
-                        : `${p.co_bids_market} oferta të përbashkëta`}
+                        : p.cover_bids > 0
+                          ? `${p.cover_bids} oferta mbuluese`
+                          : "nuk takohen te ky institucion"}
                     </td>
                   </tr>
                 ))}

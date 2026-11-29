@@ -253,8 +253,11 @@ def _pair(row) -> dict:
         "bids_b": p.bids_b,
         "co_bids_cell": p.co_bids_cell,
         "co_bids_market": p.co_bids_market,
+        "contested_bids": p.contested_bids,
+        "cover_bids": p.cover_bids,
         "alternation": _round(p.alternation),
         "p_no_meeting": _round(p.p_no_meeting, 6),
+        "p_chance": _round(p.p_chance, 6),
         "joint_share": _round(p.joint_share),
         "score": _round(p.score),
         "flagged": p.flagged,
@@ -272,9 +275,9 @@ def rotation(
     (fewest failed criteria), each group by score."""
     t = ((run.config or {}).get("rotation")) or {}
     failed = (
-        case((NetworkRotationPair.co_bids_market > t.get("max_co_bids", 0), 1), else_=0)
+        case((NetworkRotationPair.contested_bids > t.get("max_contested_bids", 0), 1), else_=0)
         + case((NetworkRotationPair.alternation < t.get("min_alternation", 0.5), 1), else_=0)
-        + case((NetworkRotationPair.p_no_meeting > t.get("max_p_no_meeting", 0.25), 1), else_=0)
+        + case((NetworkRotationPair.p_chance > t.get("max_p_chance", 0.25), 1), else_=0)
     )
     q = _pair_query(run)
     if flagged_only:

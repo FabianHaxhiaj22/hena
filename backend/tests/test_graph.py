@@ -24,7 +24,14 @@ from app.graph.concentration import institution_concentration
 from app.graph.config import GraphConfig, RotationThresholds
 from app.graph.network import build_graph, communities, layout, win_edges
 from app.graph.ownership import shared_owner_bidding, sister_pairs
-from app.graph.rotation import alternation, p_no_meeting, rotation_pairs
+from app.graph.rotation import (
+    alternation,
+    classify_co_bids,
+    p_no_competition,
+    p_no_meeting,
+    p_one_way,
+    rotation_pairs,
+)
 from app.graph.run import run as run_graph
 from app.graph.signals import analyse
 from app.models import (
@@ -189,9 +196,11 @@ def test_alternation():
     assert alternation([1]) == 0.0
 
 
-def rotation_case(*, cobid: bool = False, order: str = "ABABABAB"):
-    """One buyer, one market. A (1) and B (2) win in the given order; each of their
-    tenders also gets a bid from an outsider (9). A third company (3) wins 2 more."""
+def rotation_case(*, extra_bids: tuple[tuple[int, int], ...] = (), order: str = "ABABABAB"):
+    """One buyer, one market. A (1) and B (2) win in the given order (for "ABABABAB",
+    A wins tenders 1, 3, 5, 7 and B wins 2, 4, 6, 8); each of their tenders also gets a
+    bid from an outsider (9). A third company (3) wins 2 more (9 and 10), with A losing
+    both. ``extra_bids`` adds (tender, company) bids."""
     who = {"A": 1, "B": 2}
     rows, bids = [], []
     for k, ch in enumerate(order, start=1):
@@ -200,8 +209,7 @@ def rotation_case(*, cobid: bool = False, order: str = "ABABABAB"):
     for k in (len(order) + 1, len(order) + 2):
         rows.append((k, 50, 3, 100))
         bids += [(k, 3), (k, 1)]  # A loses twice to company 3
-    if cobid:
-        bids.append((1, 2))  # B also bid on A's first tender
+    bids += list(extra_bids)
     return tenders_frame(rows), bids_frame(bids)
 
 
@@ -209,28 +217,113 @@ def pair(df: pd.DataFrame, a: int, b: int) -> pd.Series:
     return df[(df.company_a_id == a) & (df.company_b_id == b)].iloc[0]
 
 
-def test_rotation_flags_turn_taking_without_meeting():
+def test_p_one_way_is_the_chance_that_even_contests_all_go_one_way():
+    assert p_one_way(0) == 1.0 and p_one_way(1) == 1.0
+    assert p_one_way(2) == pytest.approx(0.5)
+    assert p_one_way(3) == pytest.approx(0.25)
+    for k in range(2, 7):  # brute force: k fair coin flips that all land the same way
+        same = sum(1 for x in range(2**k) if x in (0, 2**k - 1))
+        assert p_one_way(k) == pytest.approx(same / 2**k)
+
+
+def test_p_no_competition_against_brute_force():
+    # Enumerate every pair of subsets and every outcome of the shared tenders.
+    for n, a, b in [(6, 2, 3), (7, 3, 3), (8, 4, 2), (5, 5, 1), (6, 0, 2)]:
+        hits = total = 0.0
+        for sa in combinations(range(n), a):
+            for sb in combinations(range(n), b):
+                total += 1
+                hits += p_one_way(len(set(sa) & set(sb)))
+        assert p_no_competition(n, a, b) == pytest.approx(hits / total)
+        # Never meeting is part of "no genuine competition".
+        assert p_no_competition(n, a, b) >= p_no_meeting(n, a, b) - 1e-12
+    with pytest.raises(ValueError):
+        p_no_competition(3, 4, 1)
+
+
+def test_classify_co_bids_by_who_beat_whom():
+    winner_of = {1: 1, 2: 1, 3: 2, 4: 7}
+    assert classify_co_bids({1, 2}, winner_of, 1, 2) == (0, 2, 0)  # B always loses: cover
+    assert classify_co_bids({3}, winner_of, 1, 2) == (0, 1, 0)  # A lost to B once: cover
+    assert classify_co_bids({1, 2, 4}, winner_of, 1, 2) == (0, 2, 1)  # 4: a third won
+    assert classify_co_bids({1, 3}, winner_of, 1, 2) == (2, 0, 0)  # each beat the other
+    assert classify_co_bids(set(), winner_of, 1, 2) == (0, 0, 0)
+
+
+def big_rotation_case(extra_bids=()):
+    """A (1) and B (2) take turns winning 24 tenders at one buyer (A the odd ones, B the
+    even ones), each also bid on by an outsider (9); 4 more (25-28) go to company 3."""
+    order = "AB" * 12
+    who = {"A": 1, "B": 2}
+    rows, bids = [], []
+    for k, ch in enumerate(order, start=1):
+        rows.append((k, 50, who[ch], 100))
+        bids += [(k, who[ch]), (k, 9)]
+    for k in range(25, 29):
+        rows.append((k, 50, 3, 100))
+        bids.append((k, 3))
+    bids += list(extra_bids)
+    return tenders_frame(rows), bids_frame(bids)
+
+
+def test_rotation_flags_turn_taking_without_genuine_competition():
+    t, b = big_rotation_case()
+    p = pair(rotation_pairs(t, b, R), 1, 2)
+    assert (p.wins_a, p.wins_b, p.cell_tenders) == (12, 12, 28)
+    assert (p.bids_a, p.bids_b) == (12, 12)
+    assert (p.co_bids_cell, p.co_bids_market, p.contested_bids, p.cover_bids) == (0, 0, 0, 0)
+    assert p.alternation == 1.0
+    assert p.p_no_meeting == pytest.approx(p_no_meeting(28, 12, 12))
+    assert p.p_chance == pytest.approx(p_no_competition(28, 12, 12))
+    assert p.p_chance <= R.max_p_chance and p.flagged
+    assert p.joint_share == pytest.approx(24 / 28)
+    assert p.score == pytest.approx(1 - p.p_chance)
+    assert sorted(p.tender_ids) == list(range(1, 25))
+
+
+def test_small_cell_never_meeting_is_not_enough():
+    # 10 tenders, A on 6 and B on 4, never meeting: under independence they would very
+    # likely meet only once or a few times, one-directionally, which is no genuine
+    # competition either. So "no genuine competition" is likely by chance here.
     t, b = rotation_case()
     p = pair(rotation_pairs(t, b, R), 1, 2)
-    assert p.flagged
-    assert (p.wins_a, p.wins_b, p.cell_tenders) == (4, 4, 10)
-    assert (p.bids_a, p.bids_b) == (6, 4)  # A also lost two tenders
-    assert p.co_bids_cell == 0 and p.co_bids_market == 0
-    assert p.alternation == 1.0
-    assert p.p_no_meeting == pytest.approx(p_no_meeting(10, 6, 4))
-    assert p.joint_share == pytest.approx(0.8)
-    assert p.score == pytest.approx(1 - p.p_no_meeting)
-    assert sorted(p.tender_ids) == list(range(1, 9))
-    # Company 3 met A twice, so the (1, 3) pair is not a rotation.
-    assert not pair(rotation_pairs(t, b, R), 1, 3).flagged
+    assert p.co_bids_cell == 0 and p.alternation == 1.0
+    assert p.p_no_meeting < 0.01  # graph 1.1 flagged this pair
+    assert p.p_chance == pytest.approx(p_no_competition(10, 6, 4))
+    assert p.p_chance > R.max_p_chance and not p.flagged
 
 
-def test_rotation_not_flagged_when_they_bid_against_each_other():
-    t, b = rotation_case(cobid=True)
+def test_cover_bids_count_for_rotation():
+    # B bids (and loses) on four of A's wins: one-directional, cover bids.
+    cover = tuple((k, 2) for k in (1, 3, 5, 7))
+    t, b = big_rotation_case(cover)
     p = pair(rotation_pairs(t, b, R), 1, 2)
-    assert p.co_bids_market == 1 and not p.flagged
-    assert p.score == 0.0  # meeting once removes the "never meeting" evidence
-    assert pair(rotation_pairs(t, b, replace(R, max_co_bids=1)), 1, 2).flagged
+    assert (p.co_bids_cell, p.contested_bids, p.cover_bids) == (4, 0, 4)
+    assert p.bids_b == 16  # cover bids are real participation ...
+    assert p.p_chance == pytest.approx(p_no_competition(28, 12, 16))
+    assert p.flagged
+    # ... which makes "no genuine competition" less likely by chance than without them.
+    t0, b0 = big_rotation_case()
+    assert p.p_chance < pair(rotation_pairs(t0, b0, R), 1, 2).p_chance
+    assert p.score > pair(rotation_pairs(t0, b0, R), 1, 2).score
+
+
+def test_rotation_not_flagged_when_they_genuinely_compete():
+    # B bid on A's tender 1 (A won) and A bid on B's tender 2 (B won): each beat the other.
+    t, b = big_rotation_case(((1, 2), (2, 1)))
+    p = pair(rotation_pairs(t, b, R), 1, 2)
+    assert (p.contested_bids, p.cover_bids) == (2, 0) and not p.flagged
+    assert p.score == 0.0  # genuine competition removes the rotation evidence
+    assert pair(rotation_pairs(t, b, replace(R, max_contested_bids=2)), 1, 2).flagged
+
+
+def test_co_bids_won_by_a_third_company_are_neutral():
+    # A and B both bid on tender 25, won by company 3: neither beat the other.
+    t, b = big_rotation_case(((25, 1), (25, 2)))
+    p = pair(rotation_pairs(t, b, R), 1, 2)
+    assert (p.co_bids_cell, p.contested_bids, p.cover_bids) == (1, 0, 0)
+    assert p.p_chance == pytest.approx(p_no_competition(27, 12, 12))  # left out of the cell
+    assert p.flagged
 
 
 def test_rotation_not_flagged_without_turn_taking():
@@ -245,38 +338,34 @@ def test_rotation_not_flagged_when_never_meeting_is_likely_by_chance():
     t = tenders_frame(rows)
     b = bids_frame([(r[0], r[2]) for r in rows])
     p = pair(rotation_pairs(t, b, R), 1, 2)
-    assert p.alternation == 1.0 and p.co_bids_market == 0
-    assert p.p_no_meeting > R.max_p_no_meeting and not p.flagged
+    assert p.alternation == 1.0 and p.co_bids_cell == 0
+    assert p.p_chance > R.max_p_chance and not p.flagged
 
 
-def test_rotation_meeting_elsewhere_in_the_market_counts():
-    t, b = rotation_case()
-    # Same market, another buyer: A and B both bid there once.
-    t = pd.concat([t, tenders_frame([(99, 51, 7, 100)])])
-    b = pd.concat([b, bids_frame([(99, 7), (99, 1), (99, 2)])])
-    assert pair(rotation_pairs(t, b, R), 1, 2).co_bids_market == 1
-    assert not pair(rotation_pairs(t, b, R), 1, 2).flagged
-    # A different market does not count.
-    t2, b2 = rotation_case()
-    t2 = pd.concat([t2, tenders_frame([(99, 51, 7, 100, "onkologjia")])])
-    b2 = pd.concat([b2, bids_frame([(99, 7), (99, 1), (99, 2)])])
-    assert pair(rotation_pairs(t2, b2, R), 1, 2).flagged
+def test_meeting_at_another_buyer_does_not_count():
+    t, b = big_rotation_case()
+    # Same market, another buyer: A and B each beat the other there.
+    t = pd.concat([t, tenders_frame([(98, 51, 1, 100), (99, 51, 2, 100)])])
+    b = pd.concat([b, bids_frame([(98, 1), (98, 2), (99, 1), (99, 2)])])
+    p = pair(rotation_pairs(t, b, R), 1, 2)
+    assert p.co_bids_market == 2  # kept for information only
+    assert p.contested_bids == 0 and p.flagged
 
 
 def test_analyse_turns_pairs_into_tender_and_company_signals():
-    t, b = rotation_case()
+    t, b = big_rotation_case()
     res = analyse(t, b, CFG, all_company_ids=[1, 2, 3, 9, 77])
     ts = res.tenders.set_index("tender_id")
     assert ts.loc[1, "rotation_flag"] and ts.loc[1, "rotation_partner_id"] == 2
     assert ts.loc[2, "rotation_partner_id"] == 1
-    assert not ts.loc[9, "rotation_flag"]  # won by company 3
+    assert not ts.loc[25, "rotation_flag"]  # won by company 3
     assert ts.loc[1, "evidence"]["alternation"] == 1.0
-    assert ts.loc[1, "winner_share_count"] == pytest.approx(0.4)
+    assert ts.loc[1, "winner_share_count"] == pytest.approx(12 / 28)
     cs = res.companies.set_index("company_id")
     assert cs.loc[1, "rotation_pairs"] == 1 and cs.loc[3, "rotation_pairs"] == 0
-    assert cs.loc[9, "wins"] == 0 and cs.loc[9, "bids"] == 8 and pd.isna(cs.loc[9, "community"])
+    assert cs.loc[9, "wins"] == 0 and cs.loc[9, "bids"] == 24 and pd.isna(cs.loc[9, "community"])
     assert cs.loc[77, "bids"] == 0  # known company with no activity is still listed
-    assert cs.loc[1, "n_co_bidders"] == 2  # met 9 and 3, never 2
+    assert cs.loc[1, "n_co_bidders"] == 1  # met only the outsider 9, never 2 or 3
     assert res.stats["flagged_pairs"] == 1
     assert res.institutions.iloc[0]["rotation_pairs"] == 1
 
@@ -326,7 +415,7 @@ def test_analyse_adds_shared_owner_signals():
 
 def test_version_changes_with_config():
     assert GraphConfig().version == GraphConfig().version
-    assert GraphConfig().version.startswith("graph-1.1-")
+    assert GraphConfig().version.startswith("graph-1.2-")
     changed = GraphConfig(rotation=replace(R, min_wins_each=3))
     assert changed.version != GraphConfig().version
 
@@ -492,16 +581,16 @@ def test_network_api(admin_client, graph_db):
 
     def failed(p):
         return (
-            (p["co_bids_market"] > t.max_co_bids)
+            (p["contested_bids"] > t.max_contested_bids)
             + (p["alternation"] < t.min_alternation)
-            + (p["p_no_meeting"] > t.max_p_no_meeting)
+            + (p["p_chance"] > t.max_p_chance)
         )
 
     # flagged first, then the nearest misses, each by score
     keys = [(not p["flagged"], failed(p), -p["score"]) for p in all_pairs]
     assert all_pairs and keys == sorted(keys)
     flagged = c.get("/api/network/rotation").json()
-    assert all(p["flagged"] and p["co_bids_market"] == 0 for p in flagged)
+    assert all(p["flagged"] and p["contested_bids"] == 0 for p in flagged)
 
     with session_factory()() as db:
         tid = db.scalar(select(Tender.id).limit(1))

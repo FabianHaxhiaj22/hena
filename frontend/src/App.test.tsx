@@ -189,7 +189,12 @@ describe("network page", () => {
       owner_links: 0,
     },
     config: {
-      rotation: { min_wins_each: 2, max_co_bids: 0, min_alternation: 0.5, max_p_no_meeting: 0.25 },
+      rotation: {
+        min_wins_each: 2,
+        max_contested_bids: 0,
+        min_alternation: 0.5,
+        max_p_chance: 0.25,
+      },
       top_k: 3,
     },
     owner_data: {
@@ -242,10 +247,13 @@ describe("network page", () => {
     wins_b: 2,
     bids_a: 3,
     bids_b: 2,
-    co_bids_cell: 1,
-    co_bids_market: 1,
+    co_bids_cell: 2,
+    co_bids_market: 2,
+    contested_bids: 2,
+    cover_bids: 0,
     alternation: 1,
     p_no_meeting: 0.4,
+    p_chance: 0.4,
     joint_share: 0.67,
     score: 0.6,
     flagged: false,
@@ -323,7 +331,7 @@ describe("network page", () => {
     expect(
       await screen.findByText("Asnjë çift nuk i plotëson të gjitha kriteret"),
     ).toBeInTheDocument();
-    expect(await screen.findByText(/kanë ofertuar 1 herë në të njëjtin tender/)).toBeInTheDocument();
+    expect(await screen.findByText(/konkurrojnë vërtet me njëra-tjetrën te ky institucion \(2 tenderë/)).toBeInTheDocument();
     expect(screen.getByText(/mund të jetë rastësi/)).toBeInTheDocument();
   });
 

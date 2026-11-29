@@ -55,7 +55,7 @@ def analyse(
     pos = layout(g, membership, cfg.random_state)
     conc = institution_concentration(edges, cfg.top_k)
     pairs = rotation_pairs(tenders, bids, cfg.rotation)
-    flagged = pairs[pairs["flagged"]]
+    flagged = pairs[pairs["flagged"].astype(bool)]
     part = participation(tenders.dropna(subset=["institution_id"]), bids)
     sisters = sister_pairs(
         owners if owners is not None else pd.DataFrame(columns=["company_id", "owner_key"])
@@ -170,6 +170,8 @@ def analyse(
                     "score": float(p.score),
                     "alternation": float(p.alternation),
                     "p_no_meeting": float(p.p_no_meeting),
+                    "p_chance": float(p.p_chance),
+                    "cover_bids": int(p.cover_bids),
                     "co_bids_market": int(p.co_bids_market),
                     "wins_a": int(p.wins_a),
                     "wins_b": int(p.wins_b),
@@ -215,6 +217,8 @@ def analyse(
                         for k in (
                             "alternation",
                             "p_no_meeting",
+                            "p_chance",
+                            "cover_bids",
                             "co_bids_market",
                             "wins_a",
                             "wins_b",

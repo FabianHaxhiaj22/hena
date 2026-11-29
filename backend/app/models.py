@@ -599,8 +599,14 @@ class NetworkRotationPair(Base):
     bids_b: Mapped[int] = mapped_column(Integer, nullable=False)
     co_bids_cell: Mapped[int] = mapped_column(Integer, nullable=False)
     co_bids_market: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Graph 1.2 (migration 0006): co-bids at this buyer where each beat the other at least
+    # once (genuine competition), one-directional ones (cover bids), and the probability
+    # of showing no genuine competition by chance (the rotation test, see rotation.py).
+    contested_bids: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    cover_bids: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     alternation: Mapped[float] = mapped_column(Float, nullable=False)
     p_no_meeting: Mapped[float] = mapped_column(Float, nullable=False)
+    p_chance: Mapped[float] = mapped_column(Float, nullable=False, server_default="1")
     joint_share: Mapped[float] = mapped_column(Float, nullable=False)
     score: Mapped[float] = mapped_column(Float, nullable=False)
     flagged: Mapped[bool] = mapped_column(Boolean, nullable=False)

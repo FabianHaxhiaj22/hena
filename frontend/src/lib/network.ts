@@ -76,9 +76,9 @@ export interface NetworkSummary {
   config?: {
     rotation: {
       min_wins_each: number;
-      max_co_bids: number;
+      max_contested_bids: number;
       min_alternation: number;
-      max_p_no_meeting: number;
+      max_p_chance: number;
     };
     top_k: number;
   };
@@ -103,8 +103,11 @@ export interface RotationPair {
   bids_b: number;
   co_bids_cell: number;
   co_bids_market: number;
+  contested_bids: number;
+  cover_bids: number;
   alternation: number;
   p_no_meeting: number;
+  p_chance: number;
   joint_share: number;
   score: number;
   flagged: boolean;
