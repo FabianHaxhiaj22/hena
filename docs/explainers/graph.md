@@ -205,7 +205,7 @@ replaced in the database by v2, see below). Run `graph-1.0-ecaa717a83`, 4,413 te
 rows was identical before and after the graph run (4,413 scores, 30,891 flags), and a test
 checks the same on every CI run.
 
-### On the v2 dataset (in the app now)
+### On the v2 dataset
 
 Run `graph-1.1-1004e5db3c`, 4,415 tenders, new secret seed:
 
@@ -219,6 +219,17 @@ Run `graph-1.1-1004e5db3c`, 4,415 tenders, new secret seed:
   **67 pairs flagged (500 tenders, 11%)** of 7,263 candidates. Nothing else changes
   (communities, concentration and shared owners are computed as before). Not compared
   with any answer key.
+
+### On the v3 test set (in the app now)
+
+Run `graph-1.2-0a81b7f064`, 4,416 tenders, generated after the risk-model v2 freeze:
+- 13 communities, modularity 0.22; 36 sister pairs, 28 tenders with sister companies
+  bidding against each other
+- **Bid rotation: 51 pairs flagged (479 tenders, 11%)** of 9,089 candidates
+- In the one blind evaluation of risk model v2 ([report](../benchmark/risk-model-v2-evaluation-v3.md)),
+  the rotation flag fired on **none of the 16 planted rotation tenders**. On this data the
+  rotation test finds other pairs, not the planted ones. Its settings were not changed
+  after seeing that.
 
 ## Rotation in graph 1.2: a team decision
 

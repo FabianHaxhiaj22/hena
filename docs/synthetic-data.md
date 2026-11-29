@@ -77,7 +77,8 @@ synthetic/calibration.json        aggregates only: shares, quantiles, counts (co
 | Version | Files | Seed (secret, `.env`) | What's in it |
 |---|---|---|---|
 | v1 | `data/synthetic/dataset.json`, `data/benchmark/answer_key.json` (copies in `data/archive/v1/`, never touched) | `HENA_SYNTH_SEED` | Tenders, bids, appeals, 6 anomaly types. Used for the risk-model v1 benchmark, so **its answer key has been seen**. |
-| v2 (in the app) | `data/synthetic/dataset_v2.json`, `data/benchmark/answer_key_v2.json` | `HENA_SYNTH_SEED_V2` (new) | v1 content generated afresh, plus **anonymous company owners** and a 7th anomaly type, **fake competition**. Answer key read **once**, by the blind replication of the frozen v1 risk model (aggregates per type only), so it is no longer a blind test set. |
+| v2 | `data/synthetic/dataset_v2.json`, `data/benchmark/answer_key_v2.json` | `HENA_SYNTH_SEED_V2` (new) | v1 content generated afresh, plus **anonymous company owners** and a 7th anomaly type, **fake competition**. Answer key read **once**, by the blind replication of the frozen v1 risk model (aggregates per type only), so it is no longer a blind test set. |
+| v3 (in the app) | `data/synthetic/dataset_v3.json`, `data/benchmark/answer_key_v3.json` | `HENA_SYNTH_SEED_V3` (new, created after the v2 freeze `1b9a2b5`) | Same generator as v2, new positions (4,416 tenders, fingerprint `ebaa6cbeee94`). Answer key read **once**, by the side-by-side evaluation of frozen v1 and v2 ([report](benchmark/risk-model-v2-evaluation-v3.md)), so it is no longer a blind test set either. |
 
 v2 uses a **new** secret seed, so all anomaly positions in v2 were unknown, including those
 of the six old types, until the v1 replication read the key ([report](benchmark/risk-model-v1-replication-v2.md)).

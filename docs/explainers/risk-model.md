@@ -282,6 +282,33 @@ The order is fixed, and the git history shows it:
    --model v2 …`. Fake competition is listed separately: v2 has the shared-owner input,
    so it finds that type by construction.
 
+### Result on v3 (29.11.2026)
+
+Done in that order: v2 frozen (`1b9a2b5`), seed and v3 created after it, both outputs
+frozen (`68c3c8e`), key read once by `evaluate.py`. Neither model was changed afterwards.
+Report: [docs/benchmark/risk-model-v2-evaluation-v3.md](../benchmark/risk-model-v2-evaluation-v3.md).
+4,388 headline tenders, 214 planted (4.9%); fake competition (28) outside the headline.
+
+| | v1 | v2 |
+|---|---|---|
+| Precision@50 | 68% | **58%** |
+| Precision@214 | 35% | 40% |
+| Recall top 10% | 44% | 53% |
+| AUC | 0.82 | 0.89 |
+
+- **Better overall, worse at the very top.** v2 ranks planted tenders higher across the
+  list, but fewer of its top 50 are planted.
+- **Gains:** repeat winner (AUC 0.76 → 0.86), upheld appeal with the same winner
+  (0.69 → 0.90), split purchases (0.80 → 0.87).
+- **Bid rotation was not found.** The rotation indicator fired on **none** of the 16 planted
+  rotation tenders (it fires on 11% of all tenders), AUC 0.60.
+- **The rule component alone is much stronger than the score** (v2: AUC 0.94,
+  precision@214 60%). The ranking within the subsector costs much of that.
+- **Fake competition** (separate): v2 fires on all 28, median rank 21%; v1 has no input.
+
+v3's key has now been seen too: any change made because of these numbers needs a new
+test set.
+
 ### v2 limitations
 
 1. **Weights are reasoned, not learned.** Without labelled real cases there is nothing to
