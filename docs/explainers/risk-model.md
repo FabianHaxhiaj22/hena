@@ -14,10 +14,16 @@ korrupsioni*). The score comes from two sources:
 The 0–100 is a **rank within the tender's subsector**. A score of 95 means "riskier than
 95% of tenders in the same subsector".
 
+**Two versions.** The step-by-step below is **v1**, the first model, frozen and evaluated
+twice. **v2** (the app's model now) builds on it with graded repeat-winner evidence, a
+tender-level appeal flag and three network signals, and uses the Isolation Forest only as
+a small secondary signal: see [Risk model v2](#risk-model-v2). v1 stays in the code
+unchanged, so the two can be compared on the same fresh data.
+
 ## How it works, step by step
 
-Code: `backend/app/risk/`. Run it with
-`docker compose exec backend python -m app.risk.run --export /data/scores/scores.json`.
+Code: `backend/app/risk/`. Run v1 with
+`docker compose exec backend python -m app.risk.run --model v1 --export /data/scores/scores.json`.
 
 1. **Load.** Read all synthetic tenders and KPP appeals from the database
    (`run.py: load_frames`).
@@ -117,6 +123,185 @@ v2 dataset (new secret seed, new anomaly positions). Its outputs were frozen
 
 Report: [docs/benchmark/risk-model-v1-replication-v2.md](../benchmark/risk-model-v1-replication-v2.md).
 
+## Risk model v2
+
+Code: `backend/app/risk/v2/` (config, indicators, score). Run it with
+`docker compose exec backend python -m app.risk.run` (v2 is the default; `--model v1`
+runs the frozen v1, which stays in `backend/app/risk/*.py` unchanged). Tests:
+`backend/tests/test_risk_v2.py`.
+
+### What changed, in one paragraph
+
+v2 keeps v1's six tender-level red flags as they were, and changes or adds five indicators:
+- **Repeat winner** is graded: the evidence builds up with the company's share of the
+  buyer's tenders and its number of wins there.
+- New tender-level **"upheld appeal, same winner"**.
+- Three **network signals** from the company graph: **bid rotation**, **shared-owner
+  co-bidding** and the buyer's **concentration**.
+
+The indicators are combined as independent pieces of evidence (noisy-OR). The Isolation
+Forest stays, but only as a small secondary signal (10%). Every tender still gets
+SHAP-based reasons. The score is still the percentile within the subsector.
+
+### The eleven indicators
+
+Each indicator has a **strength** from 0 to 1 (yes/no flags are 0 or 1) and a **weight**:
+how much it adds at full strength when it is the only one.
+
+| Indicator | Fires when | Strength | Weight |
+|---|---|---|---|
+| `single_bidder` | 1 bid (v1) | 0/1 | 0.30 |
+| `high_bid_ratio` | winning bid ≥ 98% of the ceiling (v1) | 0/1 | 0.25 |
+| `short_deadline` | < 50% of the procedure's median deadline (v1) | 0/1 | 0.20 |
+| `non_open_procedure` | negotiated without notice / request for proposals (v1) | 0/1 | 0.20 |
+| `split_purchase` | small-value cluster just under the threshold (v1) | 0/1 | 0.35 |
+| `upheld_appeal_institution` | the institution had an upheld KPP appeal in the year **before** the tender | 0/1 | 0.20 |
+| `repeat_winner` | the winner holds more than 21% of the buyer's tenders in this subsector, with ≥ 2 wins | share part × count part | 0.50 |
+| `upheld_appeal_same_winner` | this tender has an upheld KPP appeal, and the contract still went to a company other than the complainant | 0/1 | 0.40 |
+| `bid_rotation` | the winner is in a flagged rotation pair at this buyer ([graph 1.2](graph.md#rotation-in-graph-12-a-team-decision)) | the pair's score, (1 − p_chance) × turn-taking | 0.40 |
+| `shared_owner_cobid` | two bidders of this tender share an owner (sister companies) | 0/1 | 0.40 |
+| `buyer_concentration` | the buyer (≥ 10 tenders) spends in a highly concentrated way, and the winner is one of its top 3 suppliers | rises from normalised HHI 0.25 to 1 | 0.15 |
+
+**Repeat winner, step by step.** For a company at one buyer in one subsector:
+- **share part:** 0 at a 21% share, rising linearly to 1 at 64%
+- **count part:** 1 − exp(−(wins − 1) / 2). One win is no repetition (0), four wins give
+  0.78, seven wins 0.95.
+- **strength** = share part × count part
+
+Examples: 4 of 8 tenders (v1's own threshold) gives 0.52, so a contribution of 0.26
+(v1 gave a flat 0.30). 10 of 10 gives 0.99. 2 of 2 gives 0.39. 3 of 15 (20%) gives 0.
+
+**Buyer concentration, step by step.**
+- HHI is computed by value, as on the network page.
+- It is normalised for the buyer's number of tenders n: (HHI − 1/n) / (1 − 1/n). A buyer
+  with few tenders isn't concentrated just for being small.
+- It only counts for tenders won by one of the buyer's top 3 suppliers, the companies
+  its spending is concentrated on.
+
+**Upheld appeal, same winner.** KPP upheld a complaint about *this* tender (the
+procedure had a flaw), and yet the contract went to a company other than the one that
+complained: the challenged award stood. When the complainant itself won in the end, the
+remedy worked and nothing fires. The institution-level flag now only counts the year
+*before*, so the same appeal isn't counted twice.
+
+### How the score is put together
+
+1. **Rule component** = 1 − Π (1 − weight × strength), over the eleven indicators
+   (noisy-OR).
+   - One indicator alone adds exactly its weight × strength.
+   - Each further indicator covers part of the remaining distance to 1. More evidence
+     always ranks higher, with diminishing returns, and the component never reaches 1.
+2. **Anomaly component:** the Isolation Forest exactly as in v1 (same six features,
+   groups and settings).
+3. **raw = 0.90 × rule + 0.10 × anomaly**, and the score is the percentile of raw within
+   the subsector, as in v1.
+4. **Reasons.**
+   - raw splits *exactly* into one part per indicator (in proportion to −log(1 − weight ×
+     strength), the additive form of the noisy-OR) plus one part per Isolation Forest
+     feature (SHAP, as in v1).
+   - The four largest parts are stored, plus the largest SHAP part if it isn't among
+     them, so **every tender keeps a SHAP reason**.
+   - Graded indicators carry their evidence, e.g. "6 nga 8 tenderë (75%)", the
+     rotation partner and p, or the HHI.
+   - `red_flags` stores all eleven indicators per tender, with strength and evidence.
+5. **Fixed row order.** Tenders are sorted by key before scoring. The Isolation Forest's
+   subsampling depends on row order, and a database returns rows in no guaranteed order.
+
+### Design choices and where they come from
+
+The brief for v2 named five changes:
+- the forest as a tie-breaker or at most 10–15%
+- a tender-level appeal flag
+- accumulating repeat-winner evidence
+- the three network signals
+- SHAP reasons kept
+
+Those came from reading the v1 benchmark reports, and they are the *only* things taken
+from them. Every number inside v2 comes from one of three places:
+
+- **Real-data aggregates** (`synthetic/calibration.json`, from the real Albanian health
+  procurement data). The top supplier's share of a buyer's tenders is 21% at the median
+  and 64% at the 95th percentile. These are the repeat-winner anchors. v1's 50% threshold
+  happens to be the real 90th percentile.
+- **Published standards.**
+  - HHI above 0.25 is "highly concentrated" in the US DOJ/FTC merger guidelines (2010).
+  - The OECD bid-rigging guidelines list bids from related companies and cover bidding
+    as warning signs.
+  - Fewer than 10 tenders is too small to judge, the same rule the project's calibration
+    uses to suppress small groups.
+- **Reasoning about the evidence**, written next to each value in
+  `backend/app/risk/v2/config.py`:
+  - **Upheld appeal, same winner (0.40):** an official finding about this very tender.
+  - **Shared-owner co-bidding (0.40):** register evidence that the competition in this
+    tender isn't independent.
+  - **Bid rotation (0.40):** a cartel pattern, but statistical, so graded by its
+    probability.
+  - **Repeat winner (0.50 at full strength):** agrees with v1's 0.30 at v1's own
+    threshold and builds up on both sides of it.
+  - **Concentration (0.15):** buyer-level context, not about the tender alone, so the
+    smallest weight.
+  - **Forest weight 0.10:** smaller than what any single full-strength flag adds
+    (0.90 × 0.15 = 0.135). The forest reorders tenders with similar rule evidence, but
+    can't lift an unflagged tender over a flagged one.
+  - **Noisy-OR instead of v1's capped sum:** with eleven indicators a capped sum
+    saturates, and every tender at the cap ties at the very top of the list, the part
+    an analyst reads first.
+
+**Deliberately not changed:**
+- **The thresholds and weights of v1's six kept flags.** The v1 reports show, for
+  example, that the high-bid flag fires on 30% of tenders. Lowering its weight because
+  of that would be tuning to the reports.
+- **The forest's features and settings.**
+- **The subsector normalisation.**
+
+**What was looked at during development.** Only v2's own outputs on the v2 dataset,
+never an answer key:
+- **The bid-rotation rule was fixed once** because of a logic error that made it fire
+  on 31% of tenders ([details](graph.md#rotation-in-graph-12-a-team-decision)). After
+  the fix it fires on 11%, and nothing was changed after that.
+- **v1's forest depends on row order.** Running v1 on SQLite here gives the same flags
+  as its frozen outputs but a slightly different anomaly component (up to 0.15 in
+  percentile when the rows are reversed). That is why v2 sorts first. v1 itself was not
+  changed.
+- **How often each indicator fires on the v2 data** (4,415 tenders): repeat winner 524,
+  bid rotation 500, upheld appeal at the institution 383, buyer concentration 137,
+  upheld appeal with the same winner 29, shared-owner co-bidding 28. The six v1 flags
+  fire as in v1.
+
+### How v2 is evaluated
+
+The order is fixed, and the git history shows it:
+1. **Freeze v2** on the v2 data (`benchmark/freeze_v2.json`): model version,
+   configuration, code commit, scores hash.
+2. **Only then generate v3** with a new secret seed (`HENA_SYNTH_SEED_V3`, created at
+   that point).
+3. **Run both models on v3** and freeze their outputs before the key is read:
+   - frozen v2: `benchmark/freeze_v2_on_v3.json`
+   - frozen v1: `benchmark/freeze_v1_on_v3.json`, which must equal the first v1 freeze
+4. **Evaluate once**, both models side by side: `benchmark/evaluate.py --model v1 …
+   --model v2 …`. Fake competition is listed separately: v2 has the shared-owner input,
+   so it finds that type by construction.
+
+### v2 limitations
+
+1. **Weights are reasoned, not learned.** Without labelled real cases there is nothing to
+   learn them from. Learning them from the planted anomalies would teach the model the
+   generator.
+2. **Noisy-OR assumes independent evidence.** Some indicators go together:
+   - single bidder and bid close to the ceiling
+   - repeat winner and buyer concentration (both reward a dominant supplier)
+
+   Such pairs are counted partly twice.
+3. **The repeat-winner anchors are buyer-level real statistics**, applied per buyer and
+   subsector. Within a subsector, shares are naturally a bit higher, so the indicator
+   fires somewhat more easily than the real percentiles suggest.
+4. **Shared-owner co-bidding finds the planted fake competition by construction**
+   (synthetic data). It is reported separately, never in the headline.
+5. **Bid rotation inherits the graph's limits:** the independence assumption, one-way
+   cover bids only, and weaker evidence in small cells ([graph limitations](graph.md#limitations-say-these-before-someone-else-does)).
+6. **Same generator, same designers.** v3 has new positions but the same anomaly types,
+   and the person who chose v2's indicators knew which types are planted.
+
 ## Limitations (say these before someone else does)
 
 1. **Synthetic data.** It's calibrated to real statistics, but the anomalies are the ones
@@ -137,20 +322,27 @@ Report: [docs/benchmark/risk-model-v1-replication-v2.md](../benchmark/risk-model
 
 ## How to change things
 
-- **Thresholds and weights:** `backend/app/risk/config.py`. Any change gives a new
-  `model_version` automatically.
-- **After a change:** run the model, then `python benchmark/freeze.py data/scores/scores.json`,
-  then commit the freeze. Evaluate on a **newly generated dataset with a new secret seed**:
-  the current key has been seen, so tuning against it would give optimistic numbers.
-- **The final risk model v2 is evaluated on a fresh v3 test set.** Both answer keys (v1
-  and v2) have now been read. So the order for v2 is:
-  1. Freeze v2.
-  2. Generate the v3 dataset with a new secret seed, created at that point.
-  3. Evaluate once.
-
-  Develop and tune v2 on v1/v2 data only.
-- **Tests:** `backend/tests/test_risk.py` covers each flag, the cap, the normalisation,
-  that reasons add up to the score, pooling, determinism and storage.
+- **Thresholds and weights:** v1 in `backend/app/risk/config.py` (frozen: don't change it),
+  v2 in `backend/app/risk/v2/config.py`. Any change gives a new `model_version`
+  automatically. v2's version also changes with the graph code version, since v2 uses the
+  graph's rotation and shared-owner code.
+- **After a change:** run the model with `--export`, then
+  `python benchmark/freeze.py <scores> --out benchmark/<freeze>.json`, then commit the
+  freeze. freeze.py refuses while `backend/app/risk` or `backend/app/graph` has
+  uncommitted changes. Evaluate on a **newly generated dataset with a new secret seed**:
+  every key read so far (v1, v2, and v3 after the v2 evaluation) has been seen, so tuning
+  against it would give optimistic numbers.
+- **Tests:**
+  - `backend/tests/test_risk.py` (v1): each flag, the cap, the normalisation, that
+    reasons add up to the score, pooling, determinism and storage
+  - `backend/tests/test_risk_v2.py` (v2):
+    - that v1's version is unchanged
+    - the forest's bound
+    - each new indicator, by hand
+    - the noisy-OR and its exact split
+    - a SHAP reason for every tender
+    - independence from row order
+    - storage
 
 ## Five questions a professor will likely ask
 

@@ -1,10 +1,12 @@
 """Run the risk model on the tenders in the database and store the results.
 
-    python -m app.risk.run [--export /data/scores/scores.json]
+    python -m app.risk.run [--model v2|v1] [--export /data/scores/<file>.json]
 
-Writes, for every synthetic tender:
+v2 (the default) is the current model; v1 is kept unchanged so its frozen version can
+still be run for comparison. Writes, for every synthetic tender:
 * subsector_labels (label_source="rule")
-* red_flags (all seven flags, triggered or not, with observed value and threshold)
+* red_flags (every indicator of the model, triggered or not, with observed value,
+  threshold and, for v2, the evidence and strength)
 * risk_scores (score 0–100 within subsector, components, SHAP-based reasons)
 
 Previous results are replaced. The optional export holds only tender keys and model
@@ -22,8 +24,10 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.db import session_factory
+from app.graph.run import load_owners
 from app.models import (
     Appeal,
+    Bid,
     Dataset,
     LabelSource,
     RedFlag,
@@ -35,6 +39,8 @@ from app.risk.config import RiskConfig
 from app.risk.flags import FLAGS
 from app.risk.score import score
 from app.risk.subsector import classify
+from app.risk.v2.config import INDICATORS, RiskConfigV2
+from app.risk.v2.score import score as score_v2
 
 DATASET = Dataset.demo  # the synthetic dataset
 
@@ -82,20 +88,41 @@ def load_frames(db: Session) -> tuple[pd.DataFrame, pd.DataFrame]:
     df["subsector_rule"] = [r[1] for r in rule]
 
     arows = db.execute(
-        select(Appeal.tender_id, Appeal.institution_id, Appeal.decided_on, Appeal.upheld).where(
-            Appeal.dataset == DATASET
-        )
+        select(
+            Appeal.tender_id,
+            Appeal.institution_id,
+            Appeal.decided_on,
+            Appeal.upheld,
+            Appeal.complainant_company_id,
+        ).where(Appeal.dataset == DATASET)
     ).all()
-    appeals = pd.DataFrame(arows, columns=["tender_id", "institution_id", "decided_on", "upheld"])
+    appeals = pd.DataFrame(
+        arows, columns=["tender_id", "institution_id", "decided_on", "upheld", "complainant_id"]
+    )
     return df, appeals
+
+
+def load_bids(db: Session) -> pd.DataFrame:
+    rows = db.execute(
+        select(Bid.tender_id, Bid.company_id)
+        .join(Tender, Tender.id == Bid.tender_id)
+        .where(Tender.dataset == DATASET)
+    ).all()
+    return pd.DataFrame(rows, columns=["tender_id", "company_id"])
 
 
 def _num(v) -> float | None:
     return None if v is None or pd.isna(v) else float(v)
 
 
-def store(db: Session, result: pd.DataFrame, cfg: RiskConfig) -> None:
+def _codes(cfg: RiskConfig | RiskConfigV2) -> list[str]:
+    return INDICATORS if isinstance(cfg, RiskConfigV2) else FLAGS
+
+
+def store(db: Session, result: pd.DataFrame, cfg: RiskConfig | RiskConfigV2) -> None:
     version = cfg.version
+    graded = isinstance(cfg, RiskConfigV2)
+    codes = _codes(cfg)
     ids = select(Tender.id).where(Tender.dataset == DATASET)
     db.execute(delete(RedFlag).where(RedFlag.tender_id.in_(ids)))
     db.execute(delete(RiskScore).where(RiskScore.tender_id.in_(ids)))
@@ -114,14 +141,20 @@ def store(db: Session, result: pd.DataFrame, cfg: RiskConfig) -> None:
                 model_version=version,
             )
         )
-        for f in FLAGS:
+        for f in codes:
+            value = getattr(r, f)
+            evidence = None
+            if graded:
+                ev = getattr(r, f"{f}_ev")
+                evidence = {"strength": round(float(value), 4), **(ev or {})}
             db.add(
                 RedFlag(
                     tender_id=tid,
                     flag_code=f,
-                    triggered=bool(getattr(r, f)),
+                    triggered=bool(value > 0) if graded else bool(value),
                     observed_value=_num(getattr(r, f"{f}_obs")),
                     threshold=_num(getattr(r, f"{f}_thr")),
+                    evidence=evidence,
                     model_version=version,
                 )
             )
@@ -139,7 +172,8 @@ def store(db: Session, result: pd.DataFrame, cfg: RiskConfig) -> None:
     db.commit()
 
 
-def export(result: pd.DataFrame, cfg: RiskConfig, path: Path) -> str:
+def export(result: pd.DataFrame, cfg: RiskConfig | RiskConfigV2, path: Path) -> str:
+    codes = _codes(cfg)
     payload = {
         "model_version": cfg.version,
         "config": cfg.as_dict(),
@@ -152,7 +186,7 @@ def export(result: pd.DataFrame, cfg: RiskConfig, path: Path) -> str:
                 "raw_score": round(float(r.raw_score), 6),
                 "rule_component": round(float(r.rule_component), 6),
                 "anomaly_component": round(float(r.anomaly_component), 6),
-                "flags": [f for f in FLAGS if bool(getattr(r, f))],
+                "flags": [f for f in codes if bool(getattr(r, f))],
             }
             for r in result.sort_values("key").itertuples(index=False)
         ],
@@ -163,25 +197,29 @@ def export(result: pd.DataFrame, cfg: RiskConfig, path: Path) -> str:
     return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
-def run(db: Session, cfg: RiskConfig | None = None) -> pd.DataFrame:
-    cfg = cfg or RiskConfig()
+def run(db: Session, cfg: RiskConfig | RiskConfigV2 | None = None) -> pd.DataFrame:
+    cfg = cfg or RiskConfigV2()
     df, appeals = load_frames(db)
     if df.empty:
         raise SystemExit("No synthetic tenders in the database. Load them first.")
-    result = score(df, appeals, cfg)
+    if isinstance(cfg, RiskConfigV2):
+        result = score_v2(df, appeals, load_bids(db), load_owners(db), cfg)
+    else:
+        result = score(df, appeals[["tender_id", "institution_id", "decided_on", "upheld"]], cfg)
     store(db, result, cfg)
     return result
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Run the Hëna risk model.")
+    ap.add_argument("--model", choices=["v2", "v1"], default="v2", help="default: v2")
     ap.add_argument("--export", type=Path, help="write model outputs (JSON) for freezing")
     args = ap.parse_args()
-    cfg = RiskConfig()
+    cfg = RiskConfigV2() if args.model == "v2" else RiskConfig()
     with session_factory()() as db:
         result = run(db, cfg)
     print(f"model {cfg.version}: scored {len(result)} tenders")
-    print("flags triggered:", {f: int(result[f].sum()) for f in FLAGS})
+    print("indicators triggered:", {f: int((result[f] > 0).sum()) for f in _codes(cfg)})
     if args.export:
         digest = export(result, cfg, args.export)
         print(f"exported {args.export} sha256={digest}")

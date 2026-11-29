@@ -101,8 +101,8 @@ Then generate and load the synthetic data (see [docs/synthetic-data.md](docs/syn
 ```sh
 HENA_SYNTH_SEED=<HENA_SYNTH_SEED_V2 from .env> python -m synthetic.generate   # v2: dataset_v2.json + answer_key_v2.json
 docker compose exec backend python -m app.synthetic_load /data/synthetic/dataset_v2.json
-docker compose exec backend python -m app.risk.run      # risk model v1 scores
 docker compose exec backend python -m app.graph.run     # company graph (network signals)
+docker compose exec backend python -m app.risk.run      # risk model v2 scores (--model v1: the frozen v1)
 ```
 
 * App: <http://localhost:5173> — API: <http://localhost:8000/api/health>

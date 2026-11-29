@@ -44,14 +44,15 @@ in migration 0003.
 | `appeals` | KPP appeals from OCDS, linked to tenders when matched; `upheld` |
 | `subsector_labels` | Analyst ground truth, rule labels and model predictions |
 | `derived_values` | Derived quantities and unit prices with evidence |
-| `red_flags` | Per-tender result of each of the 7 red flags: triggered, observed value, threshold, model version |
+| `red_flags` | Per-tender result of each indicator of the risk model (7 for v1, 11 for v2): triggered, observed value, threshold, model version; for v2 also `evidence` (strength 0–1 and what it is based on) |
 | `risk_scores` | 0–100 score within subsector, rule and anomaly components, SHAP-based reasons ([explainer](explainers/risk-model.md)) |
 
 ## Network signals (Phase 3, migration 0004)
 
 Written by `python -m app.graph.run` ([explainer](explainers/graph.md)). They are kept
 apart from `red_flags` / `risk_scores`, which the graph never changes, and are meant as
-inputs for a later risk model v2. `model_version` is the graph version (`graph-1.0-…`).
+inputs for risk model v2 (which recomputes them with the same code; it does not read these
+tables). `model_version` is the graph version (`graph-1.2-…`).
 
 | Table | Purpose |
 |---|---|
@@ -59,7 +60,7 @@ inputs for a later risk model v2. `model_version` is the graph version (`graph-1
 | `network_tender_signals` | Per tender: winner's and buyer's community, winner's share of the buyer's spending, buyer concentration (top-3 share, HHI), rotation flag, score, partner and evidence, `shared_owner_cobid` + `shared_owner_pairs` (sister companies bidding in it, migration 0005) |
 | `network_company_signals` | Per company: community, number of buyers, wins, bids, value won, largest share held at one buyer, distinct co-bidders, rotation pairs, sister companies (`shared_owner_companies`) and tenders bid together with one (`shared_owner_cobids`, migration 0005), layout position |
 | `network_institution_signals` | Per institution: community, tenders, spending, suppliers, top-1 / top-3 share, HHI, effective suppliers, rotation pairs, layout position |
-| `network_rotation_pairs` | Every pair of companies that both won ≥ 2 tenders at one buyer in one subsector, with the rotation checks and `flagged` |
+| `network_rotation_pairs` | Every pair of companies that both won ≥ 2 tenders at one buyer in one subsector, with the rotation checks and `flagged`; graph 1.2 (migration 0006) adds `contested_bids`, `cover_bids` and `p_chance` |
 
 `company_owner_links` was empty for the v1 synthetic data (no shared-owner edges; the
 page said so). The v2 dataset fills it with anonymous owner codes, so the graph shows
