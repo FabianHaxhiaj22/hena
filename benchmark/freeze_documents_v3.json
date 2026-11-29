@@ -1,0 +1,63 @@
+{
+ "frozen_at": "2026-11-29 20:10",
+ "code_commit": "a40f643",
+ "documents": "data/synthetic/documents_v3.json",
+ "documents_fingerprint": "4f1ca28d372f",
+ "phrasing_groups": [
+  "dev",
+  "held_out"
+ ],
+ "runs": {
+  "rules": {
+   "export": "data/scores/documents_rules_v3.json",
+   "sha256": "380b21f5c9d60a82088d410e348c3f44ca24d10b6109b854f55220cdd357aa28",
+   "model_versions": [
+    "docs-rules-1.0"
+   ],
+   "summary": {
+    "documents": 300,
+    "fallback_reasons": {},
+    "llm": {
+     "mode": "llm",
+     "model": "gemini-3.1-flash-lite",
+     "provider": "gemini",
+     "reason": null
+    },
+    "modes": {
+     "rules": 300
+    },
+    "requested_mode": "rules",
+    "tailored": 85,
+    "with_quantity": 272
+   }
+  },
+  "llm": {
+   "export": "data/scores/documents_llm_v3.json",
+   "sha256": "3654aaa2085e2ef00087f90955e3dc9bde0ad9fddca9c0dfa5fa0a0dd1539fc7",
+   "model_versions": [
+    "docs-llm-1-fa27144b:gemini-3.1-flash-lite"
+   ],
+   "summary": {
+    "attempts": 3,
+    "documents": 300,
+    "fallback_reasons": {
+     "could not reach the provider (ConnectError)": 2
+    },
+    "llm": {
+     "mode": "llm",
+     "model": "gemini-3.1-flash-lite",
+     "provider": "gemini",
+     "reason": null
+    },
+    "modes": {
+     "llm": 298,
+     "none": 2
+    },
+    "requested_mode": "llm",
+    "retried": 8,
+    "tailored": 92,
+    "with_quantity": 298
+   }
+  }
+ }
+}
