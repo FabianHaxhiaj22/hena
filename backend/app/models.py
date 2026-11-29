@@ -8,7 +8,8 @@ Provenance model (see docs/data-model.md):
                   to the cached raw response (``raw_document_id``).
 * ``derived``   – values computed from real documents. They live ONLY in
                   ``derived_values`` (with page + extracted text as evidence),
-                  ``red_flags``, ``risk_scores`` and model-made ``subsector_labels``.
+                  ``red_flags``, ``risk_scores``, model-made ``subsector_labels``
+                  and the company graph's ``network_*`` tables.
 
 The app runs on synthetic data only (``dataset = demo``, ``tenders.source = 'synthetic'``,
 see docs/synthetic-data.md); the real-data model above is kept for the unused pipeline.
@@ -441,6 +442,152 @@ class RiskScore(Base):
     rule_component: Mapped[float | None] = mapped_column(Float)
     anomaly_component: Mapped[float | None] = mapped_column(Float)
     reasons: Mapped[list | None] = mapped_column(JSONType)  # SHAP-based reasons
+    model_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    computed_at: Mapped[datetime] = _ts_created()
+
+
+# --------------------------------------------------------------- network signals
+#
+# Outputs of the company graph (app/graph/). Derived values, kept apart from the v1
+# risk tables (red_flags, risk_scores), which the graph never changes. They are the
+# inputs for a later risk model v2. ``model_version`` is the graph version.
+
+
+class NetworkRun(Base):
+    """One graph run: version, configuration and summary numbers (e.g. modularity)."""
+
+    __tablename__ = "network_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    dataset: Mapped[Dataset] = mapped_column(_enum(Dataset, "dataset"), nullable=False)
+    model_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    config: Mapped[dict | None] = mapped_column(JSONType)
+    stats: Mapped[dict | None] = mapped_column(JSONType)
+    computed_at: Mapped[datetime] = _ts_created()
+
+
+class NetworkInstitutionSignal(Base):
+    """Per institution: community, supplier concentration, drawing position."""
+
+    __tablename__ = "network_institution_signals"
+    __table_args__ = (
+        UniqueConstraint("institution_id", "model_version", name="uq_network_institution"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    institution_id: Mapped[int] = mapped_column(
+        ForeignKey("institutions.id", ondelete="CASCADE"), nullable=False
+    )
+    community: Mapped[int | None] = mapped_column(Integer)
+    n_tenders: Mapped[int] = mapped_column(Integer, nullable=False)
+    total_value: Mapped[float] = mapped_column(Float, nullable=False)
+    n_suppliers: Mapped[int] = mapped_column(Integer, nullable=False)
+    top1_company_id: Mapped[int | None] = mapped_column(
+        ForeignKey("companies.id", ondelete="SET NULL")
+    )
+    top1_share: Mapped[float | None] = mapped_column(Float)
+    top_k: Mapped[int] = mapped_column(Integer, nullable=False)
+    topk_share: Mapped[float | None] = mapped_column(Float)
+    hhi: Mapped[float | None] = mapped_column(Float)
+    effective_suppliers: Mapped[float | None] = mapped_column(Float)
+    top1_share_count: Mapped[float | None] = mapped_column(Float)
+    rotation_pairs: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    layout_x: Mapped[float | None] = mapped_column(Float)
+    layout_y: Mapped[float | None] = mapped_column(Float)
+    model_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    computed_at: Mapped[datetime] = _ts_created()
+
+
+class NetworkCompanySignal(Base):
+    """Per company: community, reach, dependence on one buyer, rotation evidence."""
+
+    __tablename__ = "network_company_signals"
+    __table_args__ = (UniqueConstraint("company_id", "model_version", name="uq_network_company"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"), nullable=False
+    )
+    community: Mapped[int | None] = mapped_column(Integer)  # null: never won, not in graph
+    n_buyers: Mapped[int] = mapped_column(Integer, nullable=False)
+    wins: Mapped[int] = mapped_column(Integer, nullable=False)
+    bids: Mapped[int] = mapped_column(Integer, nullable=False)
+    total_value: Mapped[float] = mapped_column(Float, nullable=False)
+    top_buyer_share: Mapped[float | None] = mapped_column(Float)
+    n_co_bidders: Mapped[int] = mapped_column(Integer, nullable=False)
+    rotation_pairs: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    max_rotation_score: Mapped[float | None] = mapped_column(Float)
+    layout_x: Mapped[float | None] = mapped_column(Float)
+    layout_y: Mapped[float | None] = mapped_column(Float)
+    model_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    computed_at: Mapped[datetime] = _ts_created()
+
+
+class NetworkTenderSignal(Base):
+    """Per tender: the network context of its buyer and its winner."""
+
+    __tablename__ = "network_tender_signals"
+    __table_args__ = (UniqueConstraint("tender_id", "model_version", name="uq_network_tender"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tender_id: Mapped[int] = mapped_column(
+        ForeignKey("tenders.id", ondelete="CASCADE"), nullable=False
+    )
+    winner_community: Mapped[int | None] = mapped_column(Integer)
+    institution_community: Mapped[int | None] = mapped_column(Integer)
+    same_community: Mapped[bool | None] = mapped_column(Boolean)
+    winner_share_value: Mapped[float | None] = mapped_column(Float)
+    winner_share_count: Mapped[float | None] = mapped_column(Float)
+    buyer_topk_share: Mapped[float | None] = mapped_column(Float)
+    buyer_hhi: Mapped[float | None] = mapped_column(Float)
+    rotation_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    rotation_score: Mapped[float | None] = mapped_column(Float)
+    rotation_partner_id: Mapped[int | None] = mapped_column(
+        ForeignKey("companies.id", ondelete="SET NULL")
+    )
+    evidence: Mapped[dict | None] = mapped_column(JSONType)
+    model_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    computed_at: Mapped[datetime] = _ts_created()
+
+
+class NetworkRotationPair(Base):
+    """Two companies that each won at least N tenders at one buyer in one subsector.
+
+    ``flagged`` marks a possible bid rotation (see app/graph/rotation.py). Unflagged
+    candidates are kept so a reviewer can see the near misses.
+    """
+
+    __tablename__ = "network_rotation_pairs"
+    __table_args__ = (
+        Index("ix_network_rotation_pairs_institution", "institution_id"),
+        Index("ix_network_rotation_pairs_a", "company_a_id"),
+        Index("ix_network_rotation_pairs_b", "company_b_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_a_id: Mapped[int] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"), nullable=False
+    )
+    company_b_id: Mapped[int] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"), nullable=False
+    )
+    institution_id: Mapped[int] = mapped_column(
+        ForeignKey("institutions.id", ondelete="CASCADE"), nullable=False
+    )
+    subsector_code: Mapped[str] = mapped_column(ForeignKey("subsectors.code"), nullable=False)
+    cell_tenders: Mapped[int] = mapped_column(Integer, nullable=False)
+    wins_a: Mapped[int] = mapped_column(Integer, nullable=False)
+    wins_b: Mapped[int] = mapped_column(Integer, nullable=False)
+    bids_a: Mapped[int] = mapped_column(Integer, nullable=False)
+    bids_b: Mapped[int] = mapped_column(Integer, nullable=False)
+    co_bids_cell: Mapped[int] = mapped_column(Integer, nullable=False)
+    co_bids_market: Mapped[int] = mapped_column(Integer, nullable=False)
+    alternation: Mapped[float] = mapped_column(Float, nullable=False)
+    p_no_meeting: Mapped[float] = mapped_column(Float, nullable=False)
+    joint_share: Mapped[float] = mapped_column(Float, nullable=False)
+    score: Mapped[float] = mapped_column(Float, nullable=False)
+    flagged: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    tender_ids: Mapped[list | None] = mapped_column(JSONType)
     model_version: Mapped[str] = mapped_column(String(64), nullable=False)
     computed_at: Mapped[datetime] = _ts_created()
 

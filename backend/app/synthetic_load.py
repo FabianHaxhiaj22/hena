@@ -19,6 +19,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.db import session_factory
+from app.graph.run import clear as clear_graph
 from app.models import (
     Appeal,
     Bid,
@@ -54,6 +55,7 @@ def _m(v: int | float | None) -> Decimal | None:
 
 
 def clear(db: Session) -> None:
+    clear_graph(db)  # the graph results point at these rows
     tender_ids = select(Tender.id).where(Tender.dataset == SYNTHETIC)
     for model in (RedFlag, RiskScore, SubsectorLabel, Bid):
         db.execute(delete(model).where(model.tender_id.in_(tender_ids)))
