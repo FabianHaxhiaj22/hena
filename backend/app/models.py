@@ -36,6 +36,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy import Enum as SAEnum
@@ -211,9 +212,11 @@ class Company(Base):
 class CompanyOwnerLink(Base):
     """Links a company to an owner/administrator WITHOUT storing the person.
 
-    ``owner_key`` is an HMAC of the normalized person name computed by the
-    pipeline with a secret key, so two companies sharing an owner can be linked
-    ("pronar i përbashkët") while the person's name is never stored.
+    Real data: ``owner_key`` is an HMAC of the normalized person name computed by the
+    pipeline with a secret key. Synthetic data (v2): it is an anonymous code such as
+    "P-0047"; no name ever existed. Either way two companies sharing an owner can be
+    linked ("pronar i përbashkët") while no person is stored, and the key itself is
+    never shown in the app.
     """
 
     __tablename__ = "company_owner_links"
@@ -508,7 +511,8 @@ class NetworkCompanySignal(Base):
     company_id: Mapped[int] = mapped_column(
         ForeignKey("companies.id", ondelete="CASCADE"), nullable=False
     )
-    community: Mapped[int | None] = mapped_column(Integer)  # null: never won, not in graph
+    # null: never won and has no sister company in the graph, so it is not drawn
+    community: Mapped[int | None] = mapped_column(Integer)
     n_buyers: Mapped[int] = mapped_column(Integer, nullable=False)
     wins: Mapped[int] = mapped_column(Integer, nullable=False)
     bids: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -517,6 +521,14 @@ class NetworkCompanySignal(Base):
     n_co_bidders: Mapped[int] = mapped_column(Integer, nullable=False)
     rotation_pairs: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     max_rotation_score: Mapped[float | None] = mapped_column(Float)
+    # Sister companies: other companies with at least one owner in common, and the
+    # number of tenders where this company bid together with one of them.
+    shared_owner_companies: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    shared_owner_cobids: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     layout_x: Mapped[float | None] = mapped_column(Float)
     layout_y: Mapped[float | None] = mapped_column(Float)
     model_version: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -540,6 +552,11 @@ class NetworkTenderSignal(Base):
     winner_share_count: Mapped[float | None] = mapped_column(Float)
     buyer_topk_share: Mapped[float | None] = mapped_column(Float)
     buyer_hhi: Mapped[float | None] = mapped_column(Float)
+    # Two bidders of this tender share an owner; the pairs as [[company_a, company_b], …].
+    shared_owner_cobid: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    shared_owner_pairs: Mapped[list | None] = mapped_column(JSONType)
     rotation_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     rotation_score: Mapped[float | None] = mapped_column(Float)
     rotation_partner_id: Mapped[int | None] = mapped_column(

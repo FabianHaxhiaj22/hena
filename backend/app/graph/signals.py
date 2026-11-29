@@ -4,10 +4,12 @@
 
 Tenders: tender_id, institution_id, winner_id, value, subsector, announced_on.
 Bids:    tender_id, company_id.
+Owners:  company_id, owner_key (optional; empty when the data has no ownership).
 
 Nothing here reads or writes the v1 risk scores.
 """
 
+import math
 from dataclasses import dataclass, field
 
 import pandas as pd
@@ -15,6 +17,7 @@ import pandas as pd
 from app.graph.concentration import institution_concentration
 from app.graph.config import GraphConfig
 from app.graph.network import build_graph, communities, comp_node, inst_node, layout, win_edges
+from app.graph.ownership import shared_owner_bidding, sister_pairs
 from app.graph.rotation import participation, rotation_pairs
 
 
@@ -25,6 +28,7 @@ class GraphResult:
     companies: pd.DataFrame
     tenders: pd.DataFrame
     pairs: pd.DataFrame
+    sisters: set[tuple[int, int]] = field(default_factory=set)
     stats: dict = field(default_factory=dict)
 
 
@@ -43,6 +47,7 @@ def analyse(
     bids: pd.DataFrame,
     cfg: GraphConfig,
     all_company_ids: list[int] | None = None,
+    owners: pd.DataFrame | None = None,
 ) -> GraphResult:
     edges = win_edges(tenders)
     g = build_graph(edges)
@@ -52,6 +57,18 @@ def analyse(
     pairs = rotation_pairs(tenders, bids, cfg.rotation)
     flagged = pairs[pairs["flagged"]]
     part = participation(tenders.dropna(subset=["institution_id"]), bids)
+    sisters = sister_pairs(
+        owners if owners is not None else pd.DataFrame(columns=["company_id", "owner_key"])
+    )
+    sister_bids = shared_owner_bidding(part, sisters)
+    n_sisters: dict[int, int] = {}
+    for a, b in sisters:
+        n_sisters[a] = n_sisters.get(a, 0) + 1
+        n_sisters[b] = n_sisters.get(b, 0) + 1
+    sister_cobids: dict[int, int] = {}
+    for hits in sister_bids.values():
+        for c in {x for pair in hits for x in pair}:
+            sister_cobids[c] = sister_cobids.get(c, 0) + 1
 
     # ------------------------------------------------------------ institutions
     inst = conc.copy()
@@ -85,16 +102,39 @@ def analyse(
     best_score = best.groupby("c")["score"].max() if len(best) else pd.Series(dtype=float)
 
     ids = sorted(
-        set(all_company_ids or []) | set(per_comp.index) | set(bid_counts.index.astype(int))
+        set(all_company_ids or [])
+        | set(per_comp.index)
+        | set(bid_counts.index.astype(int))
+        | set(n_sisters)
     )
+    # A company that never won has no win edge and no place in the drawing. If it has a
+    # sister company (shared owner) in the graph, draw it right next to that sister, in
+    # the sister's community, so the shared-owner link is visible on the page.
+    sisters_of: dict[int, list[int]] = {}
+    for a, b in sorted(sisters):
+        sisters_of.setdefault(a, []).append(b)
+        sisters_of.setdefault(b, []).append(a)
+    placed_by_owner = 0
     comp_rows = []
     for c in ids:
         node = comp_node(c)
         has = c in per_comp.index
+        community, xy = membership.get(node), pos.get(node)
+        if xy is None:
+            anchor = next((x for x in sisters_of.get(c, []) if comp_node(x) in pos), None)
+            if anchor is not None:
+                ax, ay = pos[comp_node(anchor)]
+                angle = 2 * math.pi * ((c * 7) % 12) / 12
+                xy = (
+                    min(1.0, max(0.0, ax + 0.015 * math.cos(angle))),
+                    min(1.0, max(0.0, ay + 0.015 * math.sin(angle))),
+                )
+                community = membership[comp_node(anchor)]
+                placed_by_owner += 1
         comp_rows.append(
             {
                 "company_id": int(c),
-                "community": membership.get(node),
+                "community": community,
                 "n_buyers": int(per_comp.at[c, "n_buyers"]) if has else 0,
                 "wins": int(per_comp.at[c, "wins"]) if has else 0,
                 "bids": int(bid_counts.get(c, 0)),
@@ -107,8 +147,10 @@ def analyse(
                 "n_co_bidders": int(rivals.get(c, 0)),
                 "rotation_pairs": int(pair_count.get(c, 0)),
                 "max_rotation_score": (float(best_score[c]) if c in best_score.index else None),
-                "layout_x": pos[node][0] if node in pos else None,
-                "layout_y": pos[node][1] if node in pos else None,
+                "shared_owner_companies": int(n_sisters.get(c, 0)),
+                "shared_owner_cobids": int(sister_cobids.get(c, 0)),
+                "layout_x": xy[0] if xy else None,
+                "layout_y": xy[1] if xy else None,
             }
         )
     comp = pd.DataFrame(comp_rows)
@@ -162,6 +204,8 @@ def analyse(
                 "winner_share_count": share_n,
                 "buyer_topk_share": topk,
                 "buyer_hhi": hhi,
+                "shared_owner_cobid": tid in sister_bids,
+                "shared_owner_pairs": sister_bids.get(tid),
                 "rotation_flag": rp is not None,
                 "rotation_score": rp["score"] if rp else None,
                 "rotation_partner_id": partner,
@@ -196,5 +240,8 @@ def analyse(
         "candidate_pairs": len(pairs),
         "flagged_pairs": len(flagged),
         "rotation_tenders": len(rot),
+        "shared_owner_pairs": len(sisters),
+        "companies_placed_by_owner": placed_by_owner,
+        "shared_owner_cobid_tenders": len(sister_bids),
     }
-    return GraphResult(edges, inst, comp, tend, pairs, stats)
+    return GraphResult(edges, inst, comp, tend, pairs, sisters, stats)

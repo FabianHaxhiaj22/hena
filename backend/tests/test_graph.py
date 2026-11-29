@@ -23,10 +23,12 @@ from app.db import Base, get_engine, session_factory
 from app.graph.concentration import institution_concentration
 from app.graph.config import GraphConfig, RotationThresholds
 from app.graph.network import build_graph, communities, layout, win_edges
+from app.graph.ownership import shared_owner_bidding, sister_pairs
 from app.graph.rotation import alternation, p_no_meeting, rotation_pairs
 from app.graph.run import run as run_graph
 from app.graph.signals import analyse
 from app.models import (
+    CompanyOwnerLink,
     NetworkCompanySignal,
     NetworkInstitutionSignal,
     NetworkRotationPair,
@@ -279,9 +281,52 @@ def test_analyse_turns_pairs_into_tender_and_company_signals():
     assert res.institutions.iloc[0]["rotation_pairs"] == 1
 
 
+# ------------------------------------------------------------- shared owners
+
+
+def owners_frame(rows: list[tuple[int, str]]) -> pd.DataFrame:
+    return pd.DataFrame(rows, columns=["company_id", "owner_key"])
+
+
+def test_sister_pairs_share_at_least_one_owner():
+    o = owners_frame([(1, "P-1"), (2, "P-1"), (3, "P-1"), (3, "P-2"), (4, "P-2"), (5, "P-3")])
+    assert sister_pairs(o) == {(1, 2), (1, 3), (2, 3), (3, 4)}
+    assert sister_pairs(owners_frame([])) == set()
+
+
+def test_shared_owner_bidding_finds_sisters_in_one_tender():
+    part = bids_frame([(1, 1), (1, 2), (1, 9), (2, 1), (2, 9), (3, 3), (3, 4)])
+    assert shared_owner_bidding(part, {(1, 2), (3, 4)}) == {1: [[1, 2]], 3: [[3, 4]]}
+    assert shared_owner_bidding(part, set()) == {}
+
+
+def test_analyse_adds_shared_owner_signals():
+    t, b = rotation_case()
+    o = owners_frame([(1, "P-7"), (9, "P-7"), (2, "P-8"), (3, "P-9")])
+    res = analyse(t, b, CFG, all_company_ids=[1, 2, 3, 9], owners=o)
+    ts = res.tenders.set_index("tender_id")
+    # 1 and 9 are sisters. 9 bids in all of tenders 1–8; 1 bids in those it won (1, 3, 5, 7).
+    assert ts.loc[1, "shared_owner_cobid"] and ts.loc[1, "shared_owner_pairs"] == [[1, 9]]
+    assert not ts.loc[2, "shared_owner_cobid"]  # won by 2; 9 bid, but its sister 1 did not
+    assert pd.isna(ts.loc[2, "shared_owner_pairs"]) or ts.loc[2, "shared_owner_pairs"] is None
+    assert not ts.loc[9, "shared_owner_cobid"]  # bidders 3 and 1: not sisters
+    cs = res.companies.set_index("company_id")
+    assert cs.loc[1, "shared_owner_companies"] == 1 and cs.loc[2, "shared_owner_companies"] == 0
+    assert cs.loc[9, "shared_owner_cobids"] == cs.loc[1, "shared_owner_cobids"] == 4
+    assert res.stats["shared_owner_pairs"] == 1
+    assert res.stats["shared_owner_cobid_tenders"] == 4
+    # 9 never won, but its sister 1 did: 9 is drawn next to 1, in 1's community.
+    assert cs.loc[9, "wins"] == 0 and cs.loc[9, "community"] == cs.loc[1, "community"]
+    assert abs(cs.loc[9, "layout_x"] - cs.loc[1, "layout_x"]) <= 0.02
+    assert pd.isna(cs.loc[3, "layout_x"]) is False and res.stats["companies_placed_by_owner"] == 1
+    # Without owner data everything stays empty.
+    none = analyse(t, b, CFG)
+    assert not none.tenders["shared_owner_cobid"].any() and none.stats["shared_owner_pairs"] == 0
+
+
 def test_version_changes_with_config():
     assert GraphConfig().version == GraphConfig().version
-    assert GraphConfig().version.startswith("graph-1.0-")
+    assert GraphConfig().version.startswith("graph-1.1-")
     changed = GraphConfig(rotation=replace(R, min_wins_each=3))
     assert changed.version != GraphConfig().version
 
@@ -343,7 +388,10 @@ def test_run_stores_signals_and_leaves_v1_scores_alone(graph_db):
         run = db.scalars(select(NetworkRun)).one()
         assert run.model_version == GraphConfig().version
         assert run.stats["communities"] >= 2
-        assert run.stats["owner_links"] == 0  # the synthetic data has no owner information
+        # v2 synthetic data: every owner code of every company became one link
+        n_codes = sum(len(c["owners"]) for c in data["companies"])
+        assert run.stats["owner_links"] == n_codes == _count(db, CompanyOwnerLink)
+        assert run.stats["shared_owner_pairs"] >= 1
         # every company that won something has a community and a position
         winners = db.scalars(
             select(NetworkCompanySignal).where(NetworkCompanySignal.wins > 0)
@@ -411,7 +459,7 @@ def test_network_api(admin_client, graph_db):
     c = admin_client
     s = c.get("/api/network/summary").json()
     assert s["computed"] and s["model_version"] == GraphConfig().version
-    assert s["owner_data"]["available"] is False and "pronar" in s["owner_data"]["note"]
+    assert s["owner_data"]["available"] is True and s["owner_data"]["note"] is None
 
     g = c.get("/api/network/graph").json()
     kinds = {n["kind"] for n in g["nodes"]}
@@ -427,7 +475,8 @@ def test_network_api(admin_client, graph_db):
     d = c.get(f"/api/network/companies/{comp['entity_id']}").json()
     assert d["name"] == comp["name"] and d["signals"]["community"] == comp["community"]
     assert d["buyers"] and all(0 < b["share"] <= 1 for b in d["buyers"])
-    assert d["owner_data"]["available"] is False
+    assert d["owner_data"]["available"] is True
+    assert "shared_owner_with" in d
 
     inst = next(n for n in g["nodes"] if n["kind"] == "institution")
     d = c.get(f"/api/network/institutions/{inst['entity_id']}").json()
@@ -477,3 +526,53 @@ def test_viewer_can_read_the_network(admin_client, graph_db):
         json={"current_password": pw, "new_password": "Lexues-I-Ri-2024!"},
     )
     assert admin_client.get("/api/network/graph").status_code == 200
+
+
+def test_network_api_shared_owners_without_exposing_owner_codes(admin_client, graph_db):
+    c = admin_client
+    g = c.get("/api/network/graph")
+    assert g.status_code == 200
+    body = g.json()
+    ids = {n["id"] for n in body["nodes"]}
+    assert body["owner_edges"]
+    assert all(e["source"] in ids and e["target"] in ids for e in body["owner_edges"])
+    assert '"P-' not in g.text  # owner codes never leave the database
+    # Every sister pair in which at least one company won something is drawn (and pairs
+    # of two non-winners placed next to a third, winning sister), nothing else.
+    with session_factory()() as db:
+        won = set(db.scalars(select(Tender.winner_company_id)))
+        links = db.execute(select(CompanyOwnerLink.company_id, CompanyOwnerLink.owner_key)).all()
+    pairs = sister_pairs(pd.DataFrame(links, columns=["company_id", "owner_key"]))
+    expected = {(f"c:{x}", f"c:{y}") for x, y in pairs if x in won or y in won}
+    drawn = {(e["source"], e["target"]) for e in body["owner_edges"]}
+    assert expected <= drawn <= {(f"c:{x}", f"c:{y}") for x, y in pairs}
+
+    a = int(body["owner_edges"][0]["source"][2:])
+    b = int(body["owner_edges"][0]["target"][2:])
+    r = c.get(f"/api/network/companies/{a}")
+    d = r.json()
+    assert b in {x["id"] for x in d["shared_owner_with"]}
+    assert d["signals"]["shared_owner_companies"] == len(d["shared_owner_with"])
+    assert '"P-' not in r.text
+
+    # Every tender flagged for sister bidding names a pair that really are sisters.
+    with session_factory()() as db:
+        flagged = db.scalars(
+            select(NetworkTenderSignal).where(NetworkTenderSignal.shared_owner_cobid.is_(True))
+        ).all()
+        sisters = {
+            (x, y)
+            for x, y in sister_pairs(
+                pd.DataFrame(
+                    db.execute(
+                        select(CompanyOwnerLink.company_id, CompanyOwnerLink.owner_key)
+                    ).all(),
+                    columns=["company_id", "owner_key"],
+                )
+            )
+        }
+    assert flagged
+    for s in flagged:
+        assert all(tuple(p) in sisters for p in s.shared_owner_pairs)
+        t = c.get(f"/api/network/tenders/{s.tender_id}").json()
+        assert t["shared_owner_cobid"] is True and t["shared_owner_pairs"] == s.shared_owner_pairs

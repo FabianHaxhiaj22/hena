@@ -8,7 +8,7 @@ import hashlib
 import json
 from dataclasses import asdict, dataclass, field
 
-GRAPH_CODE_VERSION = "graph-1.0"
+GRAPH_CODE_VERSION = "graph-1.1"  # 1.1: shared-owner signals
 
 
 @dataclass(frozen=True)

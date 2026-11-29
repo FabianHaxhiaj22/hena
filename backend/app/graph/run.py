@@ -5,13 +5,15 @@
 Writes (replacing the previous graph run):
 * network_runs                 version, configuration, summary numbers
 * network_institution_signals  community, supplier concentration, layout
-* network_company_signals      community, reach, buyer dependence, rotation evidence
-* network_tender_signals       network context of every tender
+* network_company_signals      community, reach, buyer dependence, rotation evidence,
+                               sister companies (shared owner)
+* network_tender_signals       network context of every tender, incl. sister companies
+                               bidding in it
 * network_rotation_pairs       candidate pairs with the rotation check (flagged or not)
 
-Reads tenders, bids and companies only. The v1 risk tables (red_flags, risk_scores,
-subsector_labels) are neither read nor written: the subsector comes from the same
-keyword rules (app.risk.subsector.classify), computed here.
+Reads tenders, bids, companies and company_owner_links only. The v1 risk tables
+(red_flags, risk_scores, subsector_labels) are neither read nor written: the subsector
+comes from the same keyword rules (app.risk.subsector.classify), computed here.
 """
 
 import pandas as pd
@@ -37,6 +39,16 @@ from app.models import (
 from app.risk.subsector import classify
 
 DATASET = Dataset.demo  # the synthetic dataset
+
+
+def load_owners(db: Session) -> pd.DataFrame:
+    """Owner links of the synthetic companies (company_id, owner_key)."""
+    rows = db.execute(
+        select(CompanyOwnerLink.company_id, CompanyOwnerLink.owner_key)
+        .join(Company, Company.id == CompanyOwnerLink.company_id)
+        .where(Company.dataset == DATASET)
+    ).all()
+    return pd.DataFrame(rows, columns=["company_id", "owner_key"])
 
 
 def load_frames(db: Session) -> tuple[pd.DataFrame, pd.DataFrame, list[int]]:
@@ -156,6 +168,8 @@ def store(db: Session, res: GraphResult, cfg: GraphConfig, stats: dict) -> None:
                 n_co_bidders=int(r.n_co_bidders),
                 rotation_pairs=int(r.rotation_pairs),
                 max_rotation_score=_f(r.max_rotation_score),
+                shared_owner_companies=int(r.shared_owner_companies),
+                shared_owner_cobids=int(r.shared_owner_cobids),
                 layout_x=_f(r.layout_x),
                 layout_y=_f(r.layout_y),
                 model_version=version,
@@ -172,6 +186,8 @@ def store(db: Session, res: GraphResult, cfg: GraphConfig, stats: dict) -> None:
                 winner_share_count=_f(r.winner_share_count),
                 buyer_topk_share=_f(r.buyer_topk_share),
                 buyer_hhi=_f(r.buyer_hhi),
+                shared_owner_cobid=bool(r.shared_owner_cobid),
+                shared_owner_pairs=r.shared_owner_pairs,
                 rotation_flag=bool(r.rotation_flag),
                 rotation_score=_f(r.rotation_score),
                 rotation_partner_id=_i(r.rotation_partner_id),
@@ -210,7 +226,7 @@ def run(db: Session, cfg: GraphConfig | None = None) -> GraphResult:
     tenders, bids, company_ids = load_frames(db)
     if tenders.empty:
         raise SystemExit("No synthetic tenders in the database. Load them first.")
-    res = analyse(tenders, bids, cfg, company_ids)
+    res = analyse(tenders, bids, cfg, company_ids, load_owners(db))
     stats = {**res.stats, "owner_links": owner_links_available(db)}
     res.stats = stats
     store(db, res, cfg, stats)

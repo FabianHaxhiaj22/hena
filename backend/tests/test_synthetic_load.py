@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app.db import session_factory
-from app.models import Appeal, Bid, Company, Dataset, Institution, Tender
+from app.models import Appeal, Bid, Company, CompanyOwnerLink, Dataset, Institution, Tender
 from app.synthetic_load import load
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repo root, for `synthetic`
@@ -55,3 +55,22 @@ def test_dashboard_counts_synthetic_data(small, admin_client: TestClient):
     overview = admin_client.get("/api/stats/overview").json()
     assert overview["tenders"] == len(dataset["tenders"])
     assert overview["institutions"] == len(dataset["institutions"])
+
+
+def test_owner_codes_are_loaded_and_replaced(small):
+    dataset, _ = small
+    n_codes = sum(len(c["owners"]) for c in dataset["companies"])
+    with session_factory()() as db:
+        assert load(db, dataset)["owner_links"] == n_codes
+        assert _count(db, CompanyOwnerLink) == n_codes
+        load(db, dataset)  # reloading replaces, never duplicates
+        assert _count(db, CompanyOwnerLink) == n_codes
+        keys = db.scalars(select(CompanyOwnerLink.owner_key)).all()
+        assert all(k.startswith("P-") and len(k) == 6 for k in keys)
+
+
+def test_v1_dataset_without_owners_still_loads():
+    v1, _ = generate("backend-test-seed", scale=0.02, ownership=False)
+    with session_factory()() as db:
+        counts = load(db, v1)
+        assert counts["owner_links"] == 0 and _count(db, CompanyOwnerLink) == 0

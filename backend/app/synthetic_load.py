@@ -24,6 +24,7 @@ from app.models import (
     Appeal,
     Bid,
     Company,
+    CompanyOwnerLink,
     Dataset,
     Institution,
     RedFlag,
@@ -60,6 +61,8 @@ def clear(db: Session) -> None:
     for model in (RedFlag, RiskScore, SubsectorLabel, Bid):
         db.execute(delete(model).where(model.tender_id.in_(tender_ids)))
     db.execute(delete(Appeal).where(Appeal.dataset == SYNTHETIC))
+    companies = select(Company.id).where(Company.dataset == SYNTHETIC)
+    db.execute(delete(CompanyOwnerLink).where(CompanyOwnerLink.company_id.in_(companies)))
     db.execute(delete(Tender).where(Tender.dataset == SYNTHETIC))
     db.execute(delete(Company).where(Company.dataset == SYNTHETIC))
     db.execute(delete(Institution).where(Institution.dataset == SYNTHETIC))
@@ -84,6 +87,11 @@ def load(db: Session, data: dict) -> dict[str, int]:
         db.add(obj)
         comp[c["key"]] = obj
     db.flush()
+    n_links = 0
+    for c in data["companies"]:  # v2 only: anonymous owner codes such as "P-0047"
+        for code in c.get("owners", []):
+            db.add(CompanyOwnerLink(company_id=comp[c["key"]].id, owner_key=code, relation="owner"))
+            n_links += 1
 
     tenders = {}
     n_bids = 0
@@ -148,6 +156,7 @@ def load(db: Session, data: dict) -> dict[str, int]:
         "tenders": len(tenders),
         "bids": n_bids,
         "appeals": len(data["appeals"]),
+        "owner_links": n_links,
     }
 
 

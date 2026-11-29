@@ -11,7 +11,9 @@ from sqlalchemy.orm import Session, aliased
 from app.db import get_db
 from app.deps import get_active_user
 from app.models import (
+    Bid,
     Company,
+    CompanyOwnerLink,
     Dataset,
     Institution,
     NetworkCompanySignal,
@@ -57,6 +59,40 @@ def _owner(run: NetworkRun) -> dict:
 
 def _round(v: float | None, n: int = 4) -> float | None:
     return None if v is None else round(v, n)
+
+
+def _sister_pairs(db: Session, company_id: int | None = None) -> list[tuple[int, int]]:
+    """Pairs (a, b), a < b, of synthetic companies with at least one owner in common.
+
+    Only the pairs leave this function: the owner keys themselves are never returned.
+    """
+    la, lb = aliased(CompanyOwnerLink), aliased(CompanyOwnerLink)
+    q = (
+        select(la.company_id, lb.company_id)
+        .join(lb, and_(lb.owner_key == la.owner_key, lb.company_id > la.company_id))
+        .join(Company, Company.id == la.company_id)
+        .where(Company.dataset == DATASET)
+        .distinct()
+    )
+    if company_id is not None:
+        q = q.where(or_(la.company_id == company_id, lb.company_id == company_id))
+    return sorted((int(a), int(b)) for a, b in db.execute(q).all())
+
+
+def _shared_owner_with(db: Session, company_id: int) -> list[dict]:
+    """Sister companies of one company, with the tenders where both bid."""
+    others = [b if a == company_id else a for a, b in _sister_pairs(db, company_id)]
+    if not others:
+        return []
+    mine = select(Bid.tender_id).where(Bid.company_id == company_id)
+    rows = db.execute(
+        select(Company.id, Company.name, func.count(Bid.tender_id.distinct()))
+        .outerjoin(Bid, and_(Bid.company_id == Company.id, Bid.tender_id.in_(mine)))
+        .where(Company.id.in_(others))
+        .group_by(Company.id, Company.name)
+        .order_by(Company.name)
+    ).all()
+    return [{"id": i, "name": name, "cobids": int(n)} for i, name, n in rows]
 
 
 @router.get("/summary")
@@ -169,10 +205,16 @@ def graph(db: Session = Depends(get_db), run: NetworkRun = Depends(require_run))
     for c in communities:
         c["size"] = c["institutions"] + c["companies"]
         c["share_of_wins"] = round(c["internal_wins"] / total_wins, 4)
+    owner_edges = [
+        {"source": f"c:{a}", "target": f"c:{b}"}
+        for a, b in _sister_pairs(db)
+        if f"c:{a}" in community_of and f"c:{b}" in community_of
+    ]
     return {
         "model_version": v,
         "nodes": nodes,
         "edges": edges,
+        "owner_edges": owner_edges,
         "communities": communities,
         "owner_data": _owner(run),
     }
@@ -380,8 +422,11 @@ def company_detail(
             "n_co_bidders": s.n_co_bidders,
             "rotation_pairs": s.rotation_pairs,
             "max_rotation_score": _round(s.max_rotation_score),
+            "shared_owner_companies": s.shared_owner_companies,
+            "shared_owner_cobids": s.shared_owner_cobids,
         },
         "buyers": _counterparts(db, company_id=company_id),
+        "shared_owner_with": _shared_owner_with(db, company_id),
         "rotation": [_pair(r) for r in pairs],
         "owner_data": _owner(run),
         "model_version": run.model_version,
@@ -465,6 +510,8 @@ def tender_signals(
         "winner_share_count": _round(s.winner_share_count),
         "buyer_topk_share": _round(s.buyer_topk_share),
         "buyer_hhi": _round(s.buyer_hhi),
+        "shared_owner_cobid": s.shared_owner_cobid,
+        "shared_owner_pairs": s.shared_owner_pairs,
         "rotation_flag": s.rotation_flag,
         "rotation_score": _round(s.rotation_score),
         "rotation_partner_id": s.rotation_partner_id,
