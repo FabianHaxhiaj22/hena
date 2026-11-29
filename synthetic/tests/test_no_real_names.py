@@ -83,6 +83,7 @@ def test_no_real_names_in_ui():
 APP_DATASETS = [
     ROOT / "data" / "synthetic" / "dataset.json",  # v1
     ROOT / "data" / "synthetic" / "dataset_v2.json",  # v2: with anonymous owners
+    ROOT / "data" / "synthetic" / "dataset_v3.json",  # v3: test set of risk model v2
 ]
 
 
