@@ -210,7 +210,11 @@ def test_llm_status_without_key(monkeypatch):
 @pytest.fixture(scope="module")
 def loaded():
     dataset, _ = generate("documents-backend-public-seed", scale=0.03)
-    docs, truth = D.generate_documents(dataset, "documents-backend-public-seed", n=25)
+    # dev phrasings only: these tests check storage, where the rules are exact; accuracy on
+    # held-out phrasings is measured by benchmark/evaluate_documents.py, not asserted here.
+    docs, truth = D.generate_documents(
+        dataset, "documents-backend-public-seed", n=25, groups=("dev",)
+    )
     with session_factory()() as db:
         load_dataset(db, dataset)
         load(db, docs)
