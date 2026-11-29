@@ -10,8 +10,8 @@ function nodeSize(n: GraphNode): number {
 
 /**
  * The buyer–supplier network as a static SVG. Institutions are squares, companies are
- * circles, colour = community. Positions come from the server (communities kept
- * together). Selecting a community zooms to it; selecting a node highlights its links.
+ * circles, colour = community. Dashed orange lines join companies with a shared owner.
+ * Positions come from the server (communities kept together). Selecting a community zooms to it; selecting a node highlights its links.
  */
 export function NetworkGraph({
   graph,
@@ -29,7 +29,7 @@ export function NetworkGraph({
   const neighbours = useMemo(() => {
     const s = new Set<string>();
     if (!selectedId) return s;
-    for (const e of graph.edges) {
+    for (const e of [...graph.edges, ...(graph.owner_edges ?? [])]) {
       if (e.source === selectedId) s.add(e.target);
       if (e.target === selectedId) s.add(e.source);
     }
@@ -84,6 +84,34 @@ export function NetworkGraph({
               vectorEffect="non-scaling-stroke"
               className="text-muted"
             />
+          );
+        })}
+      </g>
+      <g>
+        {(graph.owner_edges ?? []).map((e) => {
+          const a = byId.get(e.source);
+          const b = byId.get(e.target);
+          if (!a || !b) return null;
+          const touches = selectedId !== null && (e.source === selectedId || e.target === selectedId);
+          const faded =
+            (selectedId !== null && !touches) ||
+            (community !== null && a.community !== community && b.community !== community);
+          return (
+            <line
+              key={`o-${e.source}-${e.target}`}
+              data-testid="owner-edge"
+              x1={a.x * S}
+              y1={a.y * S}
+              x2={b.x * S}
+              y2={b.y * S}
+              stroke="var(--c-accent)"
+              strokeOpacity={faded ? 0.12 : 0.9}
+              strokeWidth={touches ? 2.5 : 1.6}
+              strokeDasharray="5 4"
+              vectorEffect="non-scaling-stroke"
+            >
+              <title>{`Pronar i përbashkët: ${a.name} – ${b.name}`}</title>
+            </line>
           );
         })}
       </g>

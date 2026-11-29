@@ -327,6 +327,47 @@ describe("network page", () => {
     expect(screen.getByText(/mund të jetë rastësi/)).toBeInTheDocument();
   });
 
+  it("draws shared-owner links and lists sister companies in the details", async () => {
+    const owners = { available: true, links: 9, note: null };
+    networkApi({
+      "GET /api/network/summary": () => ({
+        status: 200,
+        body: {
+          ...summary,
+          stats: { ...summary.stats, owner_links: 9, shared_owner_pairs: 1, shared_owner_cobid_tenders: 2 },
+          owner_data: owners,
+        },
+      }),
+      "GET /api/network/graph": () => ({
+        status: 200,
+        body: { ...graph, owner_edges: [{ source: "c:10", target: "c:12" }], owner_data: owners },
+      }),
+      "GET /api/network/companies/10": () => ({
+        status: 200,
+        body: {
+          ...company,
+          owner_data: owners,
+          shared_owner_with: [{ id: 12, name: "Zantoruma Lab SHPK", cobids: 2 }],
+        },
+      }),
+    });
+    const user = userEvent.setup();
+    renderAt("/rrjeti");
+    expect(await screen.findByText("Kompani me pronar të përbashkët")).toBeInTheDocument();
+    expect(screen.queryByText("Pa të dhëna për pronarët")).not.toBeInTheDocument();
+    expect(await screen.findAllByTestId("owner-edge")).toHaveLength(1);
+
+    await user.click(await screen.findByRole("button", { name: "Kompani: Floraquisara Farma SHPK" }));
+    expect(await screen.findByText("Pronar i përbashkët me:")).toBeInTheDocument();
+    expect(screen.getByText("ofertuan kundër njëra-tjetrës në 2 tenderë")).toBeInTheDocument();
+    // The sister company is a link that selects it in the graph.
+    const sister = screen.getAllByRole("button", { name: "Zantoruma Lab SHPK" });
+    await user.click(sister[sister.length - 1]!);
+    expect(
+      screen.getByRole("button", { name: "Kompani: Zantoruma Lab SHPK" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("says when the network has not been computed yet", async () => {
     networkApi({
       "GET /api/network/summary": () => ({

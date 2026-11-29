@@ -39,10 +39,17 @@ export interface Community {
   rotation_pairs: number;
 }
 
+/** Two companies with at least one owner in common ("pronar i përbashkët"). */
+export interface OwnerEdge {
+  source: string;
+  target: string;
+}
+
 export interface NetworkGraph {
   model_version: string;
   nodes: GraphNode[];
   edges: GraphEdge[];
+  owner_edges: OwnerEdge[];
   communities: Community[];
   owner_data: OwnerData;
 }
@@ -63,6 +70,8 @@ export interface NetworkSummary {
     flagged_pairs: number;
     rotation_tenders: number;
     owner_links: number;
+    shared_owner_pairs?: number;
+    shared_owner_cobid_tenders?: number;
   } | null;
   config?: {
     rotation: {
@@ -125,8 +134,12 @@ export interface CompanyDetail {
     n_co_bidders: number;
     rotation_pairs: number;
     max_rotation_score: number | null;
+    shared_owner_companies: number;
+    shared_owner_cobids: number;
   } | null;
   buyers: Counterpart[];
+  /** Sister companies; cobids = tenders where both bid. */
+  shared_owner_with: { id: number; name: string; cobids: number }[];
   rotation: RotationPair[];
   owner_data: OwnerData;
 }

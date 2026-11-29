@@ -213,10 +213,35 @@ function Details({
           <p className="text-xs font-medium text-muted">Rotacion i mundshëm</p>
           <PairList pairs={d.rotation} self={d.id} onSelect={onSelect} />
         </div>
-        <p className="border-t border-border pt-3 text-xs text-muted">
-          <span className="font-medium text-text">Pronar i përbashkët: </span>
-          {d.owner_data.available ? `${d.owner_data.links} lidhje` : "nuk ka të dhëna."}
-        </p>
+        <div className="space-y-1 border-t border-border pt-3 text-sm">
+          {!d.owner_data.available ? (
+            <p className="text-xs text-muted">
+              <span className="font-medium text-text">Pronar i përbashkët: </span>nuk ka të dhëna.
+            </p>
+          ) : d.shared_owner_with.length === 0 ? (
+            <p className="text-xs text-muted">
+              <span className="font-medium text-text">Pronar i përbashkët: </span>me asnjë kompani
+              tjetër.
+            </p>
+          ) : (
+            <>
+              <p className="font-medium">Pronar i përbashkët me:</p>
+              <ul className="space-y-1">
+                {d.shared_owner_with.map((x) => (
+                  <li key={x.id}>
+                    <LinkButton onClick={() => onSelect(`c:${x.id}`)}>{x.name}</LinkButton>
+                    {x.cobids > 0 && (
+                      <span className="ml-2 rounded bg-warning-bg px-1.5 py-0.5 text-xs text-warning">
+                        ofertuan kundër njëra-tjetrës në {formatNumber(x.cobids)}{" "}
+                        {x.cobids === 1 ? "tender" : "tenderë"}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
       </div>
     );
   }
@@ -480,7 +505,7 @@ export function NetworkPage() {
             </Alert>
           )}
 
-          <section aria-label="Përmbledhje e rrjetit" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <section aria-label="Përmbledhje e rrjetit" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {[
               { label: "Grupe (komunitete)", value: formatNumber(s.stats.communities) },
               { label: "Modulariteti", value: formatNumber(s.stats.modularity, 2) },
@@ -492,10 +517,16 @@ export function NetworkPage() {
                 label: "Çifte me rotacion të mundshëm",
                 value: formatNumber(s.stats.flagged_pairs),
               },
+              {
+                label: "Kompani me pronar të përbashkët",
+                value: `${formatNumber(s.stats.shared_owner_pairs ?? 0)} çifte`,
+                note: `${formatNumber(s.stats.shared_owner_cobid_tenders ?? 0)} tenderë ku ofertojnë kundër njëra-tjetrës`,
+              },
             ].map((x) => (
               <Card key={x.label} className="p-4">
                 <p className="text-sm text-muted">{x.label}</p>
                 <p className="mt-2 text-2xl font-semibold tabular-nums">{x.value}</p>
+                {"note" in x && <p className="mt-1 text-xs text-muted">{x.note}</p>}
               </Card>
             ))}
           </section>
@@ -504,7 +535,7 @@ export function NetworkPage() {
             <Card className="min-w-0">
               <CardHeader
                 title="Rrjeti kompani–institucion"
-                description="Katror = institucion, rreth = kompani; madhësia = numri i fitoreve. Zgjidhni një grup për ta zmadhuar."
+                description="Katror = institucion, rreth = kompani; madhësia = numri i fitoreve; vijë e ndërprerë portokalli = pronar i përbashkët. Zgjidhni një grup për ta zmadhuar."
               />
               <div className="space-y-3 px-5 pt-4">
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Grupet">
