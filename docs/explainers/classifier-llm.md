@@ -152,7 +152,41 @@ both modes.
 
 ### Result on the 300 v3 documents
 
-DOCRESULTS
+Frozen first, evaluated once by `benchmark/evaluate_documents.py` (freeze `7f715de`;
+report: [document-extraction-v3.md](../benchmark/document-extraction-v3.md)). Gemini
+(`gemini-3.1-flash-lite`) analysed 298 of 300 documents. The first pass lost 109 calls to
+rate limits (429) and timeouts (504). They were repeated twice with the same model and
+instructions before the freeze, and the last 2 failures count as wrong.
+
+| | Rules | Gemini |
+|---|---:|---:|
+| Quantity (and unit, unit price), all 300 | 82.7% | **99.3%** |
+| … dev phrasings (146) | 100% | 100% |
+| … **held-out** phrasings (154) | **66.2%** | 98.7% |
+| Tailored: precision | 63.5% | **100%** |
+| Tailored: recall | 58.1% | **98.9%** |
+| Tailored lines from held-out phrasings found | 10 / 49 | 48 / 49 |
+| Named brand right (correct detections) | 97.9% | 98.7% |
+
+What this says:
+
+- **The rules are perfect only on what they were written for.** 100% on dev phrasings,
+  66% of quantities on held-out ones. They miss "Nevoja vjetore: bidon 1200" (unit before
+  the number) and fall back to a number in the item name ("5 litra"). They find 10 of 49
+  held-out tailored lines ("nuk pranohen marka të tjera përveç X", exact weight, training
+  certificate from one maker). They flag "Si shembull, modeli X … pranohen produkte të
+  barasvlershme" every time (31 of 31): their "ose ekuivalent" check knows only that
+  wording.
+- **Gemini generalises.** It never saw any of our phrasings, so for it dev and held-out
+  are the same: 98.7–100% on quantities, no false positive on 207 untailored documents,
+  one miss. The grounding check dropped nothing it needed.
+- **Unit price** = winning bid / quantity, so it is right exactly when the quantity is.
+- **These documents are clean, short and synthetic.** Real scanned PDFs with dozens of
+  lots would be much harder for both modes. The gap between the modes is the finding,
+  not the absolute numbers.
+- **Availability is the LLM's weak point.** Without retries a third of the calls failed.
+  In "auto" mode a failed call falls back to the rules, so the app's numbers then sit
+  between the two columns.
 
 ## 4. "Ma shpjego"
 
@@ -230,10 +264,16 @@ Tests: `backend/tests/test_classifier.py`, `test_documents.py`, `test_explain.py
    documents over 26 catalogue items.
 6. **The LLM is a black box with a guard, not a guarantee.** Grounding stops invented
    values, but the LLM can still miss a requirement or misread a clever one. Its results
-   also depend on the model version and the provider's load (we saw many 503s).
-7. **The name check in "Ma shpjego" is heuristic.** It catches invented numbers reliably
-   and invented proper names mostly; an invented *claim* using only words from the facts
-   ("the company is a cartel") is not caught by the check, only by the instructions.
+   depend on the model version and the provider's load: the larger Gemini models answered
+   503 during development, and the first pass lost 109 of 300 calls to 429/504.
+7. **The held-out document phrasings have now been seen.** A change to the rules or the
+   prompt needs new phrasings (written after the change) and a new secret seed.
+8. **The name check in "Ma shpjego" is heuristic.** It catches invented numbers reliably
+   and invented proper names mostly. Two gaps: numbers written as words ("dy ditë") are
+   not parsed, and an invented *claim* using only words from the facts ("the company is a
+   cartel") is not caught by the check, only by the instructions. A live Gemini test on a
+   high-risk tender passed the check and stayed with the facts. A human should still read a
+   sample before the texts are shown to the public.
 
 ## How to change things
 
