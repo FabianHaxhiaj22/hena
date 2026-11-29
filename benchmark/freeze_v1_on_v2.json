@@ -1,0 +1,47 @@
+{
+  "frozen_at": "2026-11-29 11:31 UTC",
+  "model_version": "risk-1.0-45d70f63b9",
+  "model_code_commit": "96fb941e10ffbef6798b3979d091bc0381008999",
+  "scores_file": "data/scores/scores_v2.json",
+  "scores_sha256": "f0a98c1553a3bb0a04dee485488daa35578fdfaf7b749dd707c91711be137a71",
+  "tenders_scored": 4415,
+  "config": {
+    "anomaly_weight": 0.4,
+    "flag_weights": {
+      "high_bid_ratio": 0.25,
+      "non_open_procedure": 0.2,
+      "repeat_winner": 0.3,
+      "short_deadline": 0.2,
+      "single_bidder": 0.3,
+      "split_purchase": 0.35,
+      "upheld_appeal_institution": 0.2
+    },
+    "flags": {
+      "appeal_min_upheld": 1,
+      "appeal_window_days": 365,
+      "high_bid_ratio": 0.98,
+      "non_open_procedures": [
+        "negotiated_without_notice",
+        "request_for_proposals"
+      ],
+      "repeat_winner_min_tenders": 5,
+      "repeat_winner_min_wins": 4,
+      "repeat_winner_share": 0.5,
+      "short_deadline_fraction": 0.5,
+      "single_bidder_max_bids": 1,
+      "small_value_threshold": 800000.0,
+      "split_lower_fraction": 0.8,
+      "split_min_count": 3,
+      "split_window_days": 30
+    },
+    "iforest_min_group": 60,
+    "iforest_trees": 300,
+    "max_reasons": 4,
+    "random_state": 42,
+    "rule_weight": 0.6
+  },
+  "note": "Frozen before the answer key was read. benchmark/evaluate.py checks this.",
+  "replicates": "benchmark/freeze.json",
+  "dataset_file": "data/synthetic/dataset_v2.json",
+  "dataset_seed_fingerprint": "75acfc18f89a"
+}
