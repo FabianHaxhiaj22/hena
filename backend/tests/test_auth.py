@@ -80,7 +80,12 @@ def test_change_password_invalidates_old_sessions(client: TestClient):
     assert r.json()["must_change_password"] is False
     assert client.get("/api/subsectors").status_code == 200  # new cookie works
 
-    client.cookies.set("hena_session", old_cookie)
+    assert client.get("/api/auth/me").status_code == 200  # the new session is valid
+    # Replace the cookie (same domain) rather than adding a second one: with two cookies of
+    # the same name, which one the test client sends depends on cookie-jar internals.
+    domain = next(c.domain for c in client.cookies.jar if c.name == "hena_session")
+    client.cookies.clear()
+    client.cookies.set("hena_session", old_cookie, domain=domain)
     assert client.get("/api/auth/me").status_code == 401
 
 
