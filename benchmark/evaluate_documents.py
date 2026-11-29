@@ -92,7 +92,9 @@ def score_run(analyses: dict[str, dict], truth: dict[str, dict], groups: dict) -
         a = analyses.get(key) or {}
         covered = a.get("mode") in {"rules", "llm"}
         g = _group(t["quantity_phrasing"], groups["quantity"])
-        for bucket in ("all", g):
+        for bucket in ("all", g, "covered" if covered else None):
+            if bucket is None:
+                continue
             r = rows[bucket]
             r["n"] += 1
             r["covered"] += covered
@@ -178,7 +180,12 @@ def render(results: dict, freeze: dict, groups: dict) -> str:
         + " |",
         "|---|---:|" + "---:|" * len(names),
     ]
-    for bucket, label in (("all", "All"), ("dev", "dev phrasings"), ("held_out", "held-out")):
+    for bucket, label in (
+        ("all", "All"),
+        ("dev", "dev phrasings"),
+        ("held_out", "held-out"),
+        ("covered", "Analysed by the mode itself (excl. failed calls)"),
+    ):
         cells = []
         n_docs = 0
         for n in names:
