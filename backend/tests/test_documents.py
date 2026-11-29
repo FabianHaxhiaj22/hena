@@ -270,3 +270,29 @@ def test_document_api(loaded, admin_client: TestClient):
     assert admin_client.get("/api/documents").json()["computed"] is True
     s = admin_client.get("/api/llm/status").json()
     assert set(s) == {"mode", "provider", "model", "reason"}  # never the key itself
+
+
+def test_retry_repeats_only_failed_llm_calls(loaded):
+    from app.documents.run import retry_failed
+
+    with session_factory()() as db:
+        llm_client.set_client_for_tests(FakeLLM(error="rate limited by the provider"))
+        first = analyze(db, "llm", workers=2)
+        assert first["summary"]["modes"] == {"none": 25}
+        previous = {
+            "model_versions": first["versions"],
+            "summary": first["summary"],
+            "analyses": first["analyses"],
+        }
+        previous["analyses"][0] = {**previous["analyses"][0], "mode": "llm", "fallback": None}
+        llm_client.clear_override()
+        good = FakeLLM({**GOOD, "quantity": None, "quantity_evidence": None})
+        llm_client.set_client_for_tests(good)
+        merged = retry_failed(db, previous, workers=2)
+        assert good.calls == 24  # the one that had succeeded is not repeated
+        assert merged["summary"]["modes"] == {"llm": 25}
+        assert merged["summary"]["attempts"] == 2 and merged["summary"]["retried"] == 24
+        n_llm = db.scalar(
+            select(func.count()).select_from(DocumentAnalysis).where(DocumentAnalysis.mode == "llm")
+        )
+        assert n_llm == 25

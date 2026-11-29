@@ -3,6 +3,7 @@
     python -m app.documents.run load /data/synthetic/documents_v3.json
     python -m app.documents.run analyze [--mode auto|rules|llm] [--workers 4]
                                         [--export /data/scores/<file>.json]
+    python -m app.documents.run retry /data/scores/<llm export>.json [--workers 1]
 
 ``load`` replaces the synthetic documents (and their analyses). It refuses the document
 truth file. ``analyze`` writes one document_analyses row per document and mode (an
@@ -97,6 +98,37 @@ def analyze(db: Session, mode: str = "auto", workers: int = 4, limit: int | None
             DocumentAnalysis.document_id.in_(doc_ids), DocumentAnalysis.mode.in_(replace)
         )
     )
+    exported = _store(db, rows, results)
+    status = llm_status()
+    summary = _summary(len(rows), mode, [x["mode"] for x in exported], results, status)
+    versions = sorted({a.model_version for a in results})
+    db.add(
+        AiRun(
+            dataset=DATASET,
+            kind=KIND,
+            mode=stored_mode,
+            model_version=",".join(versions) or "none",
+            config={"requested_mode": mode, "workers": workers},
+            report=summary,
+        )
+    )
+    db.commit()
+    return {"summary": summary, "versions": versions, "analyses": exported}
+
+
+def _summary(n: int, mode: str, modes: list[str], results: list[Analysis], status) -> dict:
+    return {
+        "documents": n,
+        "requested_mode": mode,
+        "modes": dict(Counter(modes)),
+        "fallback_reasons": dict(Counter(a.fallback_reason for a in results if a.fallback_reason)),
+        "with_quantity": sum(a.extraction.quantity is not None for a in results),
+        "tailored": sum(a.extraction.tailored for a in results),
+        "llm": status.as_dict(),
+    }
+
+
+def _store(db: Session, rows, results: list[Analysis]) -> list[dict]:
     exported = []
     for (doc, winning_bid), a in zip(rows, results, strict=True):
         ex = a.extraction
@@ -134,29 +166,59 @@ def analyze(db: Session, mode: str = "auto", workers: int = 4, limit: int | None
                 "fallback": a.fallback_reason,
             }
         )
-    status = llm_status()
+    return exported
+
+
+def retry_failed(db: Session, previous: dict, workers: int = 1) -> dict:
+    """Re-run the LLM on the documents whose call failed in a previous ``--mode llm`` export
+    (rate limits, timeouts), keep the others, and return the merged result.
+
+    Same model and instructions; only the failed calls are repeated, so nothing is chosen by
+    looking at results.
+    """
+    client = get_client()
+    if client is None:
+        raise SystemExit("No LLM is configured, nothing to retry.")
+    failed = {a["document"] for a in previous["analyses"] if a["mode"] == "none"}
+    rows = db.execute(
+        select(TenderDocument, Tender.winning_bid)
+        .join(Tender, Tender.id == TenderDocument.tender_id)
+        .where(Tender.dataset == DATASET, TenderDocument.doc_key.in_(failed))
+        .order_by(TenderDocument.doc_key)
+    ).all()
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        results = list(pool.map(lambda r: analyze_text(r[0].text, "llm", client), rows))
+    db.execute(
+        delete(DocumentAnalysis).where(
+            DocumentAnalysis.document_id.in_([doc.id for doc, _ in rows]),
+            DocumentAnalysis.mode == "llm",
+        )
+    )
+    new = {x["document"]: x for x in _store(db, rows, results)}
+    merged = [new.get(a["document"], a) for a in previous["analyses"]]
+    attempts = previous["summary"].get("attempts", 1) + 1
     summary = {
-        "documents": len(rows),
-        "requested_mode": mode,
-        "modes": dict(Counter(a.mode for a in results)),
-        "fallback_reasons": dict(Counter(a.fallback_reason for a in results if a.fallback_reason)),
-        "with_quantity": sum(a.extraction.quantity is not None for a in results),
-        "tailored": sum(a.extraction.tailored for a in results),
-        "llm": status.as_dict(),
+        **previous["summary"],
+        "modes": dict(Counter(a["mode"] for a in merged)),
+        "fallback_reasons": dict(Counter(a["fallback"] for a in merged if a["fallback"])),
+        "with_quantity": sum(a["quantity"] is not None for a in merged),
+        "tailored": sum(bool(a["tailored"]) for a in merged),
+        "attempts": attempts,
+        "retried": len(rows),
     }
-    versions = sorted({a.model_version for a in results})
+    versions = sorted(set(previous["model_versions"]) | {a.model_version for a in results})
     db.add(
         AiRun(
             dataset=DATASET,
             kind=KIND,
-            mode=stored_mode,
-            model_version=",".join(versions) or "none",
-            config={"requested_mode": mode, "workers": workers},
+            mode="llm",
+            model_version=",".join(versions),
+            config={"requested_mode": "llm", "retry_of_failed": len(rows), "workers": workers},
             report=summary,
         )
     )
     db.commit()
-    return {"summary": summary, "versions": versions, "analyses": exported}
+    return {"summary": summary, "versions": versions, "analyses": merged}
 
 
 def export(result: dict, path: Path) -> str:
@@ -182,13 +244,20 @@ def main() -> None:
     an.add_argument("--workers", type=int, default=4)
     an.add_argument("--limit", type=int)
     an.add_argument("--export", type=Path)
+    rt = sub.add_parser("retry", help="repeat the failed LLM calls of an llm export")
+    rt.add_argument("export", type=Path, help="the --mode llm export; rewritten in place")
+    rt.add_argument("--workers", type=int, default=1)
     args = ap.parse_args()
     with session_factory()() as db:
         if args.cmd == "load":
             data = json.loads(args.path.read_text(encoding="utf-8"))
             print(f"loaded {load(db, data)} documents")
             return
-        result = analyze(db, args.mode, args.workers, args.limit)
+        if args.cmd == "retry":
+            previous = json.loads(args.export.read_text(encoding="utf-8"))
+            result = retry_failed(db, previous, args.workers)
+        else:
+            result = analyze(db, args.mode, args.workers, args.limit)
     print(json.dumps(result["summary"], ensure_ascii=False))
     if args.export:
         print(f"exported {args.export} sha256={export(result, args.export)}")
