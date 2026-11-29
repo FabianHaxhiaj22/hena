@@ -293,8 +293,42 @@ NEUTRAL_DEV: list[tuple[str, str]] = [
     ("n_ce", "Malli duhet të ketë markim CE dhe certifikatë ISO 13485."),
     ("n_maker", "Ofertuesi duhet të paraqesë autorizim nga prodhuesi ose nga distributori i tij."),
 ]
+# Held-out phrasings: written after the rule-based extractor was committed (74b6833) and
+# never used to develop it. Different word order (unit before the number), approximate
+# and periodic quantities, other ways of tying a requirement to one maker, and
+# legitimate requirements that use the same cue words.
+QUANTITY_HELD_OUT: list[tuple[str, str]] = [
+    ("q_request", "Autoriteti kontraktor kërkon furnizimin me {q} {u} të artikullit «{item}»."),
+    ("q_period", "Sasia totale për periudhën e kontratës është {q} {u}, e ndarë në {k} dërgesa."),
+    ("q_dash", "{item} – {q} {u}"),
+    ("q_unit_first", "Nevoja vjetore e institucionit: {u} {q}."),
+    ("q_approx", "Parashikohet një konsum prej rreth {q} {u} në vit."),
+]
+TAILORED_HELD_OUT: list[tuple[str, str]] = [
+    ("t_original", "Pranohen vetëm produkte origjinale të prodhuesit {b}."),
+    (
+        "t_same_as",
+        "Malli duhet të jetë identik me atë që përdoret aktualisht në institucion ({b} {m}).",
+    ),
+    ("t_weight", "Pesha e njësisë duhet të jetë {w} kg, pa asnjë devijim."),
+    ("t_training", "Ofertuesi duhet të ketë certifikatë trajnimi të lëshuar nga {b} për {m}."),
+    ("t_no_other", "Nuk pranohen marka të tjera përveç {b}."),
+]
+NEUTRAL_HELD_OUT: list[tuple[str, str]] = [
+    (
+        "n_example",
+        "Si shembull, modeli {b} {m} plotëson këto kërkesa; pranohen produkte të barasvlershme.",
+    ),
+    ("n_tolerance", "Dimensionet e paketimit: rreth {d1} × {d2} mm (toleranca ±10%)."),
+    ("n_any_brand", "Pranohet çdo markë që plotëson specifikimet teknike."),
+]
 PHRASINGS = {
     "dev": {"quantity": QUANTITY_DEV, "tailored": TAILORED_DEV, "neutral": NEUTRAL_DEV},
+    "held_out": {
+        "quantity": QUANTITY_HELD_OUT,
+        "tailored": TAILORED_HELD_OUT,
+        "neutral": NEUTRAL_HELD_OUT,
+    },
 }
 
 TAILORED_SHARE = 0.25  # documents with at least one tailored requirement
@@ -376,7 +410,8 @@ def render(
     brand = rng.choice(brands)
     model = make_model(rng, brand)
     dims = (rng.randint(120, 480), rng.randint(80, 360), rng.randint(20, 140))
-    fill = {"b": brand, "m": model, "d1": dims[0], "d2": dims[1], "d3": dims[2]}
+    weight = f"{rng.uniform(0.4, 9.5):.2f}".replace(".", ",")
+    fill = {"b": brand, "m": model, "d1": dims[0], "d2": dims[1], "d3": dims[2], "w": weight}
 
     spec_lines = [f"- {s}." for s in specs]
     tailored_lines: list[str] = []
@@ -389,11 +424,12 @@ def render(
             tailored_ids.append(tid)
             spec_lines.insert(rng.randrange(len(spec_lines) + 1), f"- {line}")
     neutral_ids = []
+    references = [p for p in phrasings["neutral"] if "{b}" in p[1]]  # cite a brand legitimately
     if not tailored and rng.random() < REFERENCE_BRAND_SHARE:
-        nid, tpl = phrasings["neutral"][0]
+        nid, tpl = rng.choice(references)
         spec_lines.append(f"- {tpl.format(**fill)}")
         neutral_ids.append(nid)
-    for nid, tpl in phrasings["neutral"][1:]:
+    for nid, tpl in (p for p in phrasings["neutral"] if p not in references):
         if rng.random() < 0.4:
             spec_lines.append(f"- {tpl.format(**fill)}")
             neutral_ids.append(nid)
@@ -437,7 +473,9 @@ def render(
         "tailored": tailored,
         "tailored_lines": tailored_lines,
         "tailored_phrasings": tailored_ids,
-        "brands": [brand] if tailored and any(i != "t_exact" for i in tailored_ids) else [],
+        "brands": [brand]
+        if tailored and any(i not in {"t_exact", "t_weight"} for i in tailored_ids)
+        else [],
         "quantity_phrasing": qid,
         "number_format": q_style,
         "neutral_phrasings": neutral_ids,
@@ -446,7 +484,7 @@ def render(
 
 
 def generate_documents(
-    dataset: dict, seed: str, n: int = 300, groups: tuple[str, ...] = ("dev",)
+    dataset: dict, seed: str, n: int = 300, groups: tuple[str, ...] = ("dev", "held_out")
 ) -> tuple[dict, dict]:
     """Documents for ``n`` sampled supply tenders, and their truth (kept apart)."""
     rng = random.Random(hashlib.sha256(f"documents:{seed}".encode()).hexdigest())

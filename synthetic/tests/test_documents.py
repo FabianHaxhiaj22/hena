@@ -133,3 +133,16 @@ def test_units_cover_the_catalog():
         for _, unit, lo, hi, specs in items:
             assert unit in D.UNIT_FORMS and 0 < lo < hi and specs
     assert re.fullmatch(r"[A-Z]{2}-\d{3}", D.make_model(__import__("random").Random(0), "Zorvex"))
+
+
+def test_held_out_phrasings_are_used_and_recorded(dataset):
+    docs, truth = D.generate_documents(dataset, PUBLIC_SEED, n=300)
+    held = {p for p, _ in D.QUANTITY_HELD_OUT}
+    dev = {p for p, _ in D.QUANTITY_DEV}
+    used = {v["quantity_phrasing"] for v in truth["documents"].values()}
+    assert used & held and used & dev
+    assert truth["phrasing_groups"] == ["dev", "held_out"]
+    tailored_ids = {i for v in truth["documents"].values() for i in v["tailored_phrasings"]}
+    assert tailored_ids & {p for p, _ in D.TAILORED_HELD_OUT}
+    only_dev = D.generate_documents(dataset, PUBLIC_SEED, n=50, groups=("dev",))[1]
+    assert {v["quantity_phrasing"] for v in only_dev["documents"].values()} <= dev
