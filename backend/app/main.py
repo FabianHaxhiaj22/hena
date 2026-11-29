@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from app.bootstrap import ensure_first_admin
 from app.db import session_factory
 from app.origins import NetworkCORSMiddleware, is_allowed_origin
-from app.routers import auth, meta, network, users
+from app.routers import auth, classifier, meta, network, users
 
 log = logging.getLogger("hena")
 
@@ -58,6 +58,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(users.router)
     app.include_router(network.router)
+    app.include_router(classifier.router)
     return app
 
 

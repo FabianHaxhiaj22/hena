@@ -615,6 +615,99 @@ class NetworkRotationPair(Base):
     computed_at: Mapped[datetime] = _ts_created()
 
 
+# ------------------------------------------------- classifier, documents, LLM (3.3)
+#
+# Outputs of the subsector classifier (app/classifier/), the tender-document analysis
+# (app/documents/) and the "Ma shpjego" explanations (app/explain/). Classifier labels go
+# into subsector_labels with label_source="model"; the risk model only reads and replaces
+# its own "rule" labels, so it is not affected.
+
+
+class AiRun(Base):
+    """One run of an AI component: version, configuration, mode and its report."""
+
+    __tablename__ = "ai_runs"
+    __table_args__ = (Index("ix_ai_runs_kind", "kind", "computed_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    dataset: Mapped[Dataset] = mapped_column(_enum(Dataset, "dataset"), nullable=False)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)  # subsector_classifier, …
+    mode: Mapped[str | None] = mapped_column(String(16))  # llm | rules (documents)
+    model_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    config: Mapped[dict | None] = mapped_column(JSONType)
+    report: Mapped[dict | None] = mapped_column(JSONType)
+    computed_at: Mapped[datetime] = _ts_created()
+
+
+class TenderDocument(Base):
+    """A tender's criteria document (synthetic: generated, fictional text)."""
+
+    __tablename__ = "tender_documents"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tender_id: Mapped[int] = mapped_column(
+        ForeignKey("tenders.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    doc_key: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False, default="kriteret")
+    title: Mapped[str | None] = mapped_column(Text)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    source: Mapped[str] = mapped_column(String(32), nullable=False, default="synthetic")
+    created_at: Mapped[datetime] = _ts_created()
+
+
+class DocumentAnalysis(Base):
+    """What was extracted from one document, by the LLM or by the rule-based fallback.
+
+    ``unit_price`` is derived: the tender's winning bid / the extracted quantity. Every
+    extracted value keeps the document text it was read from (``*_evidence``).
+    """
+
+    __tablename__ = "document_analyses"
+    __table_args__ = (UniqueConstraint("document_id", "mode", name="uq_document_analyses"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("tender_documents.id", ondelete="CASCADE"), nullable=False
+    )
+    tender_id: Mapped[int] = mapped_column(
+        ForeignKey("tenders.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    mode: Mapped[str] = mapped_column(String(16), nullable=False)  # llm | rules
+    provider: Mapped[str | None] = mapped_column(String(32))
+    llm_model: Mapped[str | None] = mapped_column(String(64))
+    model_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    item: Mapped[str | None] = mapped_column(Text)
+    quantity: Mapped[Decimal | None] = mapped_column(Numeric(18, 3))
+    unit: Mapped[str | None] = mapped_column(String(32))
+    quantity_evidence: Mapped[str | None] = mapped_column(Text)
+    unit_price: Mapped[Decimal | None] = mapped_column(Money)
+    tailored: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    tailored_requirements: Mapped[list | None] = mapped_column(JSONType)
+    fallback_reason: Mapped[str | None] = mapped_column(Text)
+    computed_at: Mapped[datetime] = _ts_created()
+
+
+class TenderExplanation(Base):
+    """A cached LLM "Ma shpjego" text, valid only for the facts it was written from."""
+
+    __tablename__ = "tender_explanations"
+    __table_args__ = (
+        UniqueConstraint("tender_id", "facts_sha256", "mode", name="uq_tender_explanations"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tender_id: Mapped[int] = mapped_column(
+        ForeignKey("tenders.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    facts_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    mode: Mapped[str] = mapped_column(String(16), nullable=False)
+    provider: Mapped[str | None] = mapped_column(String(32))
+    llm_model: Mapped[str | None] = mapped_column(String(64))
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = _ts_created()
+
+
 SUBSECTORS: list[tuple[str, str]] = [
     ("imazheria", "Imazheria"),
     ("laboratori", "Laboratori"),

@@ -40,6 +40,18 @@ class Settings(BaseSettings):
     )
     cors_hosts: str = Field(default="localhost", alias="HENA_CORS_HOSTS")
 
+    # Subsector classifier: the labelled title corpus (synthetic, public seed).
+    title_corpus_path: str = Field(
+        default="/data/synthetic/title_corpus.json", alias="HENA_TITLE_CORPUS"
+    )
+
+    # LLM (document analysis, "Ma shpjego"). Without an API key everything uses the
+    # rule-based / template fallbacks. Provider: "anthropic" (default when a key is set)
+    # or "none" to force the fallbacks. The key is never logged or returned by the API.
+    llm_provider: str = Field(default="", alias="HENA_LLM_PROVIDER")
+    llm_api_key: SecretStr | None = Field(default=None, alias="HENA_LLM_API_KEY")
+    llm_model: str = Field(default="", alias="HENA_LLM_MODEL")
+
 
 @lru_cache
 def get_settings() -> Settings:

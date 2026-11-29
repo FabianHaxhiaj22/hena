@@ -395,6 +395,7 @@ def build_corpus(
     per_template: int = 40,
     generic_share: float = GENERIC_SHARE,
     holdout_seed: str = HOLDOUT_SEED,
+    per_template_seen: int = 10,
 ) -> dict:
     """A labelled title corpus: per template ``per_template`` varied titles.
 
@@ -404,6 +405,10 @@ def build_corpus(
     titles ("Blerje materialesh mjekësore") are added for the medical subsectors at
     ``generic_share``, labelled with the subsector they were bought for and split at
     random: no title can reveal their subsector, so they cap any classifier's accuracy.
+
+    A third split, "seen", holds ``per_template_seen`` fresh variations of each *training*
+    template (own random stream, so train and test are unchanged). It is never trained on:
+    it measures the old, circular kind of test, known templates in new surface forms.
     """
     rng = random.Random(hashlib.sha256(seed.encode()).hexdigest())
     split = split_templates(holdout_seed)
@@ -441,6 +446,22 @@ def build_corpus(
                     "split": "test" if rng.random() < HOLDOUT_SHARE else "train",
                 }
             )
+    srng = random.Random(hashlib.sha256(f"{seed}:seen".encode()).hexdigest())
+    for s in SUBSECTORS:
+        n_orig = len(ORIGINAL[s])
+        for i in split[s]["train"]:
+            for _ in range(per_template_seen):
+                records.append(
+                    {
+                        "title": safe_vary(TEMPLATES[s][i], srng, srng.randint(2013, 2025)),
+                        "clean": TEMPLATES[s][i],
+                        "subsector": s,
+                        "template": template_id(s, i),
+                        "original": i < n_orig,
+                        "generic": False,
+                        "split": "seen",
+                    }
+                )
     meta = {
         "generator": "synthetic.titles",
         "seed": seed,

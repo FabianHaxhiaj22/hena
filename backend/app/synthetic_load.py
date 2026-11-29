@@ -26,11 +26,14 @@ from app.models import (
     Company,
     CompanyOwnerLink,
     Dataset,
+    DocumentAnalysis,
     Institution,
     RedFlag,
     RiskScore,
     SubsectorLabel,
     Tender,
+    TenderDocument,
+    TenderExplanation,
 )
 
 SYNTHETIC = Dataset.demo
@@ -58,7 +61,16 @@ def _m(v: int | float | None) -> Decimal | None:
 def clear(db: Session) -> None:
     clear_graph(db)  # the graph results point at these rows
     tender_ids = select(Tender.id).where(Tender.dataset == SYNTHETIC)
-    for model in (RedFlag, RiskScore, SubsectorLabel, Bid):
+    # Explicit deletes: SQLite (tests) does not enforce ON DELETE CASCADE here.
+    for model in (
+        DocumentAnalysis,
+        TenderExplanation,
+        TenderDocument,
+        RedFlag,
+        RiskScore,
+        SubsectorLabel,
+        Bid,
+    ):
         db.execute(delete(model).where(model.tender_id.in_(tender_ids)))
     db.execute(delete(Appeal).where(Appeal.dataset == SYNTHETIC))
     companies = select(Company.id).where(Company.dataset == SYNTHETIC)

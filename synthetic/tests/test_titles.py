@@ -67,6 +67,14 @@ def test_corpus_test_templates_never_appear_in_training(corpus):
     assert train and test and not train & test
     held = {t for ts in corpus["meta"]["held_out_templates"].values() for t in ts}
     assert held == test
+    seen = {r["template"] for r in recs if r["split"] == "seen"}
+    assert seen == train  # fresh variations of training templates only
+
+
+def test_seen_split_does_not_change_train_and_test():
+    a = T.build_corpus(per_template=5, per_template_seen=0)["records"]
+    b = [r for r in T.build_corpus(per_template=5)["records"] if r["split"] != "seen"]
+    assert a == b
 
 
 def test_corpus_labels_and_shares(corpus):
