@@ -44,11 +44,12 @@ Workflow, branches and reviews: [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Repository layout
 
 ```
-synthetic/  Synthetic data generator, calibration aggregates, real-name blocklist
+synthetic/  Synthetic data generator, titles, tender documents, calibration aggregates, real-name blocklist
 pipeline/   Real-data pipeline (kept in the repo, unused) + calibration script
-backend/    FastAPI API, SQLAlchemy models, Alembic migrations
+backend/    FastAPI API, SQLAlchemy models, Alembic migrations, risk model, graph, classifier, LLM
 frontend/   React + Vite + TypeScript + Tailwind (Albanian UI)
 docs/       Data model, methodology, reports
+benchmark/  Freeze + blind evaluation scripts (the only readers of answer keys / truth)
 scripts/    Repo tooling (privacy/secret scanner)
 .githooks/  Shared git hooks (co-author trailers, privacy checks)
 ```
@@ -104,6 +105,20 @@ docker compose exec backend python -m app.synthetic_load /data/synthetic/dataset
 docker compose exec backend python -m app.graph.run     # company graph (network signals)
 docker compose exec backend python -m app.risk.run      # risk model v2 scores (--model v1: the frozen v1)
 ```
+
+Phase 3.3 (subsector classifier, tender documents, LLM analysis, "Ma shpjego"):
+
+```sh
+python -m synthetic.titles --out data/synthetic/title_corpus.json         # labelled title corpus (public seed)
+HENA_DOCS_SEED=<from .env> python -m synthetic.documents                   # documents_v3.json + truth (kept apart)
+docker compose exec backend python -m app.classifier.run                  # classifier: evaluate + label tenders
+docker compose exec backend python -m app.documents.run load /data/synthetic/documents_v3.json
+docker compose exec backend python -m app.documents.run analyze           # LLM if a key is set, else rules
+```
+
+The LLM is optional. Set `GEMINI_API_KEY` (or `HENA_LLM_PROVIDER` / `HENA_LLM_API_KEY` /
+`HENA_LLM_MODEL`) in `.env`; without a key everything uses rule-based extraction and
+template explanations. Details: [docs/explainers/classifier-llm.md](docs/explainers/classifier-llm.md).
 
 * App: <http://localhost:5173> — API: <http://localhost:8000/api/health>
 * The **first admin** is created from `HENA_ADMIN_USERNAME` / `HENA_ADMIN_PASSWORD` on the
@@ -205,5 +220,5 @@ python -m pytest synthetic/tests     # calibration fit, no real names, answer-ke
 |---|---|---|
 | 1 | Skeleton, schema, invite-only auth, admin page, CI | ✅ done |
 | 2 | Data: synthetic dataset calibrated to real aggregates (real-data pipeline kept, unused) | ✅ done |
-| 3 | AI layer: risk model (red flags, Isolation Forest, SHAP, blind benchmark: [explainer](docs/explainers/risk-model.md), [results](docs/benchmark/risk-model-benchmark.md), [blind replication on v2](docs/benchmark/risk-model-v1-replication-v2.md)); company graph (communities, concentration, bid rotation: [explainer](docs/explainers/graph.md)); next: subsector classifier | ⏳ part 2 in review |
+| 3 | AI layer: risk model (red flags, Isolation Forest, SHAP, blind benchmark: [explainer](docs/explainers/risk-model.md), [results](docs/benchmark/risk-model-benchmark.md), [blind replication on v2](docs/benchmark/risk-model-v1-replication-v2.md), [v2 on v3](docs/benchmark/risk-model-v2-evaluation-v3.md)); company graph (communities, concentration, bid rotation: [explainer](docs/explainers/graph.md)); subsector classifier, tender documents, LLM analysis and "Ma shpjego" ([explainer](docs/explainers/classifier-llm.md), [classifier](docs/benchmark/subsector-classifier.md), [documents](docs/benchmark/document-extraction-v3.md)) | ⏳ part 3 in review |
 | 4 | Platform polish (filters, pages, exports, design) | — |

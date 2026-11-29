@@ -70,7 +70,8 @@ synthetic/calibration.json        aggregates only: shares, quantiles, counts (co
   days after the deadline, signature 5–25 days after the award.
 - **Small-value threshold** for split purchases: 800,000 lekë (assumption).
 - **Appeals** use the 2021–2025 KPP rate for all years.
-- **No document (PDF) links** are generated.
+- **No document (PDF) links** are generated. Since Phase 3.3 there are short synthetic
+  criteria documents for a sample of tenders, see [Tender documents](#tender-documents-phase-33).
 
 ## Dataset versions
 
@@ -168,6 +169,64 @@ In benchmark reports it is listed separately as **"detectable by rule, by
 construction"**, outside the headline numbers (team decision, 29.11.2026; the
 planting stays as it is).
 
+
+## Titles: variation and held-out templates (Phase 3.3)
+
+The v1–v3 titles come from 45 templates written with the same words as the keyword rules,
+so any subsector test on them is circular. `synthetic/titles.py` adds three separate steps:
+
+1. **More templates**: 56 new ones (6–8 per subsector, 101 in total), many without the
+   keyword stems ("Shërbim servisi për skanerin CT", "Blerje pelenash për të porsalindurit").
+2. **A variation step** (`vary`): synonyms ("Blerje" → "Furnizim me", "reagentësh" →
+   "reaktivësh"), abbreviations ("lab.", "mat.", "p/"), word order ("Për X: blerje Y",
+   swapped "A dhe B"), lot prefixes and suffixes, 0–2 typos, missing diacritics, upper or
+   lower case. Redrawn if a typo happens to produce a real place name.
+3. **Held-out templates** (`split_templates`, public seed `hena-title-holdout-v1`): about
+   30% of the templates per subsector (at least two) are never used for training.
+
+`python -m synthetic.titles --out data/synthetic/title_corpus.json` writes the labelled
+corpus for the classifier (public seed `hena-title-corpus-v1`): 40 varied titles per
+template, generic titles at 8% of medical ones, and a "seen" split (new variations of the
+training templates, for contrast). The labels come from the templates, **not from any
+answer key**. Results: [subsector-classifier.md](benchmark/subsector-classifier.md).
+
+The generator has the same step behind `--title-variation` (own random stream; only titles
+change; split-purchase series keep one shared title). It is **off by default**, so v1–v3
+regenerate exactly (checked for v3). A future v4 should turn it on.
+
+## Tender documents (Phase 3.3)
+
+`synthetic/documents.py` writes short Albanian criteria documents for a sample of supply
+tenders ("Mallra") of a dataset:
+
+- object, reference, sometimes the fondi limit
+- the main item and its **quantity**, chosen so that quantity × a plausible unit price ≈
+  the fondi limit (rounded to two significant digits, as tender quantities usually are)
+- technical specifications, delivery terms and qualification criteria, with **distractor
+  numbers** (days, months, instalments, pack contents, turnover in lekë)
+- in ~25% of documents, 1–2 requirements **tailored to one brand**: a named brand/model
+  without "ose ekuivalent", compatibility only with one device, exact dimensions or
+  weight without tolerance, authorised distributor of one maker, and others
+- legitimate look-alikes (hard negatives): a brand cited "ose ekuivalent", CE/ISO,
+  tolerances, "authorisation from the manufacturer"
+
+Brands and models are fictional (syllables, checked against real place names and a list
+of real medical brands). The item comes from the tender's title template; generic titles
+are skipped. Numbers are written "1.200", "1 200" or "1200", units in several forms.
+
+**Phrasing groups.** `dev` phrasings were written together with the rule-based extractor;
+`held_out` phrasings were written and committed only after that extractor was frozen
+(`74b6833` → `1ecafbf`), so the evaluation can show how the rules do on wordings they
+were not built for.
+
+**Truth kept apart.** The true values go to `data/benchmark/documents_truth_v3.json`
+(never next to the documents, never mounted into the backend). Only
+`benchmark/evaluate_documents.py` reads it, after the extraction outputs are frozen. The
+v3 documents use a new secret seed, `HENA_DOCS_SEED`, created after the extractor freeze:
+
+```sh
+HENA_DOCS_SEED="$(grep '^HENA_DOCS_SEED=' .env | cut -d= -f2-)" python -m synthetic.documents     --dataset data/synthetic/dataset_v3.json --out data/synthetic/documents_v3.json     --truth data/benchmark/documents_truth_v3.json -n 300
+```
 
 ## No real names: tests
 
