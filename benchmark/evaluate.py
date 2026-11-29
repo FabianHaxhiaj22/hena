@@ -3,6 +3,14 @@
     python benchmark/evaluate.py [--scores data/scores/scores.json]
                                  [--answer-key data/benchmark/answer_key.json]
                                  [--report docs/benchmark/risk-model-benchmark.md]
+                                 [--freeze benchmark/freeze.json]
+                                 [--rule-type fake_competition --dataset <dataset.json>]
+                                 [--title "..."]
+
+``--rule-type`` names anomaly types that are detectable by a rule *by construction*
+(e.g. fake competition: sister companies bidding in one tender). Their tenders are left
+out of the headline numbers and reported in a separate section; with ``--dataset`` the
+section also shows how the rule itself does.
 
 Runs only after the model is frozen: it verifies benchmark/freeze.json (model version and
 SHA-256 of the scores export) and stops if anything differs. This is the ONLY code that
@@ -31,6 +39,7 @@ MATCHING_FLAGS = {
     "bid_rotation": [],  # no rotation flag yet (graph analysis, later in Phase 3)
     "negotiated_abuse": ["non_open_procedure"],
     "upheld_appeal_same_winner": ["upheld_appeal_institution"],
+    "fake_competition": [],  # shared owners: not a v1 input (graph signal, risk model v2)
 }
 SUBSECTOR_NAMES = {
     "imazheria": "Imazheria",
@@ -45,10 +54,11 @@ SUBSECTOR_NAMES = {
 }
 
 
-def verify_freeze(scores_path: Path) -> dict:
-    if not FREEZE.exists():
-        raise SystemExit("No benchmark/freeze.json: freeze the model before evaluating.")
-    manifest = json.loads(FREEZE.read_text(encoding="utf-8"))
+def verify_freeze(scores_path: Path, freeze_path: Path | None = None) -> dict:
+    freeze_path = freeze_path or FREEZE
+    if not freeze_path.exists():
+        raise SystemExit(f"No {freeze_path.name}: freeze the model before evaluating.")
+    manifest = json.loads(freeze_path.read_text(encoding="utf-8"))
     raw = scores_path.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
     if digest != manifest["scores_sha256"]:
@@ -77,25 +87,45 @@ def auc(order: list[str], positives: set[str]) -> float | None:
     return (rank_sum - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg)
 
 
-def evaluate(scores: dict, key: dict) -> dict:
-    rows = scores["scores"]
-    by_key = {r["tender"]: r for r in rows}
-    n = len(rows)
-    types: dict[str, set[str]] = defaultdict(set)
+def shared_owner_tenders(dataset: dict) -> set[str]:
+    """Tenders in which two bidders share at least one owner (the fake-competition rule)."""
+    owners = {c["key"]: set(c.get("owners", [])) for c in dataset["companies"]}
+    hits = set()
+    for t in dataset["tenders"]:
+        bidders = sorted({b["company"] for b in t["bids"]})
+        if any(owners[a] & owners[b] for i, a in enumerate(bidders) for b in bidders[i + 1 :]):
+            hits.add(t["key"])
+    return hits
+
+
+def evaluate(
+    scores: dict, key: dict, rule_types: tuple[str, ...] = (), dataset: dict | None = None
+) -> dict:
+    all_rows = scores["scores"]
+    by_key = {r["tender"]: r for r in all_rows}
+    all_types: dict[str, set[str]] = defaultdict(set)
     for a in key["anomalies"]:
-        types[a["type"]].update(a["tenders"])
-    planted = set().union(*types.values())
-    missing = planted - set(by_key)
+        all_types[a["type"]].update(a["tenders"])
+    missing = set().union(*all_types.values()) - set(by_key)
     if missing:
         raise SystemExit(f"{len(missing)} planted tenders are not in the scores export.")
 
-    ks = sorted({50, 100, 200, len(planted), n // 10})
+    # Types detectable by a rule by construction stay outside the headline numbers.
+    by_rule = {t: m for t, m in all_types.items() if t in rule_types}
+    excluded = set().union(*by_rule.values()) if by_rule else set()
+    rows = [r for r in all_rows if r["tender"] not in excluded]
+    types = {t: m for t, m in all_types.items() if t not in rule_types}
+    n = len(rows)
+    planted = set().union(*types.values())
+
+    ks = sorted({k for k in (50, 100, 200, len(planted), max(1, n // 10)) if k > 0})
     out = {
         "n_tenders": n,
         "n_planted": len(planted),
         "base_rate": len(planted) / n,
         "ks": ks,
         "rankings": {},
+        "n_excluded": len(excluded),
     }
     for name in ("score", "rule_component", "anomaly_component"):
         order = ranking(rows, name)
@@ -106,7 +136,7 @@ def evaluate(scores: dict, key: dict) -> dict:
             "auc": auc(order, planted),
             "per_type": {},
         }
-        k_main, k10 = len(planted), n // 10
+        k_main, k10 = len(planted), max(1, n // 10)
         for t, members in sorted(types.items()):
             res["per_type"][t] = {
                 "tenders": len(members),
@@ -126,8 +156,29 @@ def evaluate(scores: dict, key: dict) -> dict:
     base_flag_rates = Counter(f for r in rows for f in r["flags"])
     out["flag_base_rates"] = {f: c / n for f, c in sorted(base_flag_rates.items())}
 
+    # Rule-detectable types: how the model ranks them in the full list, and the rule itself.
+    full = ranking(all_rows, "score")
+    full_pos = {t: i for i, t in enumerate(full)}
+    n_all = len(all_rows)
+    rule_hits = shared_owner_tenders(dataset) if dataset is not None else None
+    out["by_rule"] = {}
+    for t, members in sorted(by_rule.items()):
+        ranks = sorted(full_pos[m] / n_all for m in members)
+        entry = {
+            "tenders": len(members),
+            "model_recall_top10pct": len(set(full[: n_all // 10]) & members) / len(members),
+            "model_median_rank_pct": ranks[len(members) // 2] * 100,
+            "model_auc": auc(full, members),
+        }
+        if rule_hits is not None:
+            entry["rule_recall"] = len(rule_hits & members) / len(members)
+            entry["rule_precision"] = (
+                len(rule_hits & members) / len(rule_hits) if rule_hits else None
+            )
+        out["by_rule"][t] = entry
+
     truth = key["subsector_truth"]
-    pairs = [(truth[r["tender"]], r["subsector"]) for r in rows if r["tender"] in truth]
+    pairs = [(truth[r["tender"]], r["subsector"]) for r in all_rows if r["tender"] in truth]
     labels = sorted({p for p, _ in pairs} | {q for _, q in pairs})
     conf = {a: Counter() for a in labels}
     for a, b in pairs:
@@ -145,10 +196,12 @@ def pct(x: float | None) -> str:
     return "—" if x is None else f"{100 * x:.1f}%"
 
 
-def report_md(res: dict, manifest: dict) -> str:
+def report_md(
+    res: dict, manifest: dict, title: str = "Risk model: blind benchmark on the synthetic data"
+) -> str:
     s = res["rankings"]["score"]
     lines = [
-        "# Risk model: blind benchmark on the synthetic data",
+        f"# {title}",
         "",
         f"_Generated {datetime.now(UTC):%d.%m.%Y %H:%M} UTC by `benchmark/evaluate.py`._",
         "",
@@ -160,6 +213,18 @@ def report_md(res: dict, manifest: dict) -> str:
         f"{pct(res['base_rate'])}.",
         "- The model was built and frozen without reading the answer key. This report was "
         "produced afterwards and was not used to change the model.",
+    ]
+    if manifest.get("dataset_seed_fingerprint"):
+        lines.append(
+            f"- **Dataset:** seed fingerprint `{manifest['dataset_seed_fingerprint']}`, checked "
+            "against the answer key."
+        )
+    if res["n_excluded"]:
+        lines.append(
+            f"- **{res['n_excluded']} tenders of a type detectable by rule, by construction** are "
+            "left out of all headline numbers; see the last section."
+        )
+    lines += [
         "",
         "## Precision and recall at k (ranking by the 0–100 score)",
         "",
@@ -212,7 +277,7 @@ def report_md(res: dict, manifest: dict) -> str:
         "| Ranking | Precision@" + str(res["n_planted"]) + " | Recall top 10% | AUC |",
         "|---|---|---|---|",
     ]
-    k10 = res["n_tenders"] // 10
+    k10 = max(1, res["n_tenders"] // 10)
     for name in ("score", "rule_component", "anomaly_component"):
         r = res["rankings"][name]
         lines.append(
@@ -238,6 +303,27 @@ def report_md(res: dict, manifest: dict) -> str:
             + " | ".join(str(sub["confusion"][a].get(b, 0)) for b in sub["labels"])
             + f" | {pct(sub['recall'][a])} |"
         )
+    if res["by_rule"]:
+        lines += [
+            "",
+            "## Detectable by rule, by construction (outside the headline numbers)",
+            "",
+            "Every tender where companies with a shared owner bid against each other is planted "
+            "fake competition (legitimate holdings never compete, by assumption), so a rule that "
+            "reads the ownership data finds them all. This checks the data chain, not a detection "
+            "method. Model columns: how the frozen model ranks these tenders in the full list "
+            "(it has no ownership input).",
+            "",
+            "| Type | Tenders | Model: recall top 10% | Model: median rank | Model: AUC "
+            "| Rule: recall | Rule: precision |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for t, v in res["by_rule"].items():
+            lines.append(
+                f"| {t} | {v['tenders']} | {pct(v['model_recall_top10pct'])} | "
+                f"{v['model_median_rank_pct']:.0f}% | {v['model_auc']:.2f} | "
+                f"{pct(v.get('rule_recall'))} | {pct(v.get('rule_precision'))} |"
+            )
     return "\n".join(lines) + "\n"
 
 
@@ -246,12 +332,20 @@ def main() -> None:
     ap.add_argument("--scores", type=Path, default=ROOT / "data/scores/scores.json")
     ap.add_argument("--answer-key", type=Path, default=ROOT / "data/benchmark/answer_key.json")
     ap.add_argument("--report", type=Path, default=ROOT / "docs/benchmark/risk-model-benchmark.md")
+    ap.add_argument("--freeze", type=Path, default=None, help="default: benchmark/freeze.json")
+    ap.add_argument("--rule-type", action="append", default=[], help="see the module docstring")
+    ap.add_argument("--dataset", type=Path, help="dataset file, for the rule section")
+    ap.add_argument("--title", default="Risk model: blind benchmark on the synthetic data")
     args = ap.parse_args()
-    frozen = verify_freeze(args.scores)  # before touching the answer key
+    frozen = verify_freeze(args.scores, args.freeze)  # before touching the answer key
     key = json.loads(args.answer_key.read_text(encoding="utf-8"))
-    res = evaluate(frozen["scores"], key)
+    expected = frozen["manifest"].get("dataset_seed_fingerprint")
+    if expected and key.get("seed_fingerprint") != expected:
+        raise SystemExit("The answer key belongs to another dataset than the frozen scores.")
+    dataset = json.loads(args.dataset.read_text(encoding="utf-8")) if args.dataset else None
+    res = evaluate(frozen["scores"], key, tuple(args.rule_type), dataset)
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(report_md(res, frozen["manifest"]), encoding="utf-8")
+    args.report.write_text(report_md(res, frozen["manifest"], args.title), encoding="utf-8")
     s = res["rankings"]["score"]
     print(
         f"planted {res['n_planted']}/{res['n_tenders']} | precision@{res['n_planted']} "
