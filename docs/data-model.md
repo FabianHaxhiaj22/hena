@@ -45,6 +45,23 @@ in migration 0003.
 | `red_flags` | Per-tender result of each of the 7 red flags: triggered, observed value, threshold, model version |
 | `risk_scores` | 0–100 score within subsector, rule and anomaly components, SHAP-based reasons ([explainer](explainers/risk-model.md)) |
 
+## Network signals (Phase 3, migration 0004)
+
+Written by `python -m app.graph.run` ([explainer](explainers/graph.md)). They are kept
+apart from `red_flags` / `risk_scores`, which the graph never changes, and are meant as
+inputs for a later risk model v2. `model_version` is the graph version (`graph-1.0-…`).
+
+| Table | Purpose |
+|---|---|
+| `network_runs` | One row per graph run: version, configuration, summary (communities, modularity, flagged pairs, `owner_links`) |
+| `network_tender_signals` | Per tender: winner's and buyer's community, winner's share of the buyer's spending, buyer concentration (top-3 share, HHI), rotation flag, score, partner and evidence |
+| `network_company_signals` | Per company: community, number of buyers, wins, bids, value won, largest share held at one buyer, distinct co-bidders, rotation pairs, layout position |
+| `network_institution_signals` | Per institution: community, tenders, spending, suppliers, top-1 / top-3 share, HHI, effective suppliers, rotation pairs, layout position |
+| `network_rotation_pairs` | Every pair of companies that both won ≥ 2 tenders at one buyer in one subsector, with the rotation checks and `flagged` |
+
+`company_owner_links` is empty for the synthetic data, so the graph has no shared-owner
+edges; the API and the page say so.
+
 ## Subsectors
 
 Imazheria · Laboratori · Pediatria · Onkologjia · Kardiologjia · Anestezi dhe reanimacion ·
