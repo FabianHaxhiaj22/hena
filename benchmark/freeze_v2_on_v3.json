@@ -1,0 +1,69 @@
+{
+  "frozen_at": "2026-11-29 18:32 UTC",
+  "model_version": "risk-2.0-a238e5f66b",
+  "model_code_commit": "e566b24bc0d7fe5a66238fd85e3b69e18c9ecb7c",
+  "scores_file": "data/scores/scores_v2_on_v3.json",
+  "scores_sha256": "89b6b392998d6680374c2b216db12843ded315e85eb3805610dcf4967aeada3c",
+  "tenders_scored": 4416,
+  "config": {
+    "anomaly_weight": 0.1,
+    "concentration": {
+      "hhi_floor": 0.25,
+      "min_tenders": 10,
+      "top_k": 3
+    },
+    "flags": {
+      "appeal_min_upheld": 1,
+      "appeal_window_days": 365,
+      "high_bid_ratio": 0.98,
+      "non_open_procedures": [
+        "negotiated_without_notice",
+        "request_for_proposals"
+      ],
+      "repeat_winner_min_tenders": 5,
+      "repeat_winner_min_wins": 4,
+      "repeat_winner_share": 0.5,
+      "short_deadline_fraction": 0.5,
+      "single_bidder_max_bids": 1,
+      "small_value_threshold": 800000.0,
+      "split_lower_fraction": 0.8,
+      "split_min_count": 3,
+      "split_window_days": 30
+    },
+    "graph_code": "graph-1.2",
+    "iforest_min_group": 60,
+    "iforest_trees": 300,
+    "max_reasons": 4,
+    "random_state": 42,
+    "repeat_winner": {
+      "count_scale": 2.0,
+      "min_wins": 2,
+      "share_floor": 0.21,
+      "share_full": 0.64
+    },
+    "rotation": {
+      "max_contested_bids": 0,
+      "max_p_chance": 0.25,
+      "min_alternation": 0.5,
+      "min_wins_each": 2
+    },
+    "rule_weight": 0.9,
+    "weights": {
+      "bid_rotation": 0.4,
+      "buyer_concentration": 0.15,
+      "high_bid_ratio": 0.25,
+      "non_open_procedure": 0.2,
+      "repeat_winner": 0.5,
+      "shared_owner_cobid": 0.4,
+      "short_deadline": 0.2,
+      "single_bidder": 0.3,
+      "split_purchase": 0.35,
+      "upheld_appeal_institution": 0.2,
+      "upheld_appeal_same_winner": 0.4
+    }
+  },
+  "note": "Frozen before the answer key was read. benchmark/evaluate.py checks this.",
+  "replicates": "benchmark/freeze_v2.json",
+  "dataset_file": "data/synthetic/dataset_v3.json",
+  "dataset_seed_fingerprint": "ebaa6cbeee94"
+}
