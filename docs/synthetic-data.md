@@ -13,11 +13,11 @@ data/raw/ (real files, local, gitignored)
    │  python -m hena_pipeline.calibrate data/raw synthetic/calibration.json
    ▼
 synthetic/calibration.json        aggregates only: shares, quantiles, counts (committed)
-   │  python -m synthetic.generate  (seed: HENA_SYNTH_SEED from .env, secret)
-   ├──► data/synthetic/dataset.json      fictional data (gitignored)
-   └──► data/benchmark/answer_key.json   planted anomalies + true subsectors (gitignored)
+   │  python -m synthetic.generate  (seed: HENA_SYNTH_SEED_V2 from .env, secret)
+   ├──► data/synthetic/dataset_v2.json      fictional data (gitignored)
+   └──► data/benchmark/answer_key_v2.json   planted anomalies + true subsectors (gitignored)
             │
-   docker compose exec backend python -m app.synthetic_load /data/synthetic/dataset.json
+   docker compose exec backend python -m app.synthetic_load /data/synthetic/dataset_v2.json
             ▼
          Postgres (dataset = demo, source = synthetic) → app
 ```
@@ -72,9 +72,24 @@ synthetic/calibration.json        aggregates only: shares, quantiles, counts (co
 - **Appeals** use the 2021–2025 KPP rate for all years.
 - **No document (PDF) links** are generated.
 
+## Dataset versions
+
+| Version | Files | Seed (secret, `.env`) | What's in it |
+|---|---|---|---|
+| v1 | `data/synthetic/dataset.json`, `data/benchmark/answer_key.json` (copies in `data/archive/v1/`, never touched) | `HENA_SYNTH_SEED` | Tenders, bids, appeals, 6 anomaly types. Used for the risk-model v1 benchmark, so **its answer key has been seen**. |
+| v2 (in the app) | `data/synthetic/dataset_v2.json`, `data/benchmark/answer_key_v2.json` | `HENA_SYNTH_SEED_V2` (new) | v1 content generated afresh, plus **anonymous company owners** and a 7th anomaly type, **fake competition**. Answer key not read by anyone. |
+
+v2 uses a **new** secret seed, so all anomaly positions in v2 are unknown, including those
+of the six old types. `generate(seed, ownership=False)` / `--no-ownership` reproduces the v1
+generator exactly. Ownership uses its own random stream derived from the seed, so with
+the same seed the tenders, bids and other anomalies are identical with or without it,
+except for the cover bids that fake competition adds (tested in
+`synthetic/tests/test_ownership.py`).
+
 ## Planted anomalies (benchmark)
 
-The generator plants six kinds of anomalies on about 5% of tenders:
+The generator plants six kinds of anomalies on about 5% of tenders (v2 adds a seventh,
+*fake competition*, see [Company ownership](#company-ownership-v2)):
 - rigged single bid
 - repeat winner
 - split purchases
@@ -86,8 +101,9 @@ The answer key also holds the true subsector of every tender, for the classifier
 
 **Blindness:**
 
-- The anomaly positions depend on `HENA_SYNTH_SEED`, which lives only in `.env`. It isn't
-  in git and isn't passed to any container. Tests use a different, public seed.
+- The anomaly positions depend on the secret seed (`HENA_SYNTH_SEED` for v1,
+  `HENA_SYNTH_SEED_V2` for v2), which lives only in `.env`. It isn't in git and isn't
+  passed to any container. Tests use a different, public seed.
 - The answer key is written to `data/benchmark/`. That's never next to the dataset (the
   generator refuses), never committed, and **never mounted into the backend container**.
   The backend only gets `./data/synthetic` read-only.
@@ -96,6 +112,58 @@ The answer key also holds the true subsector of every tender, for the classifier
 - The generator code shows *which kinds* of anomalies exist (they are the standard red
   flags anyway). Only the seed reveals *where* they are. The planned benchmark evaluation
   script will be the only reader of the answer key.
+
+## Company ownership (v2)
+
+There are **no real ownership statistics** to calibrate against: the Mendeley and KPP data
+have no owners, and real company registers were not used. Everything in this section is
+an **assumption**, chosen to be plausible and simple, and set in one place
+(`OWNERS_PER_COMPANY` … `FAKE_COMPETITION_MARKUP` in `synthetic/generate.py`).
+
+- **Owners are anonymous codes only**, `P-0001` … `P-0546`. No name exists anywhere,
+  real or invented. Codes are numbered in random order, so a code's number says nothing
+  about its role. The app never shows a code: only "pronar i përbashkët" (shared owner).
+  Tests check the format in both the test data and the app's dataset files.
+- **Owners per company:** 1 (62%), 2 (30%) or 3 (8%) before holdings are added. In the
+  v2 dataset: 201 companies with 1 owner, 121 with 2, 43 with 3 (88% have 1–2). A company
+  that joins a holding while already at 3 owners swaps out an individual owner.
+- **Legitimate shared ownership (holding groups):** about **10%** of companies (target
+  37 of 365) belong to a holding group of 2 (60%), 3 (30%) or 4 (10%) companies sharing one
+  owner. Members are chosen **at random**, but only among companies that **never bid
+  in the same tender**. Assumption: a legitimate group submits one offer per tender, not
+  several competing ones. A side effect is that groups often span different markets,
+  e.g. a pharmacy supplier and a cleaning company.
+- **In the v2 dataset** (counted from the dataset, not the answer key): 546 owner codes,
+  24 of them shared; 50 companies (14%) share an owner with at least one other company.
+- So **outside the planted tenders, companies with a shared owner never bid against
+  each other.** `test_shared_owner_bidding_happens_only_in_planted_tenders` checks this.
+
+### Fake competition (7th anomaly type, v2 only)
+
+Companies with a shared owner bidding against each other in the same tender: the
+tender only looks competitive.
+
+- Target: one pair per 50 companies (7 for 365 companies; fewer if not enough companies
+  qualify). The **winner** must have at least 3
+  wins that are not part of any other planted anomaly, and must not win any other
+  planted tender. Its **sister** company must be active in one of the winner's
+  subsectors and must never have bid against it before. Neither may be in a
+  legitimate holding.
+- In 2–5 of the winner's tenders, the sister submits a **cover bid** 2–10% above the
+  winning bid (it loses; the winner and the winning bid stay the same). The two get a
+  new shared owner.
+- Tenders already used by another anomaly are never touched, and neither are companies
+  that won another planted tender. So the other six types keep exactly their planted
+  structure.
+
+**What this means for benchmarking.** By construction, *every* tender where companies
+with a shared owner bid against each other is a planted fake-competition tender. Anyone
+who has the ownership data and runs the graph can therefore list them: **the positions
+of this type are not blind**, unlike the other six. It checks that the whole chain
+(ownership → graph → signal → risk model v2) works, not how good a detection method is.
+To make it harder, a later version could let some legitimate sister companies bid
+against each other too, at an assumed rate. That is a decision for the team.
+
 
 ## No real names: tests
 
@@ -133,9 +201,12 @@ Methodology page.
 # 1. (only if the real aggregates should be refreshed; needs the local raw files)
 PYTHONPATH=pipeline python -m hena_pipeline.calibrate data/raw synthetic/calibration.json
 PYTHONPATH=pipeline python -m hena_pipeline.blocklist data/raw synthetic/real_names_blocklist.txt
-# 2. generate (seed from .env)
-HENA_SYNTH_SEED=... python -m synthetic.generate
-python -m pytest synthetic/tests          # includes the real-name checks on the app dataset
-# 3. load into the running stack
-docker compose exec backend python -m app.synthetic_load /data/synthetic/dataset.json
+# 2. generate v2 (new secret seed from .env; writes dataset_v2.json + answer_key_v2.json)
+HENA_SYNTH_SEED="$(grep '^HENA_SYNTH_SEED_V2=' .env | cut -d= -f2-)" python -m synthetic.generate
+#    (v1 exactly as before: --no-ownership --out data/synthetic/dataset.json
+#     --answer-key data/benchmark/answer_key.json with HENA_SYNTH_SEED)
+python -m pytest synthetic/tests          # includes the real-name checks on the app datasets
+# 3. load into the running stack, then recompute the graph
+docker compose exec backend python -m app.synthetic_load /data/synthetic/dataset_v2.json
+docker compose exec backend python -m app.graph.run
 ```

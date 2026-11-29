@@ -6,12 +6,14 @@
 
 The graph looks at **who wins from whom**. It draws every institution and every company
 that won a tender as a dot. A line joins an institution and a company when that company
-won at least one of its tenders. From this picture it computes three things:
+won at least one of its tenders. From this picture it computes four things:
 
 - **groups** (communities) of buyers and suppliers that mostly deal with each other
 - **concentration**: how much of each institution's money goes to its top suppliers
 - **possible bid rotation**: pairs of companies that take turns winning at the same
   buyer but never bid against each other
+- **shared owners** (*pronar i përbashkët*): sister companies, and tenders where sister
+  companies bid against each other
 
 The results are stored as **network signals** per tender, company and institution, in
 their own tables. They **do not change the v1 risk score**; they are inputs for risk
@@ -33,8 +35,8 @@ docker compose exec backend python -m app.graph.run
 2. **Build the network** (`network.py`). It is **bipartite**: lines only go between an
    institution and a company, never institution–institution or company–company. Each
    line has two weights: `wins` (how many tenders) and `value` (sum of winning bids).
-   Companies that never won (62 of 365) have no line, so they are not drawn, but their
-   bids still count for the rotation check.
+   Companies that never won have no line, so they are not drawn (exception: step 7),
+   but their bids still count for the rotation and shared-owner checks.
 3. **Find communities** with **Louvain** (`network.py: communities`). Louvain starts with
    every dot in its own group. It then moves dots between groups, and merges groups,
    for as long as that raises **modularity**. Modularity is the share of line weight
@@ -77,14 +79,23 @@ docker compose exec backend python -m app.graph.run
      pairs
    - **per institution:** concentration (above), community, rotation pairs
    - **rotation pairs** and **run** summary (`network_runs`)
+   - **shared owners** (migration 0005): per company, the number of sister companies
+     and the number of tenders where it bid together with one; per tender,
+     `shared_owner_cobid` and the sister pairs that bid in it
 
-   Each row carries the graph version, e.g. `graph-1.0-ecaa717a83`, a hash of the
-   settings in `config.py`.
+   Each row carries the graph version, e.g. `graph-1.1-1004e5db3c`, a hash of the
+   settings in `config.py` and the code version (1.1 added shared owners).
 7. **Layout for the page** (`network.py: layout`). Each community gets a disc sized by its
    number of members. The discs are placed on a spiral, largest in the middle, without
    overlapping. Inside each disc a spring layout (linked dots pull together, all dots
    push apart) arranges the members. Positions are stored, so the page doesn't recompute
-   them.
+   them. A company that never won but has a sister company in the graph is drawn right
+   next to that sister, in its community, so the shared-owner line is visible (11 such
+   companies in v2).
+8. **Shared owners** (`ownership.py`). Two companies are *sisters* when they have at
+   least one owner key in common in `company_owner_links`. For every tender, check
+   whether two of its bidders are sisters. The owner key is only used for matching: the
+   API and the page never show it, only which companies share an owner.
 
 ### API and page
 
@@ -93,8 +104,8 @@ All endpoints need a login. They read the latest run.
 | Endpoint | Returns |
 |---|---|
 | `GET /api/network/summary` | version, summary numbers, settings, `owner_data` |
-| `GET /api/network/graph` | nodes (with community and position), edges (wins, value), communities |
-| `GET /api/network/companies/{id}` | company signals, top buyers, rotation pairs, owner note |
+| `GET /api/network/graph` | nodes (with community and position), edges (wins, value), `owner_edges` (sister companies), communities |
+| `GET /api/network/companies/{id}` | company signals, top buyers, rotation pairs, `shared_owner_with` (sister companies and the tenders where both bid) |
 | `GET /api/network/institutions/{id}` | concentration, top suppliers, flagged rotation pairs |
 | `GET /api/network/rotation?flagged_only=true` | rotation pairs: flagged first, then nearest misses |
 | `GET /api/network/concentration` | most concentrated institutions (≥ 5 tenders), by HHI |
@@ -104,21 +115,35 @@ The page **Rrjeti** (`/rrjeti`) draws the network with each community in its own
 - Clicking a group chip zooms to that cluster and fades the rest.
 - Clicking a dot (or finding it with the search box) highlights its lines and opens its
   details on the right.
+- Dashed orange lines join companies with a shared owner. In a company's details:
+  **"Pronar i përbashkët me: …"** lists the sister companies (click one to jump to it),
+  with a warning badge when they bid against each other.
 - Under the graph are the rotation table (with *why not* for near misses) and the
   concentration table.
 
-## Shared owners: not available
+## Shared owners
 
-The schema has a place for shared owners (`company_owner_links`, a keyed hash, shown only
-as *"pronar i përbashkët"*). **The synthetic data has no owner information: the table is
-empty** (`owner_links = 0` in every run). So the graph has **no shared-owner links**, and
-none were invented. The API returns `owner_data.available = false` with a note, and the
-page shows *"Pa të dhëna për pronarët"*. With real ownership data, owner links would be
-the strongest network signal. Two "competitors" with the same owner is a classic red flag.
+**v1 data had no owner information** (`company_owner_links` was empty), so the first graph
+version showed *"Pa të dhëna për pronarët"* and invented nothing.
 
-## What it found on the app's synthetic data
+**The v2 synthetic dataset has anonymous owners** (`P-0047`-style codes, never names; all
+assumptions are in [synthetic-data.md](../synthetic-data.md#company-ownership-v2)).
+They are loaded into `company_owner_links`, so the page shows shared-owner links and
+company details list sister companies. Run `graph-1.1-1004e5db3c` on v2:
 
-Run `graph-1.0-ecaa717a83`, 4,413 tenders:
+- 572 owner links; **28 sister pairs**, all drawn on the page
+- **28 tenders** where sister companies bid against each other
+
+**Careful:** in the v2 generator, sister companies *only* bid against each other in the
+planted "fake competition" tenders (legitimate holdings never compete, by assumption).
+So this signal finds that anomaly type by construction. It shows that the chain works
+(ownership → graph → signal), not that the method is good. The answer key was not read
+to check it.
+
+## What it found on the v1 synthetic data (first run)
+
+These are the numbers from the review of the first graph version, on the v1 dataset (now
+replaced in the database by v2, see below). Run `graph-1.0-ecaa717a83`, 4,413 tenders:
 
 - **Network:** 408 dots (105 institutions with tenders + 303 companies that won), 2,199
   lines.
@@ -158,6 +183,17 @@ Run `graph-1.0-ecaa717a83`, 4,413 tenders:
 rows was identical before and after the graph run (4,413 scores, 30,891 flags), and a test
 checks the same on every CI run.
 
+### On the v2 dataset (in the app now)
+
+Run `graph-1.1-1004e5db3c`, 4,415 tenders, new secret seed:
+
+- 418 dots (107 institutions, 300 companies that won, 11 non-winning companies drawn
+  next to a sister), 2,418 win lines, 28 shared-owner lines
+- 13 communities, modularity 0.22
+- **Bid rotation: 18 pairs flagged (86 tenders)** with the unchanged defaults. This has
+  not been compared with anything. Whether these are planted rotations is for the
+  risk-model-v2 evaluation to find out, after a freeze.
+
 ## How blind is this?
 
 - The benchmark answer key was **not read**. No graph result was compared with it.
@@ -178,7 +214,16 @@ checks the same on every CI run.
   Both fixes follow from the definition, but they were made with the output in view. Say
   so if asked.
 - Risk model v2 must be evaluated on a **newly generated dataset with a new secret
-  seed**, as the benchmark report already requires.
+  seed**, as the benchmark report already requires. **That dataset now exists (v2):**
+  - It uses a new seed (`HENA_SYNTH_SEED_V2`) and its own answer key
+    (`answer_key_v2.json`). Nobody has read the key.
+  - The rotation thresholds were not changed for v2.
+  - The fake-competition planting was added without reading the existing planting
+    code. Only the few lines that define how an anomaly is recorded were read (they
+    also show the first lines of the rigged-single-bid planting).
+  - Exception, by design: the **positions of the fake-competition type can be derived
+    from the ownership data** (see [Shared owners](#shared-owners)). The other six types
+    stay blind.
 
 ## Why these methods
 
@@ -206,8 +251,12 @@ checks the same on every CI run.
 1. **Synthetic data.** The network's shape comes from the generator: buyers get
    "favourite" suppliers, and losing bidders are drawn from the market. Real networks
    will look different.
-2. **No ownership data.** The strongest network signal (shared owners) isn't possible
-   here.
+2. **Ownership is assumed, not calibrated.** The v2 owners are synthetic, built on
+   documented assumptions (no real ownership statistics exist for calibration). In v2,
+   sister companies compete only in planted tenders, so the shared-owner signal is
+   perfect there by construction. Real data would be messier: owners change over time,
+   registers are incomplete, and some related companies bid separately for honest
+   reasons.
 3. **Louvain on a bipartite graph** uses ordinary modularity. A bipartite version
    (Barber 2007) exists but isn't in networkx. Louvain can also give slightly different
    groups for different seeds; we fix the seed and report the modularity. 0.23 means

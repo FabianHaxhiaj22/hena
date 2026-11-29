@@ -21,7 +21,9 @@ No real record is copied or loaded. The app shows one line in the footer,
 the method and the source attribution on the **Metodologjia** page.
 
 Anomalies are planted blindly for benchmarking: their positions depend on a secret seed, and
-the answer key lives in a separate file the scoring code never reads. Tests make sure no real
+the answer key lives in a separate file the scoring code never reads. The current dataset
+(v2) also gives every company anonymous owners (codes like `P-0047`, never names) and
+plants a seventh anomaly, "fake competition" between companies with a shared owner. Tests make sure no real
 institution, place or company name and no real NIPT appears in the data or the UI.
 Details: [docs/synthetic-data.md](docs/synthetic-data.md).
 
@@ -97,8 +99,8 @@ docker compose up --build
 Then generate and load the synthetic data (see [docs/synthetic-data.md](docs/synthetic-data.md)):
 
 ```sh
-HENA_SYNTH_SEED=<from .env> python -m synthetic.generate      # writes data/synthetic + data/benchmark
-docker compose exec backend python -m app.synthetic_load /data/synthetic/dataset.json
+HENA_SYNTH_SEED=<HENA_SYNTH_SEED_V2 from .env> python -m synthetic.generate   # v2: dataset_v2.json + answer_key_v2.json
+docker compose exec backend python -m app.synthetic_load /data/synthetic/dataset_v2.json
 docker compose exec backend python -m app.risk.run      # risk model v1 scores
 docker compose exec backend python -m app.graph.run     # company graph (network signals)
 ```

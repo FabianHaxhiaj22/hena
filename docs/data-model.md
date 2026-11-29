@@ -22,6 +22,8 @@ in migration 0003.
 * Company owners and administrators are reduced to `company_owner_links.owner_key`, an
   HMAC of the normalized name computed with `HENA_OWNER_HASH_KEY`. Two companies with the
   same key share an owner. The UI shows this only as **"pronar i përbashkët"**.
+* The synthetic v2 dataset fills `owner_key` with anonymous codes (`P-0047`); no name,
+  real or invented, ever exists. The key is never shown in the app or returned by the API.
 * A test ([backend/tests/test_schema.py](../backend/tests/test_schema.py)) fails if any
   column name suggests personal data (email, phone, address, person, official, …).
 
@@ -54,13 +56,14 @@ inputs for a later risk model v2. `model_version` is the graph version (`graph-1
 | Table | Purpose |
 |---|---|
 | `network_runs` | One row per graph run: version, configuration, summary (communities, modularity, flagged pairs, `owner_links`) |
-| `network_tender_signals` | Per tender: winner's and buyer's community, winner's share of the buyer's spending, buyer concentration (top-3 share, HHI), rotation flag, score, partner and evidence |
-| `network_company_signals` | Per company: community, number of buyers, wins, bids, value won, largest share held at one buyer, distinct co-bidders, rotation pairs, layout position |
+| `network_tender_signals` | Per tender: winner's and buyer's community, winner's share of the buyer's spending, buyer concentration (top-3 share, HHI), rotation flag, score, partner and evidence, `shared_owner_cobid` + `shared_owner_pairs` (sister companies bidding in it, migration 0005) |
+| `network_company_signals` | Per company: community, number of buyers, wins, bids, value won, largest share held at one buyer, distinct co-bidders, rotation pairs, sister companies (`shared_owner_companies`) and tenders bid together with one (`shared_owner_cobids`, migration 0005), layout position |
 | `network_institution_signals` | Per institution: community, tenders, spending, suppliers, top-1 / top-3 share, HHI, effective suppliers, rotation pairs, layout position |
 | `network_rotation_pairs` | Every pair of companies that both won ≥ 2 tenders at one buyer in one subsector, with the rotation checks and `flagged` |
 
-`company_owner_links` is empty for the synthetic data, so the graph has no shared-owner
-edges; the API and the page say so.
+`company_owner_links` was empty for the v1 synthetic data (no shared-owner edges; the
+page said so). The v2 dataset fills it with anonymous owner codes, so the graph shows
+sister companies and flags tenders where they bid against each other.
 
 ## Subsectors
 
