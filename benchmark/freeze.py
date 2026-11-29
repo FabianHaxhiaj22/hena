@@ -29,6 +29,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FREEZE = Path(__file__).with_name("freeze.json")
+# Code the risk model's outputs depend on (v2 uses the graph's rotation and owner code).
+MODEL_CODE = ("backend/app/risk", "backend/app/graph")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -53,14 +55,16 @@ def main(argv: list[str] | None = None) -> None:
         ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True
     ).stdout.strip()
     dirty = subprocess.run(
-        ["git", "status", "--porcelain", "--", "backend/app/risk"],
+        ["git", "status", "--porcelain", "--", *MODEL_CODE],
         cwd=ROOT,
         capture_output=True,
         text=True,
         check=True,
     ).stdout.strip()
     if dirty:
-        raise SystemExit("Uncommitted changes in backend/app/risk: commit the model first.")
+        raise SystemExit(
+            f"Uncommitted changes in {' or '.join(MODEL_CODE)}: commit the model first."
+        )
     manifest = {
         "frozen_at": datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
         "model_version": scores["model_version"],
