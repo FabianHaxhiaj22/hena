@@ -89,6 +89,11 @@ def test_template_uses_only_facts(tender_id):
     text = " ".join(paras)
     assert f["tender"]["title"] in text and f["tender"]["institution"] in text
     assert "93 pikë nga 100" in text and "6 nga 8 tenderë (75%)" in text
+    assert (
+        template.pct(0.9975) == "99,8%"
+        and template.pct(0.5) == "50%"
+        and template.pct(1.0) == "100%"
+    )
     assert "Ofertoi vetëm një kompani." in text
     assert paras[-1] == template.DISCLAIMER
     # The template's own numbers pass the grounding check.

@@ -14,7 +14,11 @@ def num(v: float | None) -> str:
 
 
 def pct(v: float) -> str:
-    return f"{v * 100:.0f}%"
+    """Whole percent, but one decimal near 100% so 99.75% is not shown as 100%."""
+    p = v * 100
+    if 99.5 <= p < 100:
+        return f"{p:.1f}%".replace(".", ",")
+    return f"{p:.0f}%"
 
 
 def paragraphs(f: dict) -> list[str]:
@@ -43,8 +47,9 @@ def paragraphs(f: dict) -> list[str]:
     risk = f.get("risk")
     if risk:
         text = (
-            f"Modeli i rrezikut i jep {risk['score']} pikë nga 100: ky tender duket më i pazakontë "
-            f"se {risk['score']}% e tenderëve në nënsektorin {risk['subsector']}."
+            f"Modeli i rrezikut i jep {risk['score']} pikë nga 100. Kjo është një renditje brenda "
+            f"nënsektorit {risk['subsector']}: sa më afër 100, aq më shumë sinjale rreziku ka "
+            f"tenderi krahasuar me të tjerët."
         )
         reasons = [r for r in risk["reasons"] if r["kind"] != "none"]
         if reasons:
@@ -92,7 +97,7 @@ def paragraphs(f: dict) -> list[str]:
                 )
         if doc.get("tailored"):
             n = len(doc["tailored"])
-            quoted = "; ".join(f"«{r['text']}»" for r in doc["tailored"])
+            quoted = "; ".join(f"«{r['text'].rstrip('.')}»" for r in doc["tailored"])
             d.append(
                 f"Dokumenti ka {n} kërkesë që duket e përshtatur për një furnitor të vetëm: "
                 f"{quoted}."
