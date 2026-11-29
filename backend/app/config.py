@@ -46,11 +46,13 @@ class Settings(BaseSettings):
     )
 
     # LLM (document analysis, "Ma shpjego"). Without an API key everything uses the
-    # rule-based / template fallbacks. Provider: "anthropic" (default when a key is set)
-    # or "none" to force the fallbacks. The key is never logged or returned by the API.
+    # rule-based / template fallbacks. Provider: "gemini" (default; key from GEMINI_API_KEY
+    # or HENA_LLM_API_KEY), "anthropic", or "none" to force the fallbacks. The key is
+    # never logged or returned by the API.
     llm_provider: str = Field(default="", alias="HENA_LLM_PROVIDER")
     llm_api_key: SecretStr | None = Field(default=None, alias="HENA_LLM_API_KEY")
     llm_model: str = Field(default="", alias="HENA_LLM_MODEL")
+    gemini_api_key: SecretStr | None = Field(default=None, alias="GEMINI_API_KEY")
 
 
 @lru_cache

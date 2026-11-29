@@ -14,3 +14,6 @@ scikit-learn==1.9.1
 shap==0.54.1
 # Company graph (Phase 3)
 networkx==3.6.1
+# LLM providers (Phase 3.3; optional at runtime: without a key nothing calls them)
+google-genai==3.3.0
+anthropic==2.8.0
