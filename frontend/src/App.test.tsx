@@ -170,3 +170,171 @@ describe("admin user management", () => {
     expect(screen.getByRole("button", { name: /Krijo llogarinë/ })).toBeDisabled();
   });
 });
+
+describe("network page", () => {
+  const summary = {
+    computed: true,
+    model_version: "graph-1.0-test",
+    stats: {
+      institutions: 2,
+      companies_in_graph: 3,
+      companies_total: 4,
+      edges: 4,
+      communities: 2,
+      largest_community: 3,
+      modularity: 0.31,
+      candidate_pairs: 1,
+      flagged_pairs: 0,
+      rotation_tenders: 0,
+      owner_links: 0,
+    },
+    config: {
+      rotation: { min_wins_each: 2, max_co_bids: 0, min_alternation: 0.5, max_p_no_meeting: 0.25 },
+      top_k: 3,
+    },
+    owner_data: {
+      available: false,
+      links: 0,
+      note: "Të dhënat sintetike nuk kanë informacion për pronarët e kompanive.",
+    },
+  };
+  const node = (id: string, name: string, community: number, x: number, y: number) => ({
+    id,
+    kind: id.startsWith("i:") ? "institution" : "company",
+    entity_id: Number(id.slice(2)),
+    name,
+    community,
+    x,
+    y,
+    wins: 3,
+    value: 1000,
+    rotation_pairs: 0,
+  });
+  const graph = {
+    model_version: "graph-1.0-test",
+    nodes: [
+      node("i:1", "Spitali Rajonal Verintina", 0, 0.1, 0.1),
+      node("c:10", "Floraquisara Farma SHPK", 0, 0.2, 0.15),
+      node("c:11", "Mirelvento Med SHPK", 0, 0.15, 0.3),
+      node("i:2", "Qendra Shëndetësore Tavoreni", 1, 0.8, 0.8),
+      node("c:12", "Zantoruma Lab SHPK", 1, 0.9, 0.7),
+    ],
+    edges: [
+      { source: "i:1", target: "c:10", wins: 2, value: 600 },
+      { source: "i:1", target: "c:11", wins: 1, value: 400 },
+      { source: "i:2", target: "c:12", wins: 3, value: 900 },
+      { source: "i:2", target: "c:10", wins: 1, value: 100 },
+    ],
+    communities: [
+      { id: 0, size: 3, institutions: 1, companies: 2, internal_wins: 3, internal_value: 1000, share_of_wins: 0.43, rotation_pairs: 0 },
+      { id: 1, size: 2, institutions: 1, companies: 1, internal_wins: 3, internal_value: 900, share_of_wins: 0.43, rotation_pairs: 0 },
+    ],
+    owner_data: summary.owner_data,
+  };
+  const candidate = {
+    id: 5,
+    company_a: { id: 10, name: "Floraquisara Farma SHPK" },
+    company_b: { id: 11, name: "Mirelvento Med SHPK" },
+    institution: { id: 1, name: "Spitali Rajonal Verintina" },
+    subsector: { code: "laboratori", name: "Laboratori" },
+    cell_tenders: 6,
+    wins_a: 2,
+    wins_b: 2,
+    bids_a: 3,
+    bids_b: 2,
+    co_bids_cell: 1,
+    co_bids_market: 1,
+    alternation: 1,
+    p_no_meeting: 0.4,
+    joint_share: 0.67,
+    score: 0.6,
+    flagged: false,
+  };
+  const company = {
+    kind: "company",
+    id: 10,
+    name: "Floraquisara Farma SHPK",
+    nipt: "SIN0000010",
+    signals: {
+      community: 0,
+      n_buyers: 2,
+      wins: 3,
+      bids: 5,
+      win_rate: 0.6,
+      total_value: 700,
+      top_buyer_share: 0.6,
+      n_co_bidders: 4,
+      rotation_pairs: 0,
+      max_rotation_score: null,
+    },
+    buyers: [{ id: 1, name: "Spitali Rajonal Verintina", wins: 2, value: 600, share: 0.6 }],
+    rotation: [],
+    owner_data: summary.owner_data,
+  };
+
+  function networkApi(extra: Record<string, Handler> = {}) {
+    return mockApi({
+      "GET /api/auth/me": () => ({ status: 200, body: admin }),
+      "GET /api/network/summary": () => ({ status: 200, body: summary }),
+      "GET /api/network/graph": () => ({ status: 200, body: graph }),
+      "GET /api/network/rotation?flagged_only=true&limit=50": () => ({ status: 200, body: [] }),
+      "GET /api/network/rotation?flagged_only=false&limit=8": () => ({
+        status: 200,
+        body: [candidate],
+      }),
+      "GET /api/network/concentration?limit=10": () => ({ status: 200, body: [] }),
+      "GET /api/network/companies/10": () => ({ status: 200, body: company }),
+      ...extra,
+    });
+  }
+
+  it("draws the network, highlights a cluster and shows a node's details on click", async () => {
+    const calls = networkApi();
+    const user = userEvent.setup();
+    renderAt("/rrjeti");
+    expect(await screen.findByRole("heading", { name: "Rrjeti" })).toBeInTheDocument();
+    expect(screen.getByText("Pa të dhëna për pronarët")).toBeInTheDocument();
+    expect(screen.getAllByText(/Rezultati tregon sinjale rreziku, jo provë korrupsioni/).length).toBeGreaterThan(0);
+
+    const node = await screen.findByRole("button", { name: "Kompani: Floraquisara Farma SHPK" });
+    expect(screen.getByRole("button", { name: "Institucion: Spitali Rajonal Verintina" })).toBeInTheDocument();
+
+    // Highlight a cluster.
+    const chip = screen.getByRole("button", { name: /Grupi 2/ });
+    await user.click(chip);
+    expect(chip).toHaveAttribute("aria-pressed", "true");
+    const zantoruma = screen.getByRole("button", { name: "Kompani: Zantoruma Lab SHPK" });
+    expect(zantoruma).toHaveAttribute("fill-opacity", "0.95");
+    expect(node).toHaveAttribute("fill-opacity", "0.15");
+
+    // Click a node: its details load, and the cluster filter is released.
+    await user.click(node);
+    expect(await screen.findByRole("heading", { name: "Floraquisara Farma SHPK" })).toBeInTheDocument();
+    expect(calls.some((c) => c.key === "GET /api/network/companies/10")).toBe(true);
+    expect(screen.getByText(/NIPT SIN0000010/)).toBeInTheDocument();
+    expect(screen.getByText("nuk ka të dhëna.")).toBeInTheDocument();
+    expect(node).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Të gjitha" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("explains why no rotation pair is flagged", async () => {
+    networkApi();
+    renderAt("/rrjeti");
+    expect(
+      await screen.findByText("Asnjë çift nuk i plotëson të gjitha kriteret"),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/kanë ofertuar 1 herë në të njëjtin tender/)).toBeInTheDocument();
+    expect(screen.getByText(/mund të jetë rastësi/)).toBeInTheDocument();
+  });
+
+  it("says when the network has not been computed yet", async () => {
+    networkApi({
+      "GET /api/network/summary": () => ({
+        status: 200,
+        body: { computed: false, model_version: null, stats: null, owner_data: null },
+      }),
+    });
+    renderAt("/rrjeti");
+    expect(await screen.findByText("Rrjeti nuk është llogaritur ende")).toBeInTheDocument();
+  });
+});

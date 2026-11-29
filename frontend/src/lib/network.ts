@@ -1,0 +1,190 @@
+/** Types of the company-graph API (/api/network/*). */
+
+export type NodeKind = "institution" | "company";
+
+export interface OwnerData {
+  available: boolean;
+  links: number;
+  note: string | null;
+}
+
+export interface GraphNode {
+  id: string; // "i:12" or "c:40"
+  kind: NodeKind;
+  entity_id: number;
+  name: string;
+  community: number;
+  x: number;
+  y: number;
+  wins: number;
+  value: number;
+  rotation_pairs: number;
+}
+
+export interface GraphEdge {
+  source: string;
+  target: string;
+  wins: number;
+  value: number;
+}
+
+export interface Community {
+  id: number;
+  size: number;
+  institutions: number;
+  companies: number;
+  internal_wins: number;
+  internal_value: number;
+  share_of_wins: number;
+  rotation_pairs: number;
+}
+
+export interface NetworkGraph {
+  model_version: string;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  communities: Community[];
+  owner_data: OwnerData;
+}
+
+export interface NetworkSummary {
+  computed: boolean;
+  model_version: string | null;
+  computed_at?: string;
+  stats: {
+    institutions: number;
+    companies_in_graph: number;
+    companies_total: number;
+    edges: number;
+    communities: number;
+    largest_community: number;
+    modularity: number;
+    candidate_pairs: number;
+    flagged_pairs: number;
+    rotation_tenders: number;
+    owner_links: number;
+  } | null;
+  config?: {
+    rotation: {
+      min_wins_each: number;
+      max_co_bids: number;
+      min_alternation: number;
+      max_p_no_meeting: number;
+    };
+    top_k: number;
+  };
+  owner_data: OwnerData | null;
+}
+
+export interface Ref {
+  id: number;
+  name: string;
+}
+
+export interface RotationPair {
+  id: number;
+  company_a: Ref;
+  company_b: Ref;
+  institution: Ref;
+  subsector: { code: string; name: string };
+  cell_tenders: number;
+  wins_a: number;
+  wins_b: number;
+  bids_a: number;
+  bids_b: number;
+  co_bids_cell: number;
+  co_bids_market: number;
+  alternation: number;
+  p_no_meeting: number;
+  joint_share: number;
+  score: number;
+  flagged: boolean;
+}
+
+export interface Counterpart {
+  id: number;
+  name: string;
+  wins: number;
+  value: number;
+  share: number | null;
+}
+
+export interface CompanyDetail {
+  kind: "company";
+  id: number;
+  name: string;
+  nipt: string | null;
+  signals: {
+    community: number | null;
+    n_buyers: number;
+    wins: number;
+    bids: number;
+    win_rate: number | null;
+    total_value: number;
+    top_buyer_share: number | null;
+    n_co_bidders: number;
+    rotation_pairs: number;
+    max_rotation_score: number | null;
+  } | null;
+  buyers: Counterpart[];
+  rotation: RotationPair[];
+  owner_data: OwnerData;
+}
+
+export interface InstitutionDetail {
+  kind: "institution";
+  id: number;
+  name: string;
+  city: string | null;
+  signals: {
+    community: number | null;
+    n_tenders: number;
+    total_value: number;
+    n_suppliers: number;
+    top1_share: number | null;
+    top_k: number;
+    topk_share: number | null;
+    hhi: number | null;
+    effective_suppliers: number | null;
+    top1_share_count: number | null;
+    rotation_pairs: number;
+  } | null;
+  suppliers: Counterpart[];
+  rotation: RotationPair[];
+}
+
+export interface ConcentrationRow {
+  institution: Ref;
+  community: number | null;
+  n_tenders: number;
+  total_value: number;
+  n_suppliers: number;
+  top1: { id: number | null; name: string | null; share: number | null };
+  top_k: number;
+  topk_share: number | null;
+  hhi: number | null;
+  effective_suppliers: number | null;
+}
+
+/** Categorical colours for the largest communities; the rest share a neutral grey. */
+export const COMMUNITY_COLORS = [
+  "#4e79a7",
+  "#f28e2b",
+  "#e15759",
+  "#59a14f",
+  "#b07aa1",
+  "#76b7b2",
+  "#edc948",
+  "#ff9da7",
+  "#9c755f",
+  "#7f8c9a",
+];
+
+export function communityColor(id: number | null | undefined): string {
+  if (id === null || id === undefined) return "#9aa3b2";
+  return COMMUNITY_COLORS[id] ?? "#9aa3b2";
+}
+
+/** People count from 1; community 0 is shown as "Grupi 1". */
+export const communityLabel = (id: number | null | undefined) =>
+  id === null || id === undefined ? "—" : `Grupi ${id + 1}`;

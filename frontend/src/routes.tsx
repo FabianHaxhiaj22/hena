@@ -5,6 +5,7 @@ import { AccountPage, ChangePasswordPage } from "./pages/ChangePasswordPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MethodologyPage } from "./pages/MethodologyPage";
+import { NetworkPage } from "./pages/NetworkPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { AdminUsersPage } from "./pages/UsersPage";
 
@@ -16,6 +17,7 @@ export const routes: RouteObject[] = [
     element: <ProtectedApp />,
     children: [
       { index: true, element: <DashboardPage /> },
+      { path: "rrjeti", element: <NetworkPage /> },
       { path: "admin/perdoruesit", element: <AdminUsersPage /> },
       { path: "metodologjia", element: <MethodologyPage /> },
       { path: "llogaria", element: <AccountPage /> },

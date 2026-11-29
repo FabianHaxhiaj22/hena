@@ -1,4 +1,15 @@
-import { BookOpen, LayoutDashboard, LogOut, Menu, Moon, Sun, UserCog, Users, X } from "lucide-react";
+import {
+  BookOpen,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Moon,
+  Network,
+  Sun,
+  UserCog,
+  Users,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { FooterNotice, Wordmark } from "../components/Brand";
@@ -16,6 +27,7 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { to: "/", label: "Paneli", icon: LayoutDashboard },
+  { to: "/rrjeti", label: "Rrjeti", icon: Network },
   { to: "/admin/perdoruesit", label: "Përdoruesit", icon: Users, adminOnly: true },
   { to: "/metodologjia", label: "Metodologjia", icon: BookOpen },
   { to: "/llogaria", label: "Llogaria ime", icon: UserCog },
