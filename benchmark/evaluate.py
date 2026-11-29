@@ -197,7 +197,10 @@ def pct(x: float | None) -> str:
 
 
 def report_md(
-    res: dict, manifest: dict, title: str = "Risk model: blind benchmark on the synthetic data"
+    res: dict,
+    manifest: dict,
+    title: str = "Risk model: blind benchmark on the synthetic data",
+    include_subsector: bool = True,
 ) -> str:
     s = res["rankings"]["score"]
     lines = [
@@ -285,24 +288,25 @@ def report_md(
             f"{pct(r['recall_at_k'][k10])} | {r['auc']:.3f} |"
         )
     sub = res["subsector"]
-    lines += [
-        "",
-        "## Subsector rules vs. true subsector",
-        "",
-        f"Accuracy of the keyword/CPV rules: **{pct(sub['accuracy'])}**. Rows = true, "
-        "columns = assigned.",
-        "",
-        "| true \\ assigned | "
-        + " | ".join(SUBSECTOR_NAMES.get(x, x) for x in sub["labels"])
-        + " | Recall |",
-        "|---|" + "---|" * (len(sub["labels"]) + 1),
-    ]
-    for a in sub["labels"]:
-        lines.append(
-            f"| {SUBSECTOR_NAMES.get(a, a)} | "
-            + " | ".join(str(sub["confusion"][a].get(b, 0)) for b in sub["labels"])
-            + f" | {pct(sub['recall'][a])} |"
-        )
+    if include_subsector:
+        lines += [
+            "",
+            "## Subsector rules vs. true subsector",
+            "",
+            f"Accuracy of the keyword/CPV rules: **{pct(sub['accuracy'])}**. Rows = true, "
+            "columns = assigned.",
+            "",
+            "| true \\ assigned | "
+            + " | ".join(SUBSECTOR_NAMES.get(x, x) for x in sub["labels"])
+            + " | Recall |",
+            "|---|" + "---|" * (len(sub["labels"]) + 1),
+        ]
+        for a in sub["labels"]:
+            lines.append(
+                f"| {SUBSECTOR_NAMES.get(a, a)} | "
+                + " | ".join(str(sub["confusion"][a].get(b, 0)) for b in sub["labels"])
+                + f" | {pct(sub['recall'][a])} |"
+            )
     if res["by_rule"]:
         lines += [
             "",
@@ -336,6 +340,9 @@ def main() -> None:
     ap.add_argument("--rule-type", action="append", default=[], help="see the module docstring")
     ap.add_argument("--dataset", type=Path, help="dataset file, for the rule section")
     ap.add_argument("--title", default="Risk model: blind benchmark on the synthetic data")
+    ap.add_argument(
+        "--no-subsector", action="store_true", help="leave out the subsector confusion matrix"
+    )
     args = ap.parse_args()
     frozen = verify_freeze(args.scores, args.freeze)  # before touching the answer key
     key = json.loads(args.answer_key.read_text(encoding="utf-8"))
@@ -345,7 +352,9 @@ def main() -> None:
     dataset = json.loads(args.dataset.read_text(encoding="utf-8")) if args.dataset else None
     res = evaluate(frozen["scores"], key, tuple(args.rule_type), dataset)
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(report_md(res, frozen["manifest"], args.title), encoding="utf-8")
+    args.report.write_text(
+        report_md(res, frozen["manifest"], args.title, not args.no_subsector), encoding="utf-8"
+    )
     s = res["rankings"]["score"]
     print(
         f"planted {res['n_planted']}/{res['n_tenders']} | precision@{res['n_planted']} "
