@@ -190,6 +190,23 @@ def test_tender_detail(admin_client, data):
     assert admin_client.get("/api/tenders/999999").status_code == 404
 
 
+def test_bid_ratio_is_not_rounded_before_the_page_rounds_it(admin_client, data):
+    """0.99746 must reach the page as 0.99746: rounding it to 0.9975 first made the page
+    say 99,8% while the high_bid_ratio evidence said 99,7%."""
+    with session_factory()() as db:
+        rows = db.execute(
+            select(Tender.id, Tender.winning_bid, Tender.ceiling_value).where(
+                Tender.winning_bid.is_not(None), Tender.ceiling_value > 0
+            )
+        ).all()
+    checked = 0
+    for tid, bid, ceiling in rows[:40]:
+        got = admin_client.get(f"/api/tenders/{tid}").json()["tender"]["bid_ratio"]
+        assert got == pytest.approx(float(bid) / float(ceiling), rel=1e-12)
+        checked += 1
+    assert checked >= 20
+
+
 def test_tender_detail_shows_the_classifier_second_opinion(admin_client, data):
     s = admin_client.get(f"/api/tenders/{data['labelled']}").json()["subsector"]
     assert s["classifier"]["confidence"] == 0.61 and s["classifier"]["model_version"] == "clf-test"

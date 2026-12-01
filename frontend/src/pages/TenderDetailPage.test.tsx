@@ -84,11 +84,11 @@ const explanation = {
   disclaimer: "Rezultati tregon sinjale rreziku, jo provë korrupsioni.",
 };
 
-function setup() {
+function setup(tender: typeof detail = detail) {
   const calls: string[] = [];
   const handlers: Record<string, unknown> = {
     "/api/auth/me": user,
-    "/api/tenders/7": detail,
+    "/api/tenders/7": tender,
     "/api/tenders/7/explanation": explanation,
   };
   vi.stubGlobal(
@@ -140,6 +140,13 @@ describe("tender page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Ma shpjego" }));
     expect(await screen.findByText("Spitalin e shërbeu një ofertues i vetëm.")).toBeInTheDocument();
     expect(calls).toContain("/api/tenders/7/explanation");
+  });
+
+  it("rounds the bid ratio once, so the lede agrees with the evidence", async () => {
+    // 1 688 000 / 1 692 300 = 0.99746: 99,7%, not 99,8% (which 0.9975 would give).
+    setup({ ...detail, tender: { ...detail.tender, value: 1688000, ceiling: 1692300, bid_ratio: 1688000 / 1692300 } });
+    expect(await screen.findByText("99,7% e fondit limit")).toBeInTheDocument();
+    expect(screen.queryByText(/99,8%/)).not.toBeInTheDocument();
   });
 
   it("offers the dossier as a PDF made on the server, without fetching it first", async () => {

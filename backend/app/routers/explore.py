@@ -402,7 +402,9 @@ def tender_detail(
             "awarded_on": t.awarded_on,
             "ceiling": _f(t.ceiling_value),
             "value": _f(t.winning_bid),
-            "bid_ratio": _r(t.winning_bid / t.ceiling_value)
+            # Unrounded: the page rounds it once for display. Rounding here too made
+            # 0.99746 show as "99,8%" next to evidence saying 99,7%.
+            "bid_ratio": _f(t.winning_bid / t.ceiling_value)
             if t.winning_bid and t.ceiling_value
             else None,
             "num_bidders": t.num_bidders,
