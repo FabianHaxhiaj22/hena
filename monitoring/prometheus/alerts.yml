@@ -1,0 +1,77 @@
+# Alert rules, evaluated by Prometheus every 15 s. A rule is "pending" while its
+# expression is true but shorter than `for`, then "firing". Firing alerts show on the
+# Grafana dashboard (panel "Alerts") and at http://127.0.0.1:9090/alerts.
+#
+# The page-worthy alerts are about SYMPTOMS users feel (errors, slowness, failed
+# probes), not CAUSES (high CPU, a full pool), see docs/explainers/monitoring.md.
+#
+# Thresholds, and why:
+#   - errors   > 5 % of requests were 5xx over 5 min, for 2 min. Normal is ~0 %; 5 %
+#              means 1 request in 20 fails, which users notice. A floor of 0.1 req/s
+#              stops one failed request on an idle system from paging anyone.
+#   - latency  p95 > 1 s over 5 min, for 5 min. Measured p95 under the demo load is
+#              well under that (docs/explainers/monitoring.md, "Baseline"); 1 s is where an
+#              interactive page starts to feel broken.
+#   - down     a scrape target answering nothing for 1 min (4 missed scrapes).
+#   - probes   a synthetic check failing for 1 min (4 failed probes in a row), so one
+#              dropped packet does not page anyone.
+# The `for` durations are short enough to fire during a live demo; a production
+# service with real users would usually wait longer (5-10 min) and use SLO burn rates.
+groups:
+  - name: hena-availability
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} is down"
+          description: >-
+            Prometheus could not scrape {{ $labels.job }} ({{ $labels.instance }}) for
+            1 minute. Check `docker compose ps` and `docker compose logs {{ $labels.job }}`.
+
+      - alert: HealthProbeFailing
+        expr: probe_success == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Synthetic check {{ $labels.probe }} is failing"
+          description: >-
+            The blackbox exporter got no healthy answer from {{ $labels.instance }} for
+            1 minute. This is what a user would see: the app (or its database) is not
+            answering.
+
+  - name: hena-api-symptoms
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum(rate(hena_http_requests_total{status=~"5.."}[5m]))
+              /
+            sum(rate(hena_http_requests_total[5m]))
+          ) > 0.05
+          and
+          sum(rate(hena_http_requests_total[5m])) > 0.1
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API error rate is {{ $value | humanizePercentage }}"
+          description: >-
+            More than 5 % of API requests answered 5xx over the last 5 minutes.
+
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(hena_http_request_duration_seconds_bucket{handler!~"/api/health.*"}[5m]))
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API p95 latency is {{ $value | humanizeDuration }}"
+          description: >-
+            95 % of API requests should finish within 1 s; over the last 5 minutes the
+            slowest 5 % took longer than that.

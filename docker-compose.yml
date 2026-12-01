@@ -1,11 +1,15 @@
-# Local development: Postgres + FastAPI backend + Vite frontend.
+# Local development: Postgres + FastAPI backend + Vite frontend, plus monitoring
+# (Prometheus, Grafana, postgres-exporter, blackbox-exporter).
 #   cp .env.example .env   # then edit the values
 #   docker compose up --build
 # App: http://localhost:5173   API: http://localhost:8000/api/health
+# Grafana: http://127.0.0.1:3000   Prometheus: http://127.0.0.1:9090
 #
 # Network exposure: only the frontend (5173) listens on all interfaces, so teammates on
 # the LAN / Tailscale can open the app; it proxies /api to the backend internally.
-# The API (8000) and Postgres (5432) stay bound to localhost. See README → Team access.
+# The API (8000), Postgres (5432), Prometheus (9090) and Grafana (3000) are bound to
+# 127.0.0.1. The API's metrics port (9464) and the exporters are not published at all:
+# only containers on this Docker network reach them. See docs/explainers/monitoring.md.
 services:
   db:
     image: postgres:16-alpine
@@ -39,6 +43,10 @@ services:
       HENA_LLM_API_KEY: ${HENA_LLM_API_KEY:-}
       HENA_LLM_MODEL: ${HENA_LLM_MODEL:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # Prometheus metrics server, separate from the API port and never published.
+      HENA_METRICS_PORT: "9464"
+    expose:
+      - "9464"   # reachable by Prometheus on the Docker network only
     volumes:
       # Synthetic dataset only (read-only). The answer-key folder is never mounted.
       - ./data/synthetic:/data/synthetic:ro
@@ -66,5 +74,84 @@ services:
     volumes:
       - ./frontend/src:/app/src
 
+  # ------------------------------------------------------------------ monitoring
+  # Explained in docs/explainers/monitoring.md. Configs live in monitoring/.
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  grafana:
+    image: grafana/grafana:13.2.7
+    environment:
+      # Admin login from .env (applied when Grafana's database is first created).
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_USERS_ALLOW_ORG_CREATE: "false"
+      GF_SECURITY_COOKIE_SAMESITE: strict
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_SNAPSHOTS_EXTERNAL_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/hena.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+    command:
+      - --collector.postmaster   # pg_postmaster_start_time_seconds (database uptime)
+    environment:
+      DATA_SOURCE_URI: db:5432/${POSTGRES_DB:-hena}?sslmode=disable
+      DATA_SOURCE_USER: ${POSTGRES_USER:-hena}
+      DATA_SOURCE_PASS: ${POSTGRES_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    # No ports: scraped by Prometheus on the Docker network (postgres-exporter:9187).
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.29.1
+    command:
+      - --config.file=/etc/blackbox/blackbox.yml
+    volumes:
+      - ./monitoring/blackbox:/etc/blackbox:ro
+    extra_hosts:
+      # Lets the probes go out to the host's published port 5173 and back in, like a
+      # teammate's browser. Built in on Docker Desktop; this line makes Linux match.
+      - "host.docker.internal:host-gateway"
+    # No ports: Prometheus calls blackbox-exporter:9115/probe on the Docker network.
+
 volumes:
   pgdata:
+  prometheus-data:
+  grafana-data:

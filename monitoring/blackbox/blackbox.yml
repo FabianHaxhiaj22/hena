@@ -1,0 +1,33 @@
+# Blackbox exporter modules: HOW to probe. Prometheus says WHAT to probe
+# (monitoring/prometheus/prometheus.yml, jobs probe-*).
+#
+# Host header: the Vite dev server only answers to IPs, localhost and the names in
+# HENA_ALLOWED_HOSTS (DNS-rebinding protection), so "host.docker.internal" would get a
+# 403. The probes therefore send the Host a browser on the host machine sends. The
+# backend ignores Host, so the same header is harmless for the direct API probes.
+modules:
+  # The health endpoints: 200 and a JSON body saying "ok", within 5 s.
+  hena_health:
+    prober: http
+    timeout: 5s
+    http:
+      method: GET
+      headers:
+        Host: localhost:5173
+      valid_status_codes: [200]
+      preferred_ip_protocol: ip4
+      fail_if_body_not_matches_regexp:
+        - '"status":\s*"ok"'
+
+  # The single-page app: the HTML shell with the React mount point.
+  hena_spa:
+    prober: http
+    timeout: 5s
+    http:
+      method: GET
+      headers:
+        Host: localhost:5173
+      valid_status_codes: [200]
+      preferred_ip_protocol: ip4
+      fail_if_body_not_matches_regexp:
+        - '<div id="root">'

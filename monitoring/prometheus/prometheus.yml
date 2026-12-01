@@ -1,0 +1,81 @@
+# Prometheus: what it scrapes (pulls metrics from) and how often.
+# Everything here runs on the Docker network; nothing below is published to the host
+# except Prometheus itself (127.0.0.1:9090) and Grafana (127.0.0.1:3000).
+# Explained in docs/explainers/monitoring.md.
+global:
+  scrape_interval: 15s      # how often each target is scraped
+  evaluation_interval: 15s  # how often the alert rules are evaluated
+  external_labels:
+    project: hena
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  # --- White-box: services expose their own internal metrics ---------------------
+  - job_name: backend
+    # The API's metrics server. Port 9464 is not published by docker-compose, so only
+    # containers on this network can read it (never the frontend, the LAN or Tailscale).
+    static_configs:
+      - targets: ["backend:9464"]
+
+  - job_name: postgres
+    # postgres-exporter turns pg_stat_* views into metrics (connections, size, ...).
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: grafana
+    static_configs:
+      - targets: ["grafana:3000"]
+
+  - job_name: blackbox-exporter
+    static_configs:
+      - targets: ["blackbox-exporter:9115"]
+
+  # --- Black-box: synthetic checks, the app seen from outside like a user ---------
+  # Prometheus asks the blackbox exporter to probe each URL; the exporter answers with
+  # probe_success (1/0), probe_duration_seconds, probe_http_status_code, ...
+  - job_name: probe-http
+    metrics_path: /probe
+    params:
+      module: [hena_health]
+    static_configs:
+      - targets:
+          # The public path: host port 5173 -> Vite proxy -> API -> database.
+          # This is what a teammate on the LAN / Tailscale goes through.
+          - http://host.docker.internal:5173/api/health/ready
+        labels:
+          probe: public-readiness
+      - targets:
+          # The API alone, skipping the frontend (tells "frontend broken" from "API broken").
+          - http://backend:8000/api/health/ready
+        labels:
+          probe: api-readiness
+      - targets:
+          - http://backend:8000/api/health
+        labels:
+          probe: api-liveness
+    relabel_configs: &probe_relabel
+      # The URL becomes the ?target= parameter, keeps living on as the `instance`
+      # label, and the scrape itself goes to the blackbox exporter.
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  - job_name: probe-frontend
+    metrics_path: /probe
+    params:
+      module: [hena_spa]
+    static_configs:
+      - targets:
+          - http://host.docker.internal:5173/
+        labels:
+          probe: public-frontend
+    relabel_configs: *probe_relabel
