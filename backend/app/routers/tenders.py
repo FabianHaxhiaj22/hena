@@ -1,15 +1,19 @@
-"""Per-tender AI outputs: criteria document and its analysis, and "Ma shpjego".
+"""Per-tender AI outputs: criteria document and its analysis, "Ma shpjego", and the
+tender dossier (PDF).
 
 All endpoints need a logged-in user. The LLM status never contains the API key.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.deps import get_active_user
 from app.documents.run import KIND as DOCUMENT_KIND
+from app.dossier import content as dossier_content
+from app.dossier import pdf as dossier_pdf
 from app.explain import facts as facts_mod
 from app.explain import llm as explain_llm
 from app.explain import template
@@ -191,3 +195,24 @@ def explanation(
         "fallback_reason": problem,
         "cached": False,
     }
+
+
+@router.get("/tenders/{tender_id:int}/dossier.pdf")
+def dossier(
+    tender_id: int, db: Session = Depends(get_db), _: User = Depends(get_active_user)
+) -> Response:
+    """The tender's dossier as a PDF: verdict, reasons, evidence, network signals,
+    document, "Ma shpjego", facts and a methodology note. Every logged-in role may download
+    it. It never calls the LLM and never contains analyst labels or notes."""
+    get_tender(db, tender_id)
+    data = dossier_content.build(db, tender_id)
+    body = dossier_pdf.render(data)
+    name = dossier_content.filename(data)
+    return Response(
+        content=body,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{name}"',
+            "Cache-Control": "no-store",
+        },
+    )

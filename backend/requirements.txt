@@ -19,3 +19,5 @@ google-genai==3.3.0
 anthropic==2.8.0
 # Monitoring (Prometheus metrics on an internal-only port)
 prometheus-client==0.26.0
+# Tender dossier PDF (pure Python; fonts are embedded from app/dossier/fonts)
+reportlab==5.1.3
