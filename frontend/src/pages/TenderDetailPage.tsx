@@ -3,6 +3,7 @@ import { ArrowLeft, Check, Network } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { EntityLink } from "../components/Bits";
+import { DossierButton } from "../components/DossierButton";
 import { ExplainPanel } from "../components/ExplainPanel";
 import { LabelPanel } from "../components/LabelPanel";
 import { LevelMeter, RiskLevel } from "../components/RiskLevel";
@@ -502,6 +503,7 @@ export function TenderDetailPage() {
             {t.title ?? t.key}
           </h1>
           <Lede d={d} />
+          <DossierButton tenderId={t.id} />
         </div>
         <Verdict d={d} labelling={labelling} />
       </header>

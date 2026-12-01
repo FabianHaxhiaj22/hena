@@ -141,4 +141,15 @@ describe("tender page", () => {
     expect(await screen.findByText("Spitalin e shërbeu një ofertues i vetëm.")).toBeInTheDocument();
     expect(calls).toContain("/api/tenders/7/explanation");
   });
+
+  it("offers the dossier as a PDF made on the server, without fetching it first", async () => {
+    const calls = setup();
+    const link = await screen.findByRole("link", { name: "Shkarko dosjen (PDF)" });
+    expect(link).toHaveAttribute("href", "/api/tenders/7/dossier.pdf");
+    expect(link).toHaveAttribute("download");
+    expect(calls).not.toContain("/api/tenders/7/dossier.pdf");
+    // It sits in the header, before the story starts.
+    const pse = screen.getByRole("heading", { name: "Pse?" });
+    expect(link.compareDocumentPosition(pse) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });
