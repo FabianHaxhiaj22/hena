@@ -65,35 +65,82 @@ describe("app shell", () => {
     expect(router.state.location.pathname).toBe("/ndrysho-fjalekalimin");
   });
 
-  it("shows one synthetic-data notice and no per-value badges", async () => {
+  const item = (id: number, title: string) => ({
+    id,
+    key: `SIN-T-00000${id}`,
+    reference: null,
+    title,
+    announced_on: "2014-09-09",
+    procedure: "Procedurë e hapur",
+    institution: { id: 1, name: "Spitali Rajonal Testesh" },
+    winner: { id: 2, name: "Testa SHPK", nipt: "SIN0000002" },
+    ceiling: 1000,
+    value: 990,
+    num_bidders: 1,
+    subsector: { code: "tjeter", name: "Tjetër" },
+    score: 100,
+    level: "larte",
+    flags: ["single_bidder", "high_bid_ratio"],
+  });
+  const dashboard = {
+    model_version: "risk-2.0-test",
+    scored: 4414,
+    with_flag: 2900,
+    levels: { larte: 441, mesem: 883, ulet: 3090 },
+    flags: [{ code: "single_bidder", label: "Vetëm një ofertues", count: 1190, share: 0.27 }],
+    by_year: [{ year: 2014, tenders: 549, value: 1, avg_score: 50, single_bid_share: 0.3, high: 65 }],
+    subsectors: [],
+    top_tenders: [1, 2, 3, 4, 5, 6].map((i) => item(i, `Blerje ${i}`)),
+    top_institutions: [],
+  };
+
+  it("welcomes first: one sentence, three ways in, the five riskiest tenders, then numbers", async () => {
     mockApi({
       "GET /api/auth/me": () => ({ status: 200, body: admin }),
-      "GET /api/stats/overview": () => ({
-        status: 200,
-        body: { tenders: 4414, companies: 365, institutions: 111, appeals: 122 },
-      }),
+      "GET /api/stats/dashboard": () => ({ status: 200, body: dashboard }),
     });
-    renderAt("/");
-    expect(await screen.findByRole("heading", { name: "Paneli" })).toBeInTheDocument();
+    const user = userEvent.setup();
+    const router = renderAt("/");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Cilët tenderë duhen parë më nga afër?" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/Hëna lexon 4\s414 tenderë të shëndetësisë/)).toBeInTheDocument();
+
+    const entries = screen.getByRole("navigation", { name: "Ku të filloni" });
+    for (const [name, href] of [
+      ["Kërko tenderë", "/tenderet"],
+      ["Institucionet", "/institucionet"],
+      ["Rrjeti", "/rrjeti"],
+    ])
+      expect(within(entries).getByRole("link", { name })).toHaveAttribute("href", href);
+
+    // Exactly five cards, in rank order, each linking to its tender.
+    const cards = screen.getAllByRole("article");
+    expect(cards).toHaveLength(5);
+    expect(within(cards[0]!).getByRole("link", { name: "Blerje 1" })).toHaveAttribute("href", "/tenderet/1");
+    expect(within(cards[0]!).getByText("Një ofertues")).toBeInTheDocument();
+    expect(screen.queryByText("Blerje 6")).not.toBeInTheDocument();
+
+    // Numbers come second; the plan and "Ma shpjego" are no longer on the home page.
+    expect(screen.getByRole("heading", { name: "Në shifra" })).toBeInTheDocument();
+    expect(screen.queryByText("Plani i zhvillimit")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ma shpjego")).not.toBeInTheDocument();
+
+    // One synthetic-data notice, in the footer.
     const notices = screen.getAllByText(
       "Të dhëna sintetike, të modeluara sipas statistikave reale të prokurimeve.",
     );
     expect(notices).toHaveLength(1);
     expect(notices[0]!.closest("footer")).not.toBeNull();
     expect(notices[0]!.closest("a")).toHaveAttribute("href", "/metodologjia");
-    expect(screen.getByText(/Rezultati tregon sinjale rreziku/)).toBeInTheDocument();
     expect(document.querySelector("[data-origin]")).toBeNull();
-    expect(screen.queryByText("I simuluar")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Sandbox/)).not.toBeInTheDocument();
-    expect(await screen.findByText(/^4\s414$/)).toBeInTheDocument();
-    // Development plan: Phases 2 and 3 are done, Phase 4a in progress.
-    const phase2 = screen.getByText("Të dhënat sintetike").closest("li")!;
-    expect(within(phase2).getByText("Përfunduar")).toBeInTheDocument();
-    const phase3 = screen.getByText("Shtresa analitike").closest("li")!;
-    expect(within(phase3).getByText("Përfunduar")).toBeInTheDocument();
-    const phase4 = screen.getByText("Platforma e plotë").closest("li")!;
-    expect(within(phase4).getByText("Në punë")).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/korrupsion(?!i\.)/i);
+
+    // The search box opens the tender search with the words in the URL.
+    await user.type(screen.getByRole("textbox", { name: "Kërko tenderë" }), "reagent");
+    await user.click(screen.getByRole("button", { name: "Kërko" }));
+    expect(router.state.location.pathname).toBe("/tenderet");
+    expect(router.state.location.search).toBe("?q=reagent");
   });
 
   it("explains the data and credits the sources on the methodology page", async () => {

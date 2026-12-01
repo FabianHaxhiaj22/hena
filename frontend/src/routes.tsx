@@ -3,7 +3,7 @@ import type { RouteObject } from "react-router";
 import { ProtectedApp } from "./layout/guards";
 import { CompanyPage } from "./pages/CompanyPage";
 import { AccountPage, ChangePasswordPage } from "./pages/ChangePasswordPage";
-import { DashboardPage } from "./pages/DashboardPage";
+import { HomePage } from "./pages/HomePage";
 import { InstitutionDetailPage, InstitutionsPage } from "./pages/InstitutionsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MethodologyPage } from "./pages/MethodologyPage";
@@ -20,7 +20,7 @@ export const routes: RouteObject[] = [
     path: "/",
     element: <ProtectedApp />,
     children: [
-      { index: true, element: <DashboardPage /> },
+      { index: true, element: <HomePage /> },
       { path: "tenderet", element: <TendersPage /> },
       { path: "tenderet/:id", element: <TenderDetailPage /> },
       { path: "kompanite/:id", element: <CompanyPage /> },
