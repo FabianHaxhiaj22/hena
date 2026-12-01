@@ -3,7 +3,7 @@ import { Check, Copy, KeyRound, ShieldAlert, UserPlus, Users } from "lucide-reac
 import { useState, type FormEvent } from "react";
 import { Alert, EmptyState } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
-import { Card, CardHeader } from "../components/ui/Card";
+import { Card, CardHeader, PageHeader } from "../components/ui/Card";
 import { cx } from "../components/ui/cx";
 import { Field, Input, Select } from "../components/ui/Field";
 import { Modal } from "../components/ui/Modal";
@@ -84,11 +84,11 @@ function CredentialsModal({
             { k: "Fjalëkalimi i përkohshëm", v: creds.password },
           ].map(({ k, v }) => (
             <div key={k} className="space-y-1">
-              <dt className="text-xs font-medium text-muted">{k}</dt>
+              <dt className="text-sm font-medium text-muted">{k}</dt>
               <dd className="flex items-center gap-2">
                 <code
                   data-testid={k === "Emri i përdoruesit" ? "cred-username" : "cred-password"}
-                  className="min-w-0 flex-1 truncate rounded-lg border border-border bg-surface-2 px-3 py-2 font-mono text-sm select-all"
+                  className="min-w-0 flex-1 truncate border border-border bg-surface-2 px-3 py-2 font-mono text-base select-all"
                 >
                   {v}
                 </code>
@@ -97,10 +97,10 @@ function CredentialsModal({
             </div>
           ))}
         </dl>
-        <label className="flex items-start gap-2 text-sm">
+        <label className="flex items-start gap-2 text-base">
           <input
             type="checkbox"
-            className="mt-0.5 size-4 accent-[var(--c-primary)]"
+            className="mt-1 size-4 accent-[var(--c-text)]"
             checked={ack}
             onChange={(e) => setAck(e.target.checked)}
           />
@@ -210,8 +210,8 @@ function RoleBadge({ role }: { role: Role }) {
   return (
     <span
       className={cx(
-        "rounded-full px-2 py-0.5 text-xs font-medium",
-        role === "admin" ? "bg-primary/10 text-primary" : "bg-surface-2 text-muted",
+        "px-2 py-0.5 text-sm font-semibold",
+        role === "admin" ? "bg-text text-bg" : "bg-surface-2 text-text",
       )}
     >
       {ROLE_LABELS[role]}
@@ -252,16 +252,16 @@ function UserRow({
                 Pret hyrjen e parë
               </span>
             )}
-            {isSelf && <span className="text-xs text-muted">(ju)</span>}
+            {isSelf && <span className="text-sm text-muted">(ju)</span>}
           </p>
-          <p className="text-xs text-muted">
+          <p className="text-sm text-muted">
             @{user.username} · Hyrja e fundit: {formatDateTime(user.last_login_at)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select
             aria-label={`Roli i ${user.username}`}
-            className="h-8 w-auto py-1"
+            className="h-9 w-auto py-1"
             value={user.role}
             disabled={isSelf || update.isPending}
             onChange={(e) => update.mutate({ role: e.target.value as Role })}
@@ -319,15 +319,10 @@ export function UsersPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Përdoruesit</h1>
-        <p className="text-sm text-muted">
-          Krijoni llogari, ndryshoni rolet dhe rivendosni fjalëkalimet.
-        </p>
-      </header>
+    <div className="space-y-8">
+      <PageHeader title="Përdoruesit">Krijoni llogari, ndryshoni rolet dhe rivendosni fjalëkalimet.</PageHeader>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[22rem_1fr]">
+      <div className="grid items-start gap-8 lg:grid-cols-[24rem_minmax(0,1fr)]">
         <CreateUserCard onCreated={(c) => setCreds({ ...c, reason: "created" })} />
 
         <Card>

@@ -1,28 +1,34 @@
 import { LockKeyhole } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
-import { Disclaimer, Logo } from "../components/Brand";
+import { Disclaimer, Wordmark } from "../components/Brand";
 import { Alert } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
-import { Card } from "../components/ui/Card";
+
 import { Field, Input } from "../components/ui/Field";
 import { PageLoader } from "../components/ui/Spinner";
 import { useLogin, useMe } from "../lib/auth";
 
+/** Login and first-password pages: an ink panel with the name, the form on paper. */
 export function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-4 py-10">
-      <div className="flex flex-col items-center gap-3 text-center">
-        <Logo className="size-12" />
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-text">Hëna</h1>
-          <p className="text-sm text-muted">
-            Tregues rreziku në prokurimet publike të shëndetësisë
+    <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
+      <div className="flex flex-col justify-between gap-10 bg-mast px-6 py-8 text-mast-fg sm:px-10 lg:px-16 lg:py-14">
+        <Wordmark />
+        <div className="max-w-xl">
+          <h1 className="text-4xl font-extrabold tracking-[-0.04em] sm:text-5xl">
+            Sinjale rreziku në prokurimet e shëndetësisë.
+          </h1>
+          <p className="mt-4 font-serif text-xl text-mast-muted">
+            Hëna lexon tenderët dhe nxjerr në pah ata që duhen parë më nga afër.
           </p>
         </div>
+        <p className="hidden text-sm text-mast-muted lg:block">Projekt studentor · Universiteti Polis</p>
       </div>
-      <Card className="w-full max-w-sm p-6">{children}</Card>
-      <Disclaimer className="max-w-sm text-center" />
+      <div className="flex flex-col justify-center gap-6 px-6 py-10 sm:px-10">
+        <div className="w-full max-w-sm border-t-[3px] border-rule pt-6 lg:mx-auto">{children}</div>
+        <Disclaimer className="max-w-sm lg:mx-auto lg:w-full" />
+      </div>
     </div>
   );
 }
@@ -52,8 +58,8 @@ export function LoginPage() {
     <AuthLayout>
       <form onSubmit={submit} className="space-y-4" noValidate>
         <div>
-          <h2 className="text-lg font-semibold text-text">Hyr në llogari</h2>
-          <p className="text-sm text-muted">
+          <h2 className="text-2xl font-extrabold tracking-tight text-text">Hyr në llogari</h2>
+          <p className="mt-1 font-serif text-base text-muted">
             Platforma është me ftesë. Llogaritë krijohen nga administratori.
           </p>
         </div>

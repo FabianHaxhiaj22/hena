@@ -5,7 +5,7 @@ import { useSearchParams } from "react-router";
 import { TenderTable } from "../components/TenderTable";
 import { Alert, EmptyState } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
-import { Card } from "../components/ui/Card";
+import { PageHeader } from "../components/ui/Card";
 import { cx } from "../components/ui/cx";
 import { Input, Select } from "../components/ui/Field";
 import { PageLoader, Spinner } from "../components/ui/Spinner";
@@ -43,13 +43,13 @@ function CheckGroup({
   onToggle: (name: string, code: string) => void;
 }) {
   return (
-    <fieldset className="space-y-1.5">
-      <legend className="mb-1 text-xs font-medium text-muted">{legend}</legend>
+    <fieldset className="space-y-2 border-t border-border pt-3">
+      <legend className="mb-1 text-sm font-bold">{legend}</legend>
       {options.map((o) => (
-        <label key={o.code} className="flex cursor-pointer items-start gap-2 text-sm" title={o.title}>
+        <label key={o.code} className="flex cursor-pointer items-start gap-2.5 text-base" title={o.title}>
           <input
             type="checkbox"
-            className="mt-0.5 size-4 accent-[var(--c-primary)]"
+            className="mt-1 size-4 shrink-0 accent-[var(--c-text)]"
             checked={selected.includes(o.code)}
             onChange={() => onToggle(name, o.code)}
           />
@@ -121,7 +121,7 @@ function Filters({ meta }: { meta: RiskMeta }) {
   return (
     <form onSubmit={submit} className="space-y-5" aria-label="Filtrat">
       <div className="space-y-1.5">
-        <label htmlFor={`${uid}-q`} className="text-xs font-medium text-muted">
+        <label htmlFor={`${uid}-q`} className="text-sm font-bold">
           Kërko në titull ose kod
         </label>
         <div className="flex gap-2">
@@ -133,13 +133,13 @@ function Filters({ meta }: { meta: RiskMeta }) {
       </div>
 
       <fieldset className="grid grid-cols-2 gap-2">
-        <legend className="mb-1 text-xs font-medium text-muted">Data e shpalljes</legend>
+        <legend className="mb-1 text-sm font-bold">Data e shpalljes</legend>
         <Input type="date" aria-label="Nga data" min="2013-01-01" max="2025-12-31" {...field("date_from")} />
         <Input type="date" aria-label="Deri më" min="2013-01-01" max="2025-12-31" {...field("date_to")} />
       </fieldset>
 
       <fieldset className="grid grid-cols-2 gap-2">
-        <legend className="mb-1 text-xs font-medium text-muted">Oferta fituese (lekë)</legend>
+        <legend className="mb-1 text-sm font-bold">Oferta fituese (lekë)</legend>
         <Input type="number" min={0} step={1000} placeholder="nga" aria-label="Vlera minimale" {...field("value_min")} />
         <Input type="number" min={0} step={1000} placeholder="deri" aria-label="Vlera maksimale" {...field("value_max")} />
       </fieldset>
@@ -148,7 +148,7 @@ function Filters({ meta }: { meta: RiskMeta }) {
       </Button>
 
       <div className="space-y-1.5">
-        <label htmlFor={`${uid}-inst`} className="text-xs font-medium text-muted">
+        <label htmlFor={`${uid}-inst`} className="text-sm font-bold">
           Institucioni
         </label>
         <Select
@@ -166,9 +166,9 @@ function Filters({ meta }: { meta: RiskMeta }) {
       </div>
 
       {companyId && (
-        <div className="flex items-start justify-between gap-2 rounded-lg bg-surface-2 px-3 py-2 text-sm">
+        <div className="flex items-start justify-between gap-2 bg-surface-2 px-3 py-2 text-base">
           <span>
-            <span className="block text-xs text-muted">Fituesi</span>
+            <span className="block text-sm text-muted">Fituesi</span>
             {company.data?.name ?? `#${companyId}`}
           </span>
           <button
@@ -199,9 +199,9 @@ function Filters({ meta }: { meta: RiskMeta }) {
       />
 
       <div className="space-y-3">
-        <p className="text-xs text-muted">
-          Treguesit: shfaqen vetëm tenderët ku janë ndezur <strong>të gjithë</strong> treguesit e
-          zgjedhur.
+        <p className="border-t border-border pt-3 text-sm text-muted">
+          <strong className="text-text">Sinjalet.</strong> Shfaqen vetëm tenderët ku janë ndezur{" "}
+          <strong className="text-text">të gjithë</strong> sinjalet e zgjedhur.
         </p>
         {groups.map((g) => (
           <CheckGroup
@@ -223,7 +223,7 @@ function Filters({ meta }: { meta: RiskMeta }) {
 function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {
   if (pages <= 1) return null;
   return (
-    <nav aria-label="Faqet" className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm">
+    <nav aria-label="Faqet" className="flex items-center justify-between gap-3 border-t-2 border-rule py-4 text-base">
       <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
         <ChevronLeft className="size-4" aria-hidden="true" />
         Para
@@ -280,36 +280,31 @@ export function TendersPage() {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Tenderët</h1>
-        <p className="max-w-3xl text-sm text-muted">
-          Të gjithë tenderët, të renditur sipas rezultatit të modelit të rrezikut v2 (renditja
-          brenda nënsektorit, 0–100). Filtrat ruhen në adresë, kështu që një kërkim mund të
-          ndahet si lidhje.
-        </p>
-      </header>
+      <PageHeader title="Tenderët">
+        Më të rrezikshmit së pari. Filtrat ruhen në adresë, ndaj një kërkim mund të ndahet si lidhje.
+      </PageHeader>
 
-      <div className="grid gap-6 lg:grid-cols-[17rem_1fr]">
+      <div className="grid gap-8 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-12">
         <aside>
-          <details className="group lg:hidden" open={false}>
-            <summary className="cursor-pointer rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium">
+          <details className="group lg:hidden">
+            <summary className="cursor-pointer border-2 border-rule bg-surface px-4 py-3 text-base font-bold">
               Filtrat {active > 0 ? `(${active})` : ""}
             </summary>
-            <Card className="mt-2 p-4">
+            <div className="mt-2 border border-border bg-surface p-4">
               <Filters meta={meta.data} />
-            </Card>
+            </div>
           </details>
-          <Card className="hidden p-4 lg:block">
+          <div className="hidden border-t-[3px] border-rule pt-4 lg:block">
             <Filters meta={meta.data} />
-          </Card>
+          </div>
         </aside>
 
-        <section className="min-w-0 space-y-3" aria-label="Rezultatet">
+        <section className="min-w-0 space-y-4" aria-label="Rezultatet">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted" aria-live="polite">
+            <p className="text-base text-muted" aria-live="polite">
               {result.data ? (
                 <>
-                  <span className="font-semibold text-text">
+                  <span className="text-2xl font-extrabold text-text">
                     {formatNumber(result.data.total)}
                   </span>{" "}
                   tenderë
@@ -319,7 +314,7 @@ export function TendersPage() {
                       ·{" "}
                       <button
                         type="button"
-                        className="text-primary underline-offset-2 hover:underline"
+                        className="link text-text"
                         onClick={() => setSp(new URLSearchParams())}
                       >
                         pastro filtrat ({active})
@@ -336,7 +331,7 @@ export function TendersPage() {
               <div className="w-64">
                 <Select
                   aria-label="Renditja"
-                  className="h-8 py-1"
+                  className="h-10 py-1"
                   value={sp.get("sort") ?? "score_desc"}
                   onChange={(e) => setSort(e.target.value)}
                 >
@@ -351,7 +346,7 @@ export function TendersPage() {
                 href={exportPath(sp)}
                 download
                 className={cx(
-                  "inline-flex h-8 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-medium hover:bg-surface-2",
+                  "inline-flex h-10 items-center gap-2 border border-rule bg-surface px-3 text-base font-semibold hover:bg-surface-2",
                   result.data?.total === 0 && "pointer-events-none opacity-60",
                 )}
               >
@@ -367,7 +362,7 @@ export function TendersPage() {
             </Alert>
           )}
 
-          <Card className="min-w-0 overflow-hidden">
+          <div className="min-w-0">
             {result.isPending ? (
               <PageLoader />
             ) : result.data && result.data.items.length === 0 ? (
@@ -383,12 +378,11 @@ export function TendersPage() {
                 </>
               )
             )}
-          </Card>
+          </div>
 
-          <p className="text-xs text-muted">
-            Eksporti CSV përmban të gjithë tenderët e filtruar dhe një shënim për të dhënat: të
-            dhëna sintetike, të kalibruara me statistikat e Veljanov &amp; Fazekas (2026), Mendeley
-            Data, licenca CC BY-NC-SA 4.0, që vlen edhe për skedarin. {meta.data.disclaimer}
+          <p className="text-sm text-muted">
+            Eksporti CSV ka të gjithë tenderët e filtruar dhe një shënim: të dhëna sintetike, sipas
+            statistikave të Veljanov &amp; Fazekas (2026), licenca CC BY-NC-SA 4.0. {meta.data.disclaimer}
           </p>
         </section>
       </div>

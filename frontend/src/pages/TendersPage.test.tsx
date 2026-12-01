@@ -118,3 +118,20 @@ describe("RiskLevel", () => {
     expect(screen.getByText("75 / 100")).toBeInTheDocument();
   });
 });
+
+describe("Tenderët on a phone", () => {
+  it("shows cards instead of a sideways-scrolling table", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({
+      matches: !q.includes("min-width"),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    mockApi();
+    renderAt("/tenderet");
+    const link = await screen.findByRole("link", { name: "Blerje reagentësh" });
+    expect(document.querySelector("table")).toBeNull();
+    const card = link.closest("li")!;
+    expect(within(card).getByText("i lartë")).toBeInTheDocument();
+    expect(within(card).getByText(/Spitali Rajonal Testesh/)).toBeInTheDocument();
+  });
+});

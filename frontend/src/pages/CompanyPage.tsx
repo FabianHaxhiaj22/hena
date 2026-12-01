@@ -5,7 +5,9 @@ import { EntityLink } from "../components/Bits";
 import { BarList, StatTile } from "../components/charts";
 import { RiskOverviewCard, RotationList, SectionCard, YearChart } from "../components/Profile";
 import { TenderTable } from "../components/TenderTable";
+import { Term } from "../components/Term";
 import { Alert } from "../components/ui/Alert";
+import { PageHeader } from "../components/ui/Card";
 import { PageLoader } from "../components/ui/Spinner";
 import { api } from "../lib/api";
 import { formatLek, formatNumber, formatPercent } from "../lib/format";
@@ -31,73 +33,69 @@ export function CompanyPage() {
   const c = q.data;
   const s = c.stats;
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <Link to="/tenderet" className="inline-flex items-center gap-1 text-sm text-muted hover:text-text">
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Tenderët
-        </Link>
-        <p className="text-sm text-muted">Kompani · NIPT {c.nipt}</p>
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{c.name}</h1>
-          <Link
-            to={NETWORK_LINK.company(c.id)}
-            className="inline-flex items-center gap-1.5 text-sm text-primary underline-offset-2 hover:underline"
-          >
-            <Network className="size-4" aria-hidden="true" />
-            Shiko në rrjet
+    <div className="space-y-14">
+      <PageHeader
+        kicker={
+          <span className="flex flex-wrap items-center gap-x-2">
+            <Link to="/tenderet" className="inline-flex items-center gap-1 hover:text-text">
+              <ArrowLeft className="size-4" aria-hidden="true" /> Tenderët
+            </Link>
+            <span aria-hidden="true">·</span> Kompani · <Term t="NIPT" /> {c.nipt}
+          </span>
+        }
+        title={c.name}
+        action={
+          <Link to={NETWORK_LINK.company(c.id)} className="link inline-flex items-center gap-1.5 font-semibold">
+            <Network className="size-4" aria-hidden="true" /> Shiko në rrjet
           </Link>
-        </div>
-      </header>
+        }
+      />
 
-      <section aria-label="Përmbledhje" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Tenderë të fituar" value={formatNumber(s.wins)} hint={`nga ${formatNumber(s.bids)} oferta`} />
+      <section aria-label="Përmbledhje" className="grid grid-cols-2 gap-6 lg:grid-cols-4">
+        <StatTile label="Tenderë të fituar" value={s.wins} hint={`nga ${formatNumber(s.bids)} oferta`} />
         <StatTile label="Shkalla e fitimit" value={formatPercent(s.win_rate)} />
         <StatTile label="Vlera e fituar" value={formatLek(s.total_value)} />
-        <StatTile label="Institucione blerëse" value={formatNumber(s.n_buyers)} />
+        <StatTile label="Institucione blerëse" value={s.n_buyers} />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-12 lg:grid-cols-2">
         <RiskOverviewCard
           risk={c.risk}
           title="Rreziku i tenderëve të fituar"
-          description="Nivelet dhe treguesit e modelit v2 për tenderët që fitoi kjo kompani."
+          description="Nivelet dhe sinjalet e tenderëve që fitoi kjo kompani."
           filter={{ company: c.id }}
         />
-        <SectionCard title="Fitoret sipas vitit" description="Numri i tenderëve të fituar çdo vit.">
+        <SectionCard title="Fitoret sipas vitit" description="Sa tenderë fitoi çdo vit.">
           <YearChart rows={c.by_year} noun="Fitore" />
         </SectionCard>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <SectionCard
-          title="Institucionet"
-          description="Ku fiton: vlera e fituar dhe pjesa e saj në shpenzimet e institucionit."
-        >
+      <div className="grid gap-12 lg:grid-cols-2">
+        <SectionCard title="Ku fiton" description="Vlera e fituar dhe pjesa e saj në shpenzimet e secilit blerës.">
           <BarList
             items={c.institutions.map((i) => ({
               key: i.id,
               label: i.name,
               value: i.value,
               display: formatLek(i.value),
-              sub: `${formatNumber(i.wins)} fitore · ${formatPercent(i.share, 1)} e shpenzimeve të institucionit`,
+              sub: `${formatNumber(i.wins)} fitore · ${formatPercent(i.share, 1)} e shpenzimeve të blerësit`,
               to: `/institucionet/${i.id}`,
             }))}
           />
         </SectionCard>
-        <div className="space-y-6">
+        <div className="space-y-12">
           <SectionCard
             title="Kompani motra"
-            description="Kompani me të paktën një pronar të përbashkët (kodet e pronarëve nuk shfaqen)."
+            description="Me të paktën një pronar të përbashkët. Kodet e pronarëve nuk shfaqen."
           >
             {c.sisters.length === 0 ? (
-              <p className="text-sm text-muted">Asnjë kompani me pronar të përbashkët.</p>
+              <p className="text-base text-muted">Asnjë kompani me pronar të përbashkët.</p>
             ) : (
-              <ul className="space-y-1.5 text-sm">
+              <ul className="divide-y divide-border border-y border-border text-base">
                 {c.sisters.map((x) => (
-                  <li key={x.id} className="flex justify-between gap-3">
+                  <li key={x.id} className="flex flex-wrap justify-between gap-x-3 py-2.5">
                     <EntityLink to={`/kompanite/${x.id}`}>{x.name}</EntityLink>
-                    <span className="text-xs text-muted">
+                    <span className={x.cobids > 0 ? "text-sm font-semibold text-risk" : "text-sm text-muted"}>
                       {x.cobids > 0 ? `ofertuan bashkë në ${x.cobids} tenderë` : "nuk ofertuan bashkë"}
                     </span>
                   </li>
@@ -117,20 +115,15 @@ export function CompanyPage() {
       <SectionCard
         title="Tenderët e fituar me rrezikun më të lartë"
         action={
-          <Link
-            to={searchLink({ company: c.id })}
-            className="text-sm text-primary underline-offset-2 hover:underline"
-          >
-            Të gjithë ({formatNumber(s.wins)}) →
+          <Link to={searchLink({ company: c.id })} className="link text-base font-semibold">
+            Të gjithë ({formatNumber(s.wins)})
           </Link>
         }
       >
         {wins.data ? (
-          <div className="-mx-5 -my-4">
-            <TenderTable items={wins.data.items} hideWinner />
-          </div>
+          <TenderTable items={wins.data.items} hideWinner />
         ) : (
-          <p className="text-sm text-muted">Duke u ngarkuar…</p>
+          <p className="text-base text-muted">Duke u ngarkuar…</p>
         )}
       </SectionCard>
     </div>

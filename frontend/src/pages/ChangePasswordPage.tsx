@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { Alert } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
-import { Card, CardHeader } from "../components/ui/Card";
+import { Card, CardHeader, PageHeader } from "../components/ui/Card";
 import { Field, Input } from "../components/ui/Field";
 import { PageLoader } from "../components/ui/Spinner";
 import { useChangePassword, useLogout, useMe } from "../lib/auth";
@@ -103,8 +103,8 @@ export function ChangePasswordPage() {
   return (
     <AuthLayout>
       <div className="mb-4 space-y-1">
-        <h2 className="text-lg font-semibold text-text">Vendosni fjalëkalimin tuaj</h2>
-        <p className="text-sm text-muted">
+        <h2 className="text-2xl font-extrabold tracking-tight text-text">Vendosni fjalëkalimin tuaj</h2>
+        <p className="font-serif text-base text-muted">
           Fjalëkalimi që morët nga administratori është i përkohshëm. Zgjidhni një të ri për të
           vazhduar.
         </p>
@@ -112,7 +112,7 @@ export function ChangePasswordPage() {
       <PasswordChangeForm onDone={() => navigate("/", { replace: true })} />
       <button
         type="button"
-        className="mt-4 text-sm text-muted underline-offset-2 hover:underline"
+        className="link mt-4 text-base text-muted"
         onClick={() => logout.mutate(undefined, { onSettled: () => navigate("/hyr") })}
       >
         Dil
@@ -124,11 +124,8 @@ export function ChangePasswordPage() {
 export function AccountPage() {
   const me = useMe();
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Llogaria ime</h1>
-        <p className="text-sm text-muted">@{me.data?.username}</p>
-      </header>
+    <div className="space-y-8">
+      <PageHeader title="Llogaria ime" kicker={`@${me.data?.username ?? ""}`} />
       <Card className="max-w-lg">
         <CardHeader
           title="Ndrysho fjalëkalimin"
