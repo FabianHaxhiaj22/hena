@@ -115,6 +115,56 @@ def test_check_rejects_invented_numbers_and_names(tender_id):
     assert "emër" in explain_llm.check(["Kontrata shkoi te Zorbaxia Farma."], f, base)
 
 
+FACTS = {
+    "tender": {
+        "title": "Blerje karburanti",
+        "institution": "Spitali Rajonal Dolingora",
+        "winner": "Ulmaloneta Trade SHA",
+        "winning_bid": 1688000.0,
+        "year": 2014,
+    }
+}
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        # The 4a browser check: Gemini wrote "Spitalin", the facts say "Spitali".
+        "Kontrata u nënshkrua nga Spitalin Rajonal Dolingora.",
+        "Këtë herë fitoi Ulmalonetës Trade, e vetmja ofertuese.",
+        # Ordinary nouns the model capitalised are not names.
+        "Për Spitalet publike kjo nuk është e zakonshme.",
+        "Ankesa shkoi te Komisioni i Prokurimit Publik.",
+        "Sipas të dhënave: Institucioni bleu me afat të shkurtër.",
+        "Kështu, Fituesi mori kontratën – Oferta ishte afër fondit.",
+        "Tenderi «Blerje karburanti» u shpall në 2014.",
+    ],
+)
+def test_check_accepts_case_forms_and_ordinary_words(sentence):
+    assert explain_llm.check([sentence], FACTS, "") is None
+
+
+@pytest.mark.parametrize(
+    ("sentence", "word"),
+    [
+        ("Kontrata shkoi te Zorbaxia Farma.", "Zorbaxia"),
+        ("Kjo ndodhi në Tiranë.", "Tiranë"),
+        # A made-up company that merely starts like an ordinary noun is still a name.
+        ("Fitoi edhe Tenderiana SHPK.", "Tenderiana"),
+        ("Fitoi edhe Ulmalonia Trade.", "Ulmalonia"),
+        ("Vendimin e mori te Ministria.", "Ministria"),
+    ],
+)
+def test_check_still_rejects_invented_names(sentence, word):
+    assert explain_llm.check([sentence], FACTS, "") == f"emër që nuk është në të dhëna: {word}"
+
+
+def test_check_still_rejects_invented_numbers():
+    assert "777" in explain_llm.check(["Vlera ishte 777 lekë."], FACTS, "")
+    assert "2019" in explain_llm.check(["Ndodhi në 2019."], FACTS, "")
+    assert explain_llm.check(["Oferta ishte 1 688 000 lekë."], FACTS, "") is None
+
+
 def test_llm_answer_is_used_only_when_grounded(tender_id):
     f = _facts(tender_id)
     base = template.paragraphs(f)

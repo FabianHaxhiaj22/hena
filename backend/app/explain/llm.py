@@ -3,8 +3,13 @@
 The model gets the facts as JSON and the template text, and must answer with short
 paragraphs in plain Albanian. ``check`` then rejects the answer if
 - it contains a number that is not in the facts or in the template text, or
-- it contains a capitalised name (not at the start of a sentence) that does not appear
-  in the facts or the template, apart from a short list of ordinary words.
+- it contains a proper name that is not in the facts or the template.
+
+A proper name is a capitalised word that is not at the start of a sentence. It passes
+when the same word is in the facts in any case form (Albanian adds endings: "Spitalin",
+"Spitalit" and "Spitali" are one word), or when it is an ordinary noun that the model
+merely capitalised ("Spitali", "Institucioni", "Kompania"). Only invented names fail,
+such as a company, place or institution that the facts never mention.
 A rejected answer is replaced by the template text, and the reason is returned. The
 disclaimer is always appended by the code, never left to the model.
 """
@@ -32,17 +37,65 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-# Capitalised words that may appear without being in the facts.
+# Capitalised words that may appear without being in the facts: function words that
+# start a clause after a comma or colon, and acronyms the explanation may use.
 ALLOWED_WORDS = {
-    "Tenderi", "Tender", "Modeli", "Ky", "Kjo", "Në", "Sipas", "Por", "Megjithatë",
-    "Fituesi", "Institucioni", "Dokumenti", "Klasifikuesi", "Çmimi", "Shpenzimet", "KPP",
-    "HHI", "Rezultati", "Kompania", "Oferta", "Pra", "Edhe", "Gjithashtu", "Për",
-    "Kur", "Nëse", "Ai", "Ajo", "Ata", "Komisioni", "Prokurimit", "Publik", "Shqipëri",
-    "Arsyet", "Sinjali", "Sinjalet", "Lekë", "Nga", "Dhe", "Një", "Asnjë", "Ndërsa",
+    "Ky", "Kjo", "Këto", "Këta", "Në", "Sipas", "Por", "Megjithatë", "Pra", "Edhe",
+    "Gjithashtu", "Për", "Kur", "Nëse", "Ai", "Ajo", "Ata", "Nga", "Dhe", "Një", "Asnjë",
+    "Ndërsa", "Kështu", "Prandaj", "Domethënë", "Shqipëri", "Shqipërisë", "KPP", "HHI",
+    "NIPT", "SHAP", "LLM", "AUC",
 }  # fmt: skip
+
+# Ordinary nouns (stems) of procurement and health care. Capitalised, they are still
+# not names: "Spitali" or "Komisioni" says nothing the facts would need to back up.
+ORDINARY_STEMS = {
+    "spital", "tender", "institucion", "kompani", "fitues", "ofertues", "ofert", "fond",
+    "procedur", "ankes", "komision", "prokurim", "publik", "model", "rezultat", "rrezik",
+    "sinjal", "tregues", "arsy", "dokument", "kërkes", "çmim", "sasi", "shpenzim",
+    "klasifikues", "furnitor", "blerës", "kontrat", "vler", "afat", "nënsektor", "qendr",
+    "njësi", "shëndetësi", "shërbim", "maternitet", "laborator", "barn", "ilaç", "material",
+    "pajisj", "lekë", "lek", "rotacion", "pronar", "rrjet", "konkurrenc", "autoritet",
+}  # fmt: skip
+
+# Albanian case, plural and article endings, longest first.
+_ENDINGS = sorted(
+    [
+        "ave", "ëve", "ive", "eve", "së", "ës", "in", "it", "ën", "ët", "et", "at", "ve",
+        "ja", "në", "ra", "rat", "ut", "un", "a", "e", "i", "u", "ë", "t", "n", "s",
+    ],
+    key=len,
+    reverse=True,
+)  # fmt: skip
 
 _NUM = re.compile(r"\d+(?:[.\s]\d{3})*(?:,\d+)?|\d+(?:\.\d+)?")
 _CAP = re.compile(r"\b([A-ZËÇ][\wëçËÇ\-]{1,})")
+_WORD = re.compile(r"[\wëçËÇ]+")
+# A new sentence or clause starts after . ! ? : ; a dash, a quote or a bracket.
+_SENTENCE = re.compile(r"(?<=[.!?:;])\s+|\s+[—–-]\s+|[«»\"“”(]\s*")
+
+
+def _stem(word: str) -> str:
+    """The word without its ending: "Spitalin", "Spitalit" and "Spitali" give "spital"."""
+    w = word.lower()
+    for end in _ENDINGS:
+        if w.endswith(end) and len(w) - len(end) >= 4:
+            return w[: -len(end)]
+    return w
+
+
+def _ordinary(stem: str) -> bool:
+    # A stem may keep up to two letters of a longer ending ("spitalet" -> "spitale").
+    return any(
+        stem == o or (stem.startswith(o) and len(stem) - len(o) <= 2) for o in ORDINARY_STEMS
+    )
+
+
+def _known(word: str, source_lower: str, source_stems: set[str]) -> bool:
+    """Whether a capitalised word is backed by the facts or is not a name at all."""
+    if word in ALLOWED_WORDS or word.lower() in source_lower:
+        return True
+    stem = _stem(word)
+    return stem in source_stems or _ordinary(stem)
 
 
 def _values(text: str) -> set[float]:
@@ -65,16 +118,18 @@ def check(paragraphs: list[str], facts: dict, template_text: str) -> str | None:
     source = json.dumps(facts, ensure_ascii=False) + "\n" + template_text
     allowed = _values(source) | {100.0, 1.0}
     lowered = source.lower()
+    stems = {_stem(w) for w in _WORD.findall(source)}
     for p in paragraphs:
         extra = _values(p) - allowed
         if extra:
             return f"numër që nuk është në të dhëna: {sorted(extra)[0]:g}"
-        for sentence in re.split(r"(?<=[.!?])\s+", p):
+        for sentence in _SENTENCE.split(p):
+            sentence = sentence.strip()
             for m in _CAP.finditer(sentence):
                 if m.start() == 0:
                     continue
                 w = m.group(1)
-                if w not in ALLOWED_WORDS and w.lower() not in lowered:
+                if not _known(w, lowered, stems):
                     return f"emër që nuk është në të dhëna: {w}"
     return None
 
