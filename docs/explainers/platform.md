@@ -1,0 +1,209 @@
+# The platform (Phase 4a), explained
+
+*For Arbi, who owns the platform. Plain language first, details after.*
+
+## What it does in one paragraph
+
+Phase 4a turns the analysis of Phase 3 into pages an analyst can work with:
+- a **tender search** with filters, sorted by risk, with a CSV export
+- a **tender page** that shows why a tender scored high
+- a **company profile**
+- an **institutions leaderboard** and a page per institution
+- links between all of them and the network page
+
+It **computes nothing new**. Every number on these pages was already stored by the frozen
+risk model v2, the company graph, the classifier and the document analysis. The platform
+reads those tables and puts them side by side. Like everything in Hëna: *Rezultati tregon
+sinjale rreziku, jo provë korrupsioni.*
+
+## The pages
+
+| Page | Address | What it shows |
+|---|---|---|
+| Paneli | `/` | Phase status, risk levels, tenders per year, how often each indicator fires, subsectors, the riskiest tenders and institutions, "Ma shpjego" by key |
+| Tenderët | `/tenderet` | Search with filters, sorted by the v2 score, 25 per page, CSV export |
+| Tenderi | `/tenderet/:id` | Level and score, SHAP reasons, the 11 indicators with evidence, "Ma shpjego", network signals, document analysis (Gemini and rules), subsector (rules and classifier), bids, appeals |
+| Kompania | `/kompanite/:id` | Wins, win rate, value, buyers, wins per year, sister companies, rotation pairs, risk of its won tenders |
+| Institucionet | `/institucionet` | Leaderboard: average risk, share of high-risk tenders, single-bid share, HHI, top supplier's share |
+| Institucioni | `/institucionet/:id` | Rank, risk overview, tenders per year, top suppliers, rotation pairs, KPP appeals |
+| Rrjeti | `/rrjeti?nyje=c:12` | The existing network page. The selected node is now in the URL, and the side panel links to the profile pages |
+| Metodologjia | `/metodologjia` | Synthetic data, risk model v2 and its weights, levels, benchmarks, graph, LLM and its fallback, sources |
+
+**Everything links together.** A tender links to its institution, winner, bidders,
+rotation partner and sister companies, and to both nodes on the network page. A company
+or institution links to its tenders in the search (pre-filtered), to its partners and to
+the network page. Every indicator in a risk overview links to the search filtered by that
+indicator.
+
+## How it works, step by step
+
+Code: `backend/app/explore/` (levels, evidence, search) and
+`backend/app/routers/explore.py`. Frontend: `frontend/src/pages/` (TendersPage,
+TenderDetailPage, CompanyPage, InstitutionsPage), `components/` (TenderTable, RiskLevel,
+charts, Profile, ExplainPanel), `lib/platform.ts`.
+
+1. **Which model.** The platform shows the latest `risk-2.*` version in `risk_scores`
+   (`levels.py: risk_version`), today `risk-2.0-a238e5f66b`. A later `--model v1` run adds
+   v1 rows but doesn't change what the pages show.
+2. **Levels.** The v2 score is a percentile within the subsector, so the levels are bands
+   of that ranking (`levels.py`):
+
+   | Level | Score | Share of the subsector |
+   |---|---|---|
+   | i lartë | ≥ 90 | top 10%, the operating point of every benchmark report |
+   | i mesëm | 70–89.9 | the next 20% |
+   | i ulët | < 70 | the rest |
+
+   They are a display choice. They change no score and were chosen without looking at
+   any answer key. The tender page shows the level first, with the number smaller.
+3. **Search** (`search.py`). One query joins the tender, institution, winner and the v2
+   score, then adds each filter:
+   - **Date range**: on `announced_on`.
+   - **Subsector**: the rules' subsector, the one the score is ranked in.
+   - **Risk level**: one or more bands.
+   - **Institution / winner**: by id.
+   - **Value range**: on the winning bid, else the fondi limit.
+   - **Free text**: on title, key or reference.
+   - **Indicators**: a tender stays only if **every** selected indicator fired in the v2 run
+     (AND, one `IN (…)` subquery per indicator). "Fired" means `red_flags.triggered`: strength above 0 for the graded ones.
+   - **Sort**: by score (default, highest first), date or value; the tender key breaks ties.
+4. **Filters live in the URL.** The page's URL parameters are the API's own
+   (`/tenderet?flag=bid_rotation&level=larte` calls
+   `/api/tenders?flag=bid_rotation&level=larte&page=1&page_size=25`). A search can be
+   bookmarked or sent as a link, and back/forward work. Unknown codes are rejected (422).
+5. **CSV export** (`/api/tenders/export.csv`). The same filters and order, all rows (cap
+   20,000), with:
+   - a UTF-8 BOM, so Excel shows ë and ç
+   - five `#` notice lines first: synthetic data, the calibration source (Veljanov &
+     Fazekas 2026, Mendeley, CC BY-NC-SA 4.0), KPP via the Open Contracting registry
+     (CC BY 4.0), that the file is shared under CC BY-NC-SA 4.0, and the disclaimer
+   - the model version
+   - text cells starting with `= + - @` get a leading `'`, so a spreadsheet never runs
+     them as formulas
+6. **Indicator evidence** (`evidence.py`). For each of the eleven indicators the tender
+   page shows whether it fired, its strength, its weight and one sentence of evidence
+   built from the stored `observed_value`, `threshold` and `evidence`. For example:
+   - "Fituesi ka fituar 6 nga 8 tenderë (75%)…"
+   - "Fituesi dhe X fitojnë me radhë… p = 0,143"
+   - "Ofertuan bashkë kompani me pronar të përbashkët: A dhe B"
+
+   Company ids become names. Owner codes are never in the evidence and never shown. Weights
+   are shown only when the stored version is the one in the code.
+7. **"Ma shpjego"** on the tender page calls the existing 3.3 endpoint, **only when the
+   user clicks**. With a key it is a Gemini call, cached per set of facts. In the browser
+   check, Gemini's answer for SIN-T-004342 was rejected by the grounding check: it used
+   "Spitalin", a capitalised word that isn't in the facts. The page showed the template and the reason, as designed.
+8. **Aggregates.** The company, institution and dashboard pages use two shared queries:
+   - **Risk overview**: level counts, mean score, how often each indicator fired.
+   - **By year**: tenders, value, mean score, single-bid share, high-risk count.
+
+   The leaderboard adds the graph's HHI and top-supplier share. Institutions are ranked
+   only among those with at least 10 tenders, the concentration indicator's own minimum.
+9. **Charts** are small hand-written components (`components/charts.tsx`), no chart
+   library:
+   - one series each, in the app's colour tokens
+   - a hover tooltip and a "Shiko si tabelë" table under every column chart
+   - level colours always come with the level's name
+   - years without tenders appear as zero columns, so the axis never jumps
+
+## Read-only by design
+
+The platform never writes. A test (`test_the_platform_only_reads`) calls every new
+endpoint and checks that `risk_scores`, `red_flags`, `network_tender_signals` and
+`subsector_labels` have the same row counts afterwards. The risk model (`app/risk/`) and
+the graph code (`app/graph/`) are imported only for labels and weights, never changed.
+`app/routers/network.py` is reused for the counterpart, sister-company and rotation
+queries.
+
+## Tests
+
+- `backend/tests/test_platform.py` (16 tests). Runs the real graph and the frozen v2 on a
+  small synthetic dataset (public test seed) and checks:
+  - login is required everywhere
+  - the level bands
+  - sorting and pages
+  - the AND indicator filter, against the database
+  - every other filter, and that unknown codes are rejected
+  - CSV notice, rows and formula escaping
+  - the tender page (11 indicators, evidence exactly where an indicator fired, weights)
+  - the classifier's second opinion and the shared-owner names (and no owner codes)
+  - company totals against the search
+  - the leaderboard order and the institution page
+  - the dashboard sums
+  - v2 still shown after a v1 run
+  - read-only
+- `frontend/src/lib/platform.test.ts`: URL ↔ API parameters, export link, active-filter
+  count, axis ticks, filled years.
+- `frontend/src/pages/TendersPage.test.tsx`: URL filters reach the API, the rows link to
+  tender/institution pages, the export link carries the filters, ticking an indicator
+  writes it into the URL and resets the page; the risk level component.
+
+Browser check: every page was opened logged in with the test account in Edge (Playwright),
+screenshotted, with no console error, page error or failed request, and no horizontal
+scroll at phone width (390 px).
+
+## Limitations (say these before someone else does)
+
+1. **Levels are relative.** Because the score is a percentile, about 10% of every
+   subsector is "i lartë" by construction, even in a clean dataset. The level means
+   "riskier than its peers". It doesn't mean "risky" in absolute terms.
+2. **The average score of an institution or company is a rough summary.** It mixes
+   subsectors (each ranked separately), and with few tenders it is unstable. That's why the
+   leaderboard defaults to institutions with ≥ 10 tenders and shows the count next to it.
+3. **"Rotation" on a tender page has a known weakness.** In the blind evaluation, v2's rotation indicator found none of the planted
+   rotation tenders. The page shows the evidence it has. It doesn't claim more.
+4. **The classifier is shown, not used.** When it disagrees with the rules, the page says
+   so and says the rules were more accurate on unseen templates (67% vs 51%).
+5. **Document analysis exists for 300 of 4,416 tenders.** The other tender pages say so.
+6. **No per-page permissions.** Every logged-in user (admin, analyst,
+   viewer) can see every page and export the CSV. With synthetic data that's fine. With
+   real data an export limit or role check would be needed.
+7. **Visual design is not final.** This is 4a: the pages follow the existing look. On a
+   phone the tender table scrolls sideways inside its card. A card layout belongs to 4b.
+
+## How to change things
+
+- **Level bands**: `HIGH` and `MEDIUM` in `backend/app/explore/levels.py`. The
+  Metodologjia page and the dashboard text describe them; update those too.
+- **A new filter**: add it to `TenderFilters` and `base_query` (`search.py`), to
+  `filters_dep` (`routers/explore.py`), and to `SINGLE_KEYS`/`MULTI_KEYS` in
+  `frontend/src/lib/platform.ts`. The URL and the export follow automatically.
+- **Evidence wording**: `describe` in `backend/app/explore/evidence.py`.
+- **CSV notice**: `CSV_NOTICE` in `routers/explore.py`.
+
+## Five questions a professor will likely ask
+
+**1. "Why show a level and not just the score?"**
+Because a bare 0–100 number invites false precision: 87 vs 91 is not a meaningful
+difference, and people read "91" as "91% likely corrupt". The score is a rank within the
+subsector, so we show the band first ("i lartë": top 10% of its peers) and the number
+small. The bands follow the top-10% point that every benchmark report uses, and the
+Metodologjia page says they are relative by construction.
+
+**2. "Can a user trust the filter 'show tenders where these flags fired'?"**
+Yes. It reads the same `red_flags` rows the score was built from (same model version),
+and a tender passes only if *all* selected indicators fired. The backend test compares
+the API's answer with a direct database query for the same flags. The tender page then
+shows the evidence for each indicator, so the user can check why it fired.
+
+**3. "Doesn't the CSV export let people spread fake data as if it were real?"**
+Every file starts with notice lines saying the data is synthetic, naming the calibration
+source and its licence (CC BY-NC-SA 4.0, which the derived data keeps), and repeating that
+the results are risk signals and not proof of corruption. The tenders and companies have
+obviously synthetic keys (SIN-T-…, NIPT SIN…). Cells are escaped so a spreadsheet can't
+run them as formulas.
+
+**4. "How do you know the platform doesn't change the model's results?"**
+It only reads. The frozen v2 and the graph code are untouched (the diff touches neither
+`app/risk/` nor `app/graph/`), and a test calls every new endpoint and checks the model
+tables are unchanged. The version shown on every page is the stored one, and a later v1
+run doesn't replace it.
+
+**5. "What does the LLM add on the tender page, and what if it says something wrong?"**
+Two things. First, Gemini's document extraction (quantity, unit price, tailored
+requirements), shown next to the rule-based result so the two can be compared. Every
+value quotes the sentence it came from. Second, "Ma shpjego", a plain-language summary
+written only from the tender's stored facts. The code rejects an answer with any number
+or name that isn't in the facts and shows the template instead, with the reason. We saw
+this happen during the browser check. The disclaimer is added by our code, not by the
+model.

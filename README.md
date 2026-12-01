@@ -120,6 +120,10 @@ The LLM is optional. Set `GEMINI_API_KEY` (or `HENA_LLM_PROVIDER` / `HENA_LLM_AP
 `HENA_LLM_MODEL`) in `.env`; without a key everything uses rule-based extraction and
 template explanations. Details: [docs/explainers/classifier-llm.md](docs/explainers/classifier-llm.md).
 
+Phase 4a (platform) needs no extra step: the pages read what the commands above stored.
+Pages: **Tenderët** (`/tenderet`, filters in the URL, CSV export), tender page, company
+profile, **Institucionet**. Details: [docs/explainers/platform.md](docs/explainers/platform.md).
+
 * App: <http://localhost:5173> — API: <http://localhost:8000/api/health>
 * The **first admin** is created from `HENA_ADMIN_USERNAME` / `HENA_ADMIN_PASSWORD` on the
   first start (only while no users exist) and must change the password at first login.
@@ -220,5 +224,6 @@ python -m pytest synthetic/tests     # calibration fit, no real names, answer-ke
 |---|---|---|
 | 1 | Skeleton, schema, invite-only auth, admin page, CI | ✅ done |
 | 2 | Data: synthetic dataset calibrated to real aggregates (real-data pipeline kept, unused) | ✅ done |
-| 3 | AI layer: risk model (red flags, Isolation Forest, SHAP, blind benchmark: [explainer](docs/explainers/risk-model.md), [results](docs/benchmark/risk-model-benchmark.md), [blind replication on v2](docs/benchmark/risk-model-v1-replication-v2.md), [v2 on v3](docs/benchmark/risk-model-v2-evaluation-v3.md)); company graph (communities, concentration, bid rotation: [explainer](docs/explainers/graph.md)); subsector classifier, tender documents, LLM analysis and "Ma shpjego" ([explainer](docs/explainers/classifier-llm.md), [classifier](docs/benchmark/subsector-classifier.md), [documents](docs/benchmark/document-extraction-v3.md)) | ⏳ part 3 in review |
-| 4 | Platform polish (filters, pages, exports, design) | — |
+| 3 | AI layer: risk model (red flags, Isolation Forest, SHAP, blind benchmark: [explainer](docs/explainers/risk-model.md), [results](docs/benchmark/risk-model-benchmark.md), [blind replication on v2](docs/benchmark/risk-model-v1-replication-v2.md), [v2 on v3](docs/benchmark/risk-model-v2-evaluation-v3.md)); company graph (communities, concentration, bid rotation: [explainer](docs/explainers/graph.md)); subsector classifier, tender documents, LLM analysis and "Ma shpjego" ([explainer](docs/explainers/classifier-llm.md), [classifier](docs/benchmark/subsector-classifier.md), [documents](docs/benchmark/document-extraction-v3.md)) | ✅ done |
+| 4a | Platform: tender search with filters and CSV export, tender page, company profile, institutions leaderboard and pages, links to the network, dashboard and methodology ([explainer](docs/explainers/platform.md)) | ⏳ in review |
+| 4b | Visual design | — |
