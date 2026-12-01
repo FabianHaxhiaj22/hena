@@ -231,10 +231,10 @@ What happened in the recorded run (01.12.2026, 6 users):
 
 | Time after `docker compose stop db` | Event |
 |---|---|
-| 24 s | `HealthProbeFailing` pending (first failed probe) |
-| 50 s | `HighErrorRate` pending (5xx share over 5 min passes 5 %) |
-| 85 s | **`HealthProbeFailing` firing** (failed for the whole `for: 1m`) |
-| 2 min 50 s | **`HighErrorRate` firing** (true for the whole `for: 2m`); `HighLatencyP95` still pending (`for: 5m`) |
+| 20 s | `HealthProbeFailing` pending (first failed probe) |
+| 46 s | `HighErrorRate` pending (5xx share over 5 min passes 5 %) |
+| 80 s | **`HealthProbeFailing` firing** (failed for the whole `for: 1m`) |
+| 2 min 46 s | **`HighErrorRate` firing** (true for the whole `for: 2m`); `HighLatencyP95` still pending (`for: 5m`) |
 | restart | readiness is green again within seconds; the probe alert resolves on the next evaluation, the error alert once the 5-minute window no longer holds enough 5xx |
 
 The script then starts Postgres again, and the alerts resolve by themselves.
