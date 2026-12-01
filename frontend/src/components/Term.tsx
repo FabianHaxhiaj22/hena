@@ -41,7 +41,7 @@ export function Term({ t, children }: { t: string; children?: ReactNode }) {
       <button
         ref={ref}
         type="button"
-        className="cursor-help border-b border-dotted border-current font-[inherit] text-[inherit] leading-[inherit]"
+        className="cursor-help border-b border-dotted border-current font-[inherit] text-[inherit] leading-[inherit] tracking-[inherit] [text-transform:inherit]"
         aria-describedby={pos ? id : undefined}
         onMouseEnter={show}
         onMouseLeave={hide}
