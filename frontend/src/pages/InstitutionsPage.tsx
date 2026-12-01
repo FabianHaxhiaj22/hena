@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowLeft, Network } from "lucide-react";
-import type { ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { BarList, StatTile } from "../components/charts";
 import { RiskOverviewCard, RotationList, SectionCard, YearChart } from "../components/Profile";
@@ -22,12 +21,14 @@ import {
 } from "../lib/platform";
 import { useWide } from "../lib/useMediaQuery";
 
-const COLUMNS: { key: string; label: ReactNode; title: string }[] = [
+/** Sortable columns. A technical term gets its tooltip next to the sort button, never
+ * inside it (a button may not contain another button). */
+const COLUMNS: { key: string; label: string; term?: string; title: string }[] = [
   { key: "tenders", label: "Tenderë", title: "Numri i tenderëve" },
   { key: "avg_score", label: "Rreziku mesatar", title: "Mesatarja e rezultatit (0–100)" },
   { key: "high_share", label: "Rrezik i lartë", title: "Pjesa e tenderëve me rrezik të lartë" },
   { key: "single_bid_share", label: "Një ofertues", title: "Pjesa e tenderëve me vetëm një ofertues" },
-  { key: "hhi", label: <Term t="HHI" />, title: "Përqendrimi i shpenzimeve te furnitorët (0–1)" },
+  { key: "hhi", label: "HHI", term: "HHI", title: "Përqendrimi i shpenzimeve te furnitorët (0–1)" },
   { key: "top1_share", label: "Furnitori kryesor", title: "Pjesa e vlerës që merr furnitori më i madh" },
 ];
 
@@ -128,6 +129,11 @@ export function InstitutionsPage() {
                         {c.label}
                         {sort === c.key && <ArrowDown className="size-3.5" aria-hidden="true" />}
                       </button>
+                      {c.term && (
+                        <span className="ml-1">
+                          <Term t={c.term}>?</Term>
+                        </span>
+                      )}
                     </th>
                   ))}
                 </tr>
