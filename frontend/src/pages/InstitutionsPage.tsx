@@ -117,18 +117,18 @@ export function InstitutionsPage() {
                 <tbody className="divide-y divide-border">
                   {q.data.items.map((r, idx) => (
                     <tr key={r.id} className="hover:bg-surface-2/50">
-                      <td className="px-4 py-2.5 text-xs text-muted tabular-nums">{idx + 1}</td>
+                      <td className="px-4 py-2.5 text-xs text-muted">{idx + 1}</td>
                       <td className="px-4 py-2.5">
                         <Link to={`/institucionet/${r.id}`} className="font-medium text-primary underline-offset-2 hover:underline">
                           {r.name}
                         </Link>
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(r.tenders)}</td>
-                      <td className="px-4 py-2.5 text-right font-medium tabular-nums">{formatNumber(r.avg_score, 1)}</td>
-                      <td className="px-4 py-2.5 text-right tabular-nums">{formatPercent(r.high_share)}</td>
-                      <td className="px-4 py-2.5 text-right tabular-nums">{formatPercent(r.single_bid_share)}</td>
-                      <td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(r.hhi, 2)}</td>
-                      <td className="px-4 py-2.5 text-right tabular-nums" title={r.top1?.name ?? undefined}>
+                      <td className="px-4 py-2.5 text-right">{formatNumber(r.tenders)}</td>
+                      <td className="px-4 py-2.5 text-right font-medium">{formatNumber(r.avg_score, 1)}</td>
+                      <td className="px-4 py-2.5 text-right">{formatPercent(r.high_share)}</td>
+                      <td className="px-4 py-2.5 text-right">{formatPercent(r.single_bid_share)}</td>
+                      <td className="px-4 py-2.5 text-right">{formatNumber(r.hhi, 2)}</td>
+                      <td className="px-4 py-2.5 text-right" title={r.top1?.name ?? undefined}>
                         {formatPercent(r.top1_share)}
                       </td>
                     </tr>

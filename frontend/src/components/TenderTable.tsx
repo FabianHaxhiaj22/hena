@@ -72,7 +72,7 @@ export function TenderTable({
                   )}
                 </td>
               )}
-              <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+              <td className="px-4 py-3 text-right whitespace-nowrap">
                 {formatLek(t.value)}
                 <p className="text-xs text-muted">
                   {t.num_bidders === null ? "" : `${t.num_bidders} ofertues`}

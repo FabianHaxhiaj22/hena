@@ -50,7 +50,7 @@ export function BarList({
                 i.label
               )}
             </span>
-            <span className="shrink-0 text-sm font-semibold tabular-nums">
+            <span className="shrink-0 text-sm font-semibold">
               {i.display ?? formatNumber(i.value)}
             </span>
           </div>
@@ -112,7 +112,7 @@ export function ColumnChart({
       )}
       <div className="relative" role="img" aria-label={label}>
         <div className="flex">
-          <div className="relative mr-2 w-11 shrink-0 text-right text-xs text-muted tabular-nums">
+          <div className="relative mr-2 w-11 shrink-0 text-right text-xs text-muted">
             {ticks.map((t) => (
               <span
                 key={t}
@@ -181,7 +181,7 @@ export function ColumnChart({
         </div>
         <div className="mt-1.5 ml-13 flex gap-[3px] text-xs text-muted">
           {columns.map((c, idx) => (
-            <span key={c.key} className="flex-1 text-center tabular-nums">
+            <span key={c.key} className="flex-1 text-center">
               {columns.length > 8 && idx % 3 !== 0 ? "" : c.label}
             </span>
           ))}
@@ -253,7 +253,7 @@ export function LevelBar({ levels }: { levels: Partial<Record<LevelCode, number>
               <LevelMeter level={l.code} />
               {l.label}
             </span>
-            <span className="text-muted tabular-nums">
+            <span className="text-muted">
               {formatNumber(levels[l.code] ?? 0)} ({formatPercent((levels[l.code] ?? 0) / total)})
             </span>
           </li>
@@ -275,7 +275,7 @@ export function StatTile({
   return (
     <div className="border-t-2 border-rule pt-3">
       <p className="text-sm font-semibold text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl">{value}</p>
+      <p className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{value}</p>
       {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
     </div>
   );

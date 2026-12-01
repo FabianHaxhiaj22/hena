@@ -31,7 +31,7 @@ function Reasons({ reasons, total }: { reasons: Reason[]; total: number }) {
               {r.label}
               {r.display && <span className="text-muted"> · {r.display}</span>}
             </span>
-            <span className="shrink-0 text-xs text-muted tabular-nums">
+            <span className="shrink-0 text-xs text-muted">
               {total > 0 ? formatPercent(r.contribution / total) : MISSING}
             </span>
           </div>
@@ -463,7 +463,7 @@ export function TenderDetailPage() {
             <tbody className="divide-y divide-border">
               {d.bids.map((b) => (
                 <tr key={b.company.id}>
-                  <td className="px-5 py-2 tabular-nums">{b.rank ?? MISSING}</td>
+                  <td className="px-5 py-2">{b.rank ?? MISSING}</td>
                   <td className="px-5 py-2">
                     <EntityLink to={`/kompanite/${b.company.id}`}>{b.company.name}</EntityLink>
                     {b.is_winner && (
@@ -478,7 +478,7 @@ export function TenderDetailPage() {
                     )}
                   </td>
                   <td className="px-5 py-2 font-mono text-xs">{b.company.nipt}</td>
-                  <td className="px-5 py-2 text-right tabular-nums">{formatLek(b.value)}</td>
+                  <td className="px-5 py-2 text-right">{formatLek(b.value)}</td>
                 </tr>
               ))}
             </tbody>

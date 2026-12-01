@@ -50,7 +50,7 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
           {rows.map((r, i) => (
             <tr key={i}>
               {r.map((c, j) => (
-                <td key={j} className={`px-3 py-1.5 ${j > 0 ? "text-right tabular-nums" : ""}`}>
+                <td key={j} className={`px-3 py-1.5 ${j > 0 ? "text-right" : ""}`}>
                   {c}
                 </td>
               ))}

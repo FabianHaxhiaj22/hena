@@ -228,7 +228,7 @@ function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (
         <ChevronLeft className="size-4" aria-hidden="true" />
         Para
       </Button>
-      <span className="text-muted tabular-nums">
+      <span className="text-muted">
         Faqja {formatNumber(page)} nga {formatNumber(pages)}
       </span>
       <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
@@ -309,7 +309,7 @@ export function TendersPage() {
             <p className="text-sm text-muted" aria-live="polite">
               {result.data ? (
                 <>
-                  <span className="font-semibold text-text tabular-nums">
+                  <span className="font-semibold text-text">
                     {formatNumber(result.data.total)}
                   </span>{" "}
                   tenderë

@@ -42,7 +42,7 @@ export function RiskLevel({
           <LevelMeter level={level} className="scale-125" />
           Rrezik {l.label}
         </span>
-        <span className="text-base text-muted tabular-nums">{formatNumber(score, 0)} / 100</span>
+        <span className="text-base text-muted">{formatNumber(score, 0)} / 100</span>
       </div>
     );
   return (
@@ -51,7 +51,7 @@ export function RiskLevel({
         <LevelMeter level={level} />
         {l.label}
       </span>
-      <span className="text-sm text-muted tabular-nums">{formatNumber(score, 0)}</span>
+      <span className="text-sm text-muted">{formatNumber(score, 0)}</span>
     </span>
   );
 }

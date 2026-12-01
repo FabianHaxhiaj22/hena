@@ -89,7 +89,7 @@ export function DashboardPage() {
               <Icon className="size-4" aria-hidden="true" />
             </div>
             <div className="mt-3">
-              <span className="text-2xl font-semibold tabular-nums">
+              <span className="text-2xl font-semibold">
                 {overview.isPending ? (
                   <Spinner className="size-5 text-muted" />
                 ) : (
@@ -187,7 +187,7 @@ function Summary() {
           <div className="space-y-4">
             <LevelBar levels={d.levels} />
             <p className="text-sm">
-              <span className="font-semibold tabular-nums">{formatNumber(d.with_flag)}</span>{" "}
+              <span className="font-semibold">{formatNumber(d.with_flag)}</span>{" "}
               <span className="text-muted">
                 nga {formatNumber(d.scored)} tenderë ({formatPercent(d.with_flag / d.scored)}) kanë
                 të paktën një tregues të ndezur.

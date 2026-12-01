@@ -28,7 +28,7 @@ export function RiskOverviewCard({
         <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
           <p className="text-base text-muted">
             <Term t="rezultati">Rezultati</Term> mesatar:{" "}
-            <span className="text-2xl font-extrabold text-text tabular-nums">
+            <span className="text-2xl font-extrabold text-text">
               {formatNumber(risk.avg_score, 1)}
             </span>{" "}
             / 100

@@ -169,12 +169,8 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Tabular figures only where numbers line up; in running text they space out commas. */
-.tabular-nums,
-table td,
-time {
-  font-variant-numeric: tabular-nums;
-}
+/* Proportional figures throughout: this font's tabular figures also widen the decimal
+   comma ("0 , 25"), which reads worse than slightly uneven columns. */
 
 :focus-visible {
   outline: 2px solid var(--c-ring);
