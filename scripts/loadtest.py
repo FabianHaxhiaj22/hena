@@ -237,6 +237,7 @@ def main() -> None:
     )
     ap.add_argument("--timeout", type=float, default=10, help="per-request timeout, seconds")
     args = ap.parse_args()
+    sys.stdout.reconfigure(line_buffering=True)  # progress shows up live, also in a log file
 
     env = read_env()
     user = env.get("HENA_LOADTEST_USER") or env.get("HENA_TEST_USER")

@@ -1927,7 +1927,7 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 6,
+        "h": 8,
         "w": 24,
         "x": 0,
         "y": 58
@@ -1971,8 +1971,7 @@
             "cellOptions": {
               "type": "auto"
             }
-          },
-          "noValue": "All quiet: no alert is pending or firing."
+          }
         },
         "overrides": [
           {
@@ -2015,7 +2014,7 @@
           "show": false
         }
       },
-      "description": "From Prometheus' ALERTS series. Rules: monitoring/prometheus/alerts.yml. Empty = all quiet."
+      "description": "From Prometheus' ALERTS series. Rules: monitoring/prometheus/alerts.yml. 'No data' = all quiet: nothing pending or firing."
     }
   ]
 }

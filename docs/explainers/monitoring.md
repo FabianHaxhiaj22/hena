@@ -221,12 +221,30 @@ runs. Nothing alerts on "Postgres stopped" directly. Instead:
 1. Every request that needs the database fails → the **5xx ratio** jumps → `HighErrorRate`.
 2. Readiness answers 503 → the `public-readiness` and `api-readiness` **probes fail** →
    `HealthProbeFailing`. Liveness stays green: the API process is fine.
-3. The dashboard then shows the cause: `postgres (database)` is red, the error panel
-   names the failing routes.
+3. Each failing request is also **slow** (about 4 s: the API waits for the stopped
+   database's host name to resolve before giving up), so p95 rises and `HighLatencyP95`
+   goes pending. One cause, three symptoms.
+4. The dashboard then shows the cause: `postgres (database)` is red, the error panel
+   names the failing routes, and requests in flight and the DB pool climb.
+
+What happened in the recorded run (01.12.2026, 6 users):
+
+| Time after `docker compose stop db` | Event |
+|---|---|
+| 24 s | `HealthProbeFailing` pending (first failed probe) |
+| 50 s | `HighErrorRate` pending (5xx share over 5 min passes 5 %) |
+| 85 s | **`HealthProbeFailing` firing** (failed for the whole `for: 1m`) |
+| 2 min 50 s | **`HighErrorRate` firing** (true for the whole `for: 2m`); `HighLatencyP95` still pending (`for: 5m`) |
+| restart | readiness is green again within seconds; the probe alert resolves on the next evaluation, the error alert once the 5-minute window no longer holds enough 5xx |
 
 The script then starts Postgres again, and the alerts resolve by themselves.
 
 ![Alerts firing during the database outage](../images/monitoring/03-alert-firing.png)
+
+The same alerts in Prometheus (<http://127.0.0.1:9090/alerts>), with their rules, `for`
+durations, labels and current values:
+
+![Prometheus alerts page](../images/monitoring/04-prometheus-alerts.png)
 
 ## 7. PromQL used in the dashboard
 
