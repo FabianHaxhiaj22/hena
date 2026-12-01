@@ -9,12 +9,22 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
 *.egg-info/
+.coverage
+.coverage.*
+htmlcov/
+coverage/
 
 # Node
 node_modules/
 frontend/dist/
 *.tsbuildinfo
+.vite/
+.eslintcache
+playwright-report/
+test-results/
+npm-debug.log*
 
 # Data (raw responses, caches, exports) — large and regenerable
 data/
@@ -22,12 +32,20 @@ pipeline/cache/
 *.db
 *.sqlite
 
-# Editors / OS
+# Editors / OS / leftovers
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+desktop.ini
+*.swp
+*.orig
+*.rej
+*.log
 .scratch*
+
+# Git history backups (may hold rewritten-away content)
+*.bundle
 
 # Claude Code personal overrides (shared settings live in .claude/settings.json)
 .claude/settings.local.json
