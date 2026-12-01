@@ -182,23 +182,26 @@ export interface ConcentrationRow {
   effective_suppliers: number | null;
 }
 
-/** Categorical colours for the largest communities; the rest share a neutral grey. */
+/**
+ * Categorical colours for the largest groups; the rest share a neutral grey. No red or
+ * orange-red: in Hëna red means risk (rotation rings and shared-owner links).
+ */
 export const COMMUNITY_COLORS = [
   "#4e79a7",
-  "#f28e2b",
-  "#e15759",
+  "#4f9a94",
   "#59a14f",
-  "#b07aa1",
-  "#76b7b2",
-  "#edc948",
-  "#ff9da7",
+  "#8f6bb0",
+  "#c9a227",
   "#9c755f",
-  "#7f8c9a",
+  "#79a6d2",
+  "#8a9a3b",
+  "#c27ba0",
+  "#6b7a8f",
 ];
 
 export function communityColor(id: number | null | undefined): string {
-  if (id === null || id === undefined) return "#9aa3b2";
-  return COMMUNITY_COLORS[id] ?? "#9aa3b2";
+  if (id === null || id === undefined) return "#a39d91";
+  return COMMUNITY_COLORS[id] ?? "#a39d91";
 }
 
 /** People count from 1; community 0 is shown as "Grupi 1". */

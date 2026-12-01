@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { NetworkGraph } from "../components/NetworkGraph";
+import { StatTile } from "../components/charts";
+import { NetworkGraph, NetworkLegend } from "../components/NetworkGraph";
+import { Term } from "../components/Term";
 import { Alert, EmptyState } from "../components/ui/Alert";
-import { Card, CardHeader } from "../components/ui/Card";
+import { PageHeader, SectionHead } from "../components/ui/Card";
 import { cx } from "../components/ui/cx";
 import { PageLoader, Spinner } from "../components/ui/Spinner";
 import { api, ApiError } from "../lib/api";
@@ -20,6 +22,7 @@ import {
   type NetworkSummary,
   type RotationPair,
 } from "../lib/network";
+import { useWide } from "../lib/useMediaQuery";
 
 const DISCLAIMER = "Rezultati tregon sinjale rreziku, jo provë korrupsioni.";
 
@@ -47,18 +50,18 @@ function failedCriteria(p: RotationPair, t: Rotation | undefined): string[] {
 function CommunityDot({ id }: { id: number | null | undefined }) {
   return (
     <span
-      className="inline-block size-2.5 shrink-0 rounded-full"
+      className="inline-block size-3 shrink-0 rounded-full"
       style={{ background: communityColor(id) }}
       aria-hidden="true"
     />
   );
 }
 
-function Stat({ label, value }: { label: string; value: React.ReactNode }) {
+function Stat({ label, value }: { label: React.ReactNode; value: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="text-sm font-medium tabular-nums">{value}</dd>
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="text-base font-semibold">{value}</dd>
     </div>
   );
 }
@@ -68,7 +71,7 @@ function LinkButton({ onClick, children }: { onClick: () => void; children: Reac
     <button
       type="button"
       onClick={onClick}
-      className="text-left text-primary underline-offset-2 hover:underline"
+      className="link text-left"
     >
       {children}
     </button>
@@ -89,23 +92,23 @@ function CounterpartList({
   if (items.length === 0) return null;
   return (
     <div className="space-y-2">
-      <p className="text-xs font-medium text-muted">{title}</p>
+      <p className="text-sm font-semibold text-muted">{title}</p>
       <ul className="space-y-2">
         {items.map((x) => (
-          <li key={x.id} className="text-sm">
+          <li key={x.id} className="text-base">
             <div className="flex items-baseline justify-between gap-2">
               <LinkButton onClick={() => onSelect(`${prefix}:${x.id}`)}>{x.name}</LinkButton>
-              <span className="shrink-0 text-xs text-muted tabular-nums">
+              <span className="shrink-0 text-sm font-semibold">
                 {formatPercent(x.share)}
               </span>
             </div>
-            <div className="mt-1 h-1.5 rounded-full bg-surface-2">
+            <div className="mt-1 h-1.5 bg-track">
               <div
-                className="h-1.5 rounded-full bg-primary"
+                className="h-1.5 bg-chart"
                 style={{ width: `${Math.round((x.share ?? 0) * 100)}%` }}
               />
             </div>
-            <p className="mt-0.5 text-xs text-muted">
+            <p className="mt-0.5 text-sm text-muted">
               {formatNumber(x.wins)} fitore · {formatLek(x.value)}
             </p>
           </li>
@@ -126,13 +129,13 @@ function PairList({
 }) {
   const flagged = pairs.filter((p) => p.flagged);
   if (flagged.length === 0)
-    return <p className="text-xs text-muted">Asnjë çift me rotacion të mundshëm.</p>;
+    return <p className="text-sm text-muted">Asnjë çift me rotacion të mundshëm.</p>;
   return (
-    <ul className="space-y-2 text-sm">
+    <ul className="space-y-2 text-base">
       {flagged.map((p) => {
         const other = self === p.company_a.id ? p.company_b : self === p.company_b.id ? p.company_a : null;
         return (
-          <li key={p.id} className="rounded-lg bg-risk-bg px-3 py-2 text-risk">
+          <li key={p.id} className="border-l-4 border-risk bg-risk-bg px-3 py-2">
             {other ? (
               <LinkButton onClick={() => onSelect(`c:${other.id}`)}>me {other.name}</LinkButton>
             ) : (
@@ -140,7 +143,7 @@ function PairList({
                 {p.company_a.name} dhe {p.company_b.name}
               </span>
             )}
-            <p className="text-xs text-text/80">
+            <p className="text-sm text-muted">
               {p.institution.name} · {p.subsector.name} · {p.wins_a} + {p.wins_b} fitore
             </p>
           </li>
@@ -190,14 +193,14 @@ function Details({
     return (
       <div className="space-y-4 p-5">
         <div>
-          <p className="text-xs text-muted">Kompani · NIPT {d.nipt ?? MISSING}</p>
-          <h3 className="font-semibold">{d.name}</h3>
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
+          <p className="text-sm text-muted">Kompani · NIPT {d.nipt ?? MISSING}</p>
+          <h3 className="text-xl font-extrabold tracking-tight">{d.name}</h3>
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
             <CommunityDot id={s?.community} /> {communityLabel(s?.community)}
           </p>
           <Link
             to={`/kompanite/${d.id}`}
-            className="mt-2 inline-block text-sm text-primary underline-offset-2 hover:underline"
+            className="link mt-2 inline-block text-base font-semibold"
           >
             Profili i kompanisë →
           </Link>
@@ -219,28 +222,28 @@ function Details({
           onSelect={onSelect}
         />
         <div className="space-y-2">
-          <p className="text-xs font-medium text-muted">Rotacion i mundshëm</p>
+          <p className="text-sm font-semibold text-muted">Rotacion i mundshëm</p>
           <PairList pairs={d.rotation} self={d.id} onSelect={onSelect} />
         </div>
-        <div className="space-y-1 border-t border-border pt-3 text-sm">
+        <div className="space-y-1 border-t border-border pt-3 text-base">
           {!d.owner_data.available ? (
-            <p className="text-xs text-muted">
-              <span className="font-medium text-text">Pronar i përbashkët: </span>nuk ka të dhëna.
+            <p className="text-sm text-muted">
+              <span className="font-semibold text-text">Pronar i përbashkët: </span>nuk ka të dhëna.
             </p>
           ) : d.shared_owner_with.length === 0 ? (
-            <p className="text-xs text-muted">
-              <span className="font-medium text-text">Pronar i përbashkët: </span>me asnjë kompani
+            <p className="text-sm text-muted">
+              <span className="font-semibold text-text">Pronar i përbashkët: </span>me asnjë kompani
               tjetër.
             </p>
           ) : (
             <>
-              <p className="font-medium">Pronar i përbashkët me:</p>
+              <p className="font-semibold">Pronar i përbashkët me:</p>
               <ul className="space-y-1">
                 {d.shared_owner_with.map((x) => (
                   <li key={x.id}>
                     <LinkButton onClick={() => onSelect(`c:${x.id}`)}>{x.name}</LinkButton>
                     {x.cobids > 0 && (
-                      <span className="ml-2 rounded bg-risk-bg px-1.5 py-0.5 text-xs text-risk">
+                      <span className="ml-2 bg-risk-bg px-1.5 py-0.5 text-sm font-semibold text-risk">
                         ofertuan kundër njëra-tjetrës në {formatNumber(x.cobids)}{" "}
                         {x.cobids === 1 ? "tender" : "tenderë"}
                       </span>
@@ -259,14 +262,14 @@ function Details({
   return (
     <div className="space-y-4 p-5">
       <div>
-        <p className="text-xs text-muted">Institucion{d.city ? ` · ${d.city}` : ""}</p>
-        <h3 className="font-semibold">{d.name}</h3>
-        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
+        <p className="text-sm text-muted">Institucion{d.city ? ` · ${d.city}` : ""}</p>
+        <h3 className="text-xl font-extrabold tracking-tight">{d.name}</h3>
+        <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
           <CommunityDot id={s?.community} /> {communityLabel(s?.community)}
         </p>
         <Link
           to={`/institucionet/${d.id}`}
-          className="mt-2 inline-block text-sm text-primary underline-offset-2 hover:underline"
+          className="link mt-2 inline-block text-base font-semibold"
         >
           Faqja e institucionit →
         </Link>
@@ -279,7 +282,7 @@ function Details({
           <Stat label="Furnitori kryesor" value={formatPercent(s.top1_share)} />
           <Stat label={`${s.top_k} furnitorët kryesorë`} value={formatPercent(s.topk_share)} />
           <Stat
-            label="HHI (furnitorë efektivë)"
+            label={<><Term t="HHI" /> (furnitorë efektivë)</>}
             value={`${formatNumber(s.hhi, 2)} (${formatNumber(s.effective_suppliers, 1)})`}
           />
         </dl>
@@ -291,20 +294,21 @@ function Details({
         onSelect={onSelect}
       />
       <div className="space-y-2">
-        <p className="text-xs font-medium text-muted">Rotacion i mundshëm te ky institucion</p>
+        <p className="text-sm font-semibold text-muted">Rotacion i mundshëm te ky institucion</p>
         <PairList pairs={d.rotation} onSelect={onSelect} />
       </div>
     </div>
   );
 }
 
-function RotationCard({
+function RotationSection({
   rotation,
   onSelect,
 }: {
   rotation: Rotation | undefined;
   onSelect: (id: string) => void;
 }) {
+  const wide = useWide();
   const flagged = useQuery({
     queryKey: ["network", "rotation", true],
     queryFn: () => api<RotationPair[]>("/api/network/rotation?flagged_only=true&limit=50"),
@@ -316,14 +320,24 @@ function RotationCard({
     enabled: none,
   });
   const rows = none ? (candidates.data ?? []) : (flagged.data ?? []);
+  const why = (p: RotationPair) =>
+    none
+      ? failedCriteria(p, rotation).join("; ")
+      : p.cover_bids > 0
+        ? `${p.cover_bids} oferta mbuluese`
+        : "nuk takohen te ky institucion";
 
   return (
-    <Card>
-      <CardHeader
-        title="Rotacion i mundshëm i ofertave"
+    <section>
+      <SectionHead
+        title={
+          <>
+            <Term t="rotacion">Rotacion</Term> i mundshëm i ofertave
+          </>
+        }
         description={
           rotation
-            ? `Dy kompani që fitojnë me radhë te i njëjti institucion (secila ≥ ${rotation.min_wins_each} herë, radhitje ≥ ${formatPercent(rotation.min_alternation)}) dhe atje nuk konkurrojnë vërtet me njëra-tjetrën: ose nuk ofertojnë në të njëjtin tender, ose njëra humbet gjithmonë ndaj tjetrës (ofertë mbuluese). Kjo nuk shpjegohet me rastësi (p ≤ ${formatNumber(rotation.max_p_chance, 2)}).`
+            ? `Dy kompani fitojnë me radhë te i njëjti institucion (secila të paktën ${rotation.min_wins_each} herë) dhe atje nuk konkurrojnë vërtet. Rastësia nuk e shpjegon (p ≤ ${formatNumber(rotation.max_p_chance, 2)}).`
             : undefined
         }
       />
@@ -332,130 +346,194 @@ function RotationCard({
           <Spinner />
         </div>
       ) : (
-        <>
+        <div className="space-y-4">
           {none && (
-            <div className="px-5 pt-4">
-              <Alert tone="info" title="Asnjë çift nuk i plotëson të gjitha kriteret">
-                Më poshtë janë kandidatët më të fortë dhe arsyeja pse nuk shënohen.
-              </Alert>
-            </div>
+            <Alert tone="info" title="Asnjë çift nuk i plotëson të gjitha kriteret">
+              Më poshtë janë kandidatët më të fortë dhe arsyeja pse nuk shënohen.
+            </Alert>
           )}
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs text-muted">
-                <tr className="border-b border-border">
-                  <th className="px-5 py-2 font-medium">Kompanitë</th>
-                  <th className="px-3 py-2 font-medium">Institucioni · nënsektori</th>
-                  <th className="px-3 py-2 font-medium">Fitore</th>
-                  <th className="px-3 py-2 font-medium">Radhitje</th>
-                  <th className="px-3 py-2 font-medium">p (rastësi)</th>
-                  <th className="px-5 py-2 font-medium">{none ? "Pse jo" : "Takime"}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {rows.map((p) => (
-                  <tr key={p.id} className="align-top">
-                    <td className="px-5 py-2">
-                      <div className="flex flex-col">
-                        <LinkButton onClick={() => onSelect(`c:${p.company_a.id}`)}>
-                          {p.company_a.name}
-                        </LinkButton>
-                        <LinkButton onClick={() => onSelect(`c:${p.company_b.id}`)}>
-                          {p.company_b.name}
-                        </LinkButton>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2">
-                      <LinkButton onClick={() => onSelect(`i:${p.institution.id}`)}>
-                        {p.institution.name}
-                      </LinkButton>
-                      <p className="text-xs text-muted">{p.subsector.name}</p>
-                    </td>
-                    <td className="px-3 py-2 tabular-nums">
-                      {p.wins_a} + {p.wins_b}
-                      <p className="text-xs text-muted">nga {p.cell_tenders}</p>
-                    </td>
-                    <td className="px-3 py-2 tabular-nums">{formatPercent(p.alternation)}</td>
-                    <td className="px-3 py-2 tabular-nums">{formatP(p.p_chance)}</td>
-                    <td className="px-5 py-2 text-xs">
-                      {none
-                        ? failedCriteria(p, rotation).join("; ")
-                        : p.cover_bids > 0
-                          ? `${p.cover_bids} oferta mbuluese`
-                          : "nuk takohen te ky institucion"}
-                    </td>
+          {wide ? (
+            <div className="overflow-x-auto border-t border-rule">
+              <table className="w-full text-left text-base">
+                <thead className="text-sm text-muted">
+                  <tr className="border-b border-border">
+                    <th className="py-2 pr-3 font-semibold">Kompanitë</th>
+                    <th className="px-3 py-2 font-semibold">Institucioni · nënsektori</th>
+                    <th className="px-3 py-2 font-semibold">Fitore</th>
+                    <th className="px-3 py-2 font-semibold">Radhitje</th>
+                    <th className="px-3 py-2 font-semibold">
+                      <Term t="p">p</Term> (rastësi)
+                    </th>
+                    <th className="py-2 pl-3 font-semibold">{none ? "Pse jo" : "Takime"}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {rows.map((p) => (
+                    <tr key={p.id} className="align-top">
+                      <td className="py-2.5 pr-3">
+                        <div className="flex flex-col">
+                          <LinkButton onClick={() => onSelect(`c:${p.company_a.id}`)}>{p.company_a.name}</LinkButton>
+                          <LinkButton onClick={() => onSelect(`c:${p.company_b.id}`)}>{p.company_b.name}</LinkButton>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <LinkButton onClick={() => onSelect(`i:${p.institution.id}`)}>{p.institution.name}</LinkButton>
+                        <p className="text-sm text-muted">{p.subsector.name}</p>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        {p.wins_a} + {p.wins_b}
+                        <p className="text-sm text-muted">nga {p.cell_tenders}</p>
+                      </td>
+                      <td className="px-3 py-2.5">{formatPercent(p.alternation)}</td>
+                      <td className="px-3 py-2.5">{formatP(p.p_chance)}</td>
+                      <td className="py-2.5 pl-3 text-sm">{why(p)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {rows.map((p) => (
+                <li key={p.id} className="border-t-2 border-rule pt-3">
+                  <div className="flex flex-col font-semibold">
+                    <LinkButton onClick={() => onSelect(`c:${p.company_a.id}`)}>{p.company_a.name}</LinkButton>
+                    <LinkButton onClick={() => onSelect(`c:${p.company_b.id}`)}>{p.company_b.name}</LinkButton>
+                  </div>
+                  <p className="mt-1 text-base">
+                    te <LinkButton onClick={() => onSelect(`i:${p.institution.id}`)}>{p.institution.name}</LinkButton>
+                  </p>
+                  <p className="text-sm text-muted">
+                    {p.subsector.name} · {p.wins_a} + {p.wins_b} fitore nga {p.cell_tenders} · radhitje{" "}
+                    {formatPercent(p.alternation)} · p = {formatP(p.p_chance)}
+                  </p>
+                  <p className="mt-1 text-sm">{why(p)}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
-    </Card>
+    </section>
   );
 }
 
-function ConcentrationCard({ onSelect }: { onSelect: (id: string) => void }) {
+function ConcentrationSection({ onSelect }: { onSelect: (id: string) => void }) {
+  const wide = useWide();
   const rows = useQuery({
     queryKey: ["network", "concentration"],
     queryFn: () => api<ConcentrationRow[]>("/api/network/concentration?limit=10"),
   });
   return (
-    <Card>
-      <CardHeader
+    <section>
+      <SectionHead
         title="Përqendrimi i shpenzimeve"
-        description="Institucionet (me ≥ 5 tenderë) që shpenzojnë më shumë te pak furnitorë, sipas indeksit HHI (1 = një furnitor i vetëm)."
+        description={
+          <>
+            Institucionet që shpenzojnë më shumë te pak furnitorë, sipas <Term t="HHI" /> (1 = një
+            furnitor i vetëm).
+          </>
+        }
       />
       {rows.isPending ? (
         <div className="flex justify-center p-6 text-muted">
           <Spinner />
         </div>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-muted">
+      ) : wide ? (
+        <div className="overflow-x-auto border-t border-rule">
+          <table className="w-full text-left text-base">
+            <thead className="text-sm text-muted">
               <tr className="border-b border-border">
-                <th className="px-5 py-2 font-medium">Institucioni</th>
-                <th className="px-3 py-2 font-medium">Tenderë</th>
-                <th className="px-3 py-2 font-medium">Furnitorë</th>
-                <th className="px-3 py-2 font-medium">Furnitori kryesor</th>
-                <th className="px-3 py-2 font-medium">Top 3</th>
-                <th className="px-5 py-2 font-medium">HHI</th>
+                <th className="py-2 pr-3 font-semibold">Institucioni</th>
+                <th className="px-3 py-2 text-right font-semibold">Tenderë</th>
+                <th className="px-3 py-2 text-right font-semibold">Furnitorë</th>
+                <th className="px-3 py-2 font-semibold">Furnitori kryesor</th>
+                <th className="px-3 py-2 text-right font-semibold">Top 3</th>
+                <th className="py-2 pl-3 text-right font-semibold">
+                  <Term t="HHI" />
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {(rows.data ?? []).map((r) => (
                 <tr key={r.institution.id} className="align-top">
-                  <td className="px-5 py-2">
+                  <td className="py-2.5 pr-3">
                     <span className="flex items-center gap-2">
                       <CommunityDot id={r.community} />
-                      <LinkButton onClick={() => onSelect(`i:${r.institution.id}`)}>
-                        {r.institution.name}
-                      </LinkButton>
+                      <LinkButton onClick={() => onSelect(`i:${r.institution.id}`)}>{r.institution.name}</LinkButton>
                     </span>
                   </td>
-                  <td className="px-3 py-2 tabular-nums">{formatNumber(r.n_tenders)}</td>
-                  <td className="px-3 py-2 tabular-nums">{formatNumber(r.n_suppliers)}</td>
-                  <td className="px-3 py-2">
+                  <td className="px-3 py-2.5 text-right">{formatNumber(r.n_tenders)}</td>
+                  <td className="px-3 py-2.5 text-right">{formatNumber(r.n_suppliers)}</td>
+                  <td className="px-3 py-2.5">
                     {r.top1.id !== null ? (
-                      <LinkButton onClick={() => onSelect(`c:${r.top1.id}`)}>
-                        {r.top1.name}
-                      </LinkButton>
+                      <LinkButton onClick={() => onSelect(`c:${r.top1.id}`)}>{r.top1.name}</LinkButton>
                     ) : (
                       MISSING
                     )}
-                    <p className="text-xs text-muted tabular-nums">{formatPercent(r.top1.share)}</p>
+                    <p className="text-sm text-muted">{formatPercent(r.top1.share)}</p>
                   </td>
-                  <td className="px-3 py-2 tabular-nums">{formatPercent(r.topk_share)}</td>
-                  <td className="px-5 py-2 tabular-nums">{formatNumber(r.hhi, 2)}</td>
+                  <td className="px-3 py-2.5 text-right">{formatPercent(r.topk_share)}</td>
+                  <td className="py-2.5 pl-3 text-right font-semibold">{formatNumber(r.hhi, 2)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      ) : (
+        <ul className="space-y-3">
+          {(rows.data ?? []).map((r) => (
+            <li key={r.institution.id} className="border-t-2 border-rule pt-3">
+              <p className="flex items-center gap-2 font-semibold">
+                <CommunityDot id={r.community} />
+                <LinkButton onClick={() => onSelect(`i:${r.institution.id}`)}>{r.institution.name}</LinkButton>
+              </p>
+              <p className="text-sm text-muted">
+                HHI {formatNumber(r.hhi, 2)} · {formatNumber(r.n_tenders)} tenderë ·{" "}
+                {formatNumber(r.n_suppliers)} furnitorë · top 3: {formatPercent(r.topk_share)}
+              </p>
+              {r.top1.id !== null && (
+                <p className="text-sm">
+                  Kryesori: <LinkButton onClick={() => onSelect(`c:${r.top1.id}`)}>{r.top1.name}</LinkButton>{" "}
+                  ({formatPercent(r.top1.share)})
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
-    </Card>
+    </section>
   );
+}
+
+/** Real full screen where the browser allows it; otherwise the panel covers the window. */
+function useFullscreen() {
+  const ref = useRef<HTMLElement>(null);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const sync = () => {
+      if (!document.fullscreenElement) setOn(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOn(false);
+    };
+    document.addEventListener("fullscreenchange", sync);
+    window.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      window.removeEventListener("keydown", esc);
+    };
+  }, []);
+  const toggle = useCallback(() => {
+    if (!on) {
+      ref.current?.requestFullscreen?.().catch(() => {});
+      setOn(true);
+    } else {
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      setOn(false);
+    }
+  }, [on]);
+  return { ref, on, toggle };
 }
 
 export function NetworkPage() {
@@ -480,6 +558,8 @@ export function NetworkPage() {
   };
   const [community, setCommunity] = useState<number | null>(null);
   const [query, setQuery] = useState("");
+  const [minWins, setMinWins] = useState(2);
+  const { ref: fullRef, on: fullOn, toggle: toggleFull } = useFullscreen();
 
   const nodesById = useMemo(
     () => new Map((graph.data?.nodes ?? []).map((n) => [n.id, n])),
@@ -490,6 +570,7 @@ export function NetworkPage() {
     if (q.length < 2) return [];
     return (graph.data?.nodes ?? []).filter((n) => n.name.toLowerCase().includes(q)).slice(0, 6);
   }, [graph.data, query]);
+  const weak = useMemo(() => (graph.data?.edges ?? []).filter((e) => e.wins < 2).length, [graph.data]);
 
   const select = (id: string) => {
     setSelected(id);
@@ -508,15 +589,12 @@ export function NetworkPage() {
   const s = summary.data;
   const owner = s.owner_data;
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Rrjeti</h1>
-        <p className="max-w-3xl text-sm text-muted">
-          Kush fiton te kush. Çdo vijë lidh një institucion me një kompani që ka fituar të paktën
-          një tender prej tij. Ngjyrat janë grupet (komunitetet) që gjen metoda Louvain: institucione
-          dhe kompani që punojnë shumë më shumë me njëri-tjetrin se me pjesën tjetër të rrjetit.
-        </p>
-      </header>
+    <div className="space-y-12">
+      <PageHeader title="Rrjeti" kicker="Kush fiton te kush">
+        Çdo vijë lidh një institucion me një kompani që ka fituar te ai. Ngjyrat janë grupe që punojnë
+        kryesisht me njëri-tjetrin (metoda <Term t="Louvain" />
+        ).
+      </PageHeader>
 
       {!s.computed || !s.stats ? (
         <Alert tone="info" title="Rrjeti nuk është llogaritur ende">
@@ -531,88 +609,79 @@ export function NetworkPage() {
             </Alert>
           )}
 
-          <section aria-label="Përmbledhje e rrjetit" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {[
-              { label: "Grupe (komunitete)", value: formatNumber(s.stats.communities) },
-              { label: "Modulariteti", value: formatNumber(s.stats.modularity, 2) },
-              {
-                label: "Lidhje institucion–kompani",
-                value: formatNumber(s.stats.edges),
-              },
-              {
-                label: "Çifte me rotacion të mundshëm",
-                value: formatNumber(s.stats.flagged_pairs),
-              },
-              {
-                label: "Kompani me pronar të përbashkët",
-                value: `${formatNumber(s.stats.shared_owner_pairs ?? 0)} çifte`,
-                note: `${formatNumber(s.stats.shared_owner_cobid_tenders ?? 0)} tenderë ku ofertojnë kundër njëra-tjetrës`,
-              },
-            ].map((x) => (
-              <Card key={x.label} className="p-4">
-                <p className="text-sm text-muted">{x.label}</p>
-                <p className="mt-2 text-2xl font-semibold tabular-nums">{x.value}</p>
-                {"note" in x && <p className="mt-1 text-xs text-muted">{x.note}</p>}
-              </Card>
-            ))}
+          <section
+            aria-label="Përmbledhje e rrjetit"
+            className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5"
+          >
+            <StatTile label="Grupe" value={formatNumber(s.stats.communities)} />
+            <StatTile
+              label={<Term t="modulariteti">Modulariteti</Term>}
+              value={formatNumber(s.stats.modularity, 2)}
+            />
+            <StatTile label="Lidhje institucion–kompani" value={formatNumber(s.stats.edges)} />
+            <StatTile label="Çifte me rotacion të mundshëm" value={formatNumber(s.stats.flagged_pairs)} />
+            <StatTile
+              label="Kompani me pronar të përbashkët"
+              value={`${formatNumber(s.stats.shared_owner_pairs ?? 0)} çifte`}
+              hint={`${formatNumber(s.stats.shared_owner_cobid_tenders ?? 0)} tenderë ku ofertojnë kundër njëra-tjetrës`}
+            />
           </section>
 
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            <Card className="min-w-0">
-              <CardHeader
-                title="Rrjeti kompani–institucion"
-                description="Katror = institucion, rreth = kompani; madhësia = numri i fitoreve; vijë e ndërprerë portokalli = pronar i përbashkët. Zgjidhni një grup për ta zmadhuar."
-              />
-              <div className="space-y-3 px-5 pt-4">
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Grupet">
+          <section
+            ref={fullRef}
+            aria-label="Grafi i rrjetit"
+            className={cx(fullOn && "fixed inset-0 z-[70] flex flex-col overflow-auto bg-bg p-3 sm:p-4")}
+          >
+            <div className="rule-top space-y-3 pt-3">
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Grupet">
+                <button
+                  type="button"
+                  onClick={() => setCommunity(null)}
+                  aria-pressed={community === null}
+                  className={cx(
+                    "border px-3 py-1.5 text-sm font-semibold",
+                    community === null ? "border-rule bg-text text-bg" : "border-border hover:border-rule",
+                  )}
+                >
+                  Të gjitha
+                </button>
+                {(graph.data?.communities ?? []).map((c) => (
                   <button
+                    key={c.id}
                     type="button"
-                    onClick={() => setCommunity(null)}
-                    aria-pressed={community === null}
+                    onClick={() => {
+                      setCommunity(community === c.id ? null : c.id);
+                      setSelected(null);
+                    }}
+                    aria-pressed={community === c.id}
+                    title={`${c.institutions} institucione, ${c.companies} kompani; ${formatPercent(c.share_of_wins)} e fitoreve brenda grupit`}
                     className={cx(
-                      "rounded-full border px-3 py-1 text-xs",
-                      community === null
-                        ? "border-text bg-surface-2 text-text"
-                        : "border-border text-muted hover:bg-surface-2",
+                      "flex items-center gap-1.5 border px-3 py-1.5 text-sm",
+                      community === c.id
+                        ? "border-rule bg-surface-2 font-semibold"
+                        : "border-border hover:border-rule",
                     )}
                   >
-                    Të gjitha
+                    <CommunityDot id={c.id} />
+                    {communityLabel(c.id)}
+                    <span className="text-muted">({c.size})</span>
                   </button>
-                  {(graph.data?.communities ?? []).map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => {
-                        setCommunity(community === c.id ? null : c.id);
-                        setSelected(null);
-                      }}
-                      aria-pressed={community === c.id}
-                      title={`${c.institutions} institucione, ${c.companies} kompani; ${formatPercent(c.share_of_wins)} e fitoreve brenda grupit`}
-                      className={cx(
-                        "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs",
-                        community === c.id
-                          ? "border-text bg-surface-2 text-text"
-                          : "border-border text-muted hover:bg-surface-2",
-                      )}
-                    >
-                      <CommunityDot id={c.id} />
-                      {communityLabel(c.id)}
-                      <span className="tabular-nums">({c.size})</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="relative max-w-sm">
-                  <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted" aria-hidden="true" />
+                ))}
+                <div className="relative w-full sm:ml-auto sm:w-72">
+                  <Search
+                    className="pointer-events-none absolute top-3 left-3 size-4 text-muted"
+                    aria-hidden="true"
+                  />
                   <input
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Kërko institucion ose kompani"
                     aria-label="Kërko institucion ose kompani"
-                    className="w-full rounded-lg border border-border bg-surface py-2 pr-3 pl-9 text-sm"
+                    className="h-10 w-full border border-border bg-surface pr-3 pl-9 text-base focus:border-rule focus:outline-none"
                   />
                   {matches.length > 0 && (
-                    <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-border bg-surface shadow-lg">
+                    <ul className="absolute right-0 z-30 mt-1 w-full border border-rule bg-surface shadow-lg">
                       {matches.map((n) => (
                         <li key={n.id}>
                           <button
@@ -621,11 +690,11 @@ export function NetworkPage() {
                               select(n.id);
                               setQuery("");
                             }}
-                            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-2"
+                            className="flex w-full items-center gap-2 px-3 py-2 text-left text-base hover:bg-surface-2"
                           >
                             <CommunityDot id={n.community} />
                             {n.name}
-                            <span className="ml-auto text-xs text-muted">
+                            <span className="ml-auto text-sm text-muted">
                               {n.kind === "institution" ? "institucion" : "kompani"}
                             </span>
                           </button>
@@ -635,7 +704,20 @@ export function NetworkPage() {
                   )}
                 </div>
               </div>
-              <div className="px-2 pb-2 text-text">
+              <NetworkLegend
+                minWins={minWins}
+                hiddenEdges={weak}
+                onToggleWeak={() => setMinWins(minWins > 1 ? 1 : 2)}
+              />
+            </div>
+
+            <div
+              className={cx(
+                "mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]",
+                fullOn && "min-h-0 flex-1",
+              )}
+            >
+              <div className={cx("min-w-0 border border-border", fullOn && "min-h-[60vh]")}>
                 {graph.isPending ? (
                   <PageLoader label="Duke ngarkuar rrjetin…" />
                 ) : graph.isError ? (
@@ -650,37 +732,47 @@ export function NetworkPage() {
                     selectedId={selected}
                     community={community}
                     onSelect={select}
+                    minWins={minWins}
+                    fullscreen={fullOn}
+                    onToggleFullscreen={toggleFull}
                   />
                 )}
               </div>
-            </Card>
 
-            <Card className="h-fit lg:sticky lg:top-6">
-              <CardHeader
-                title="Detajet"
-                action={
-                  selected && (
+              <aside
+                aria-label="Detajet"
+                className={cx(
+                  "h-fit border border-border bg-surface lg:sticky lg:top-20",
+                  fullOn && "lg:max-h-full lg:overflow-auto",
+                )}
+              >
+                <div className="flex items-center justify-between border-b border-border px-5 py-3">
+                  <h2 className="text-lg font-bold">Detajet</h2>
+                  {selected && (
                     <button
                       type="button"
                       onClick={() => setSelected(null)}
                       aria-label="Hiq zgjedhjen"
-                      className="rounded-lg p-1 text-muted hover:bg-surface-2"
+                      className="p-1 text-muted hover:bg-surface-2 hover:text-text"
                     >
-                      <X className="size-4" />
+                      <X className="size-5" />
                     </button>
-                  )
-                }
-              />
-              <Details selectedId={selected} onSelect={select} />
-            </Card>
-          </div>
+                  )}
+                </div>
+                <Details selectedId={selected} onSelect={select} />
+              </aside>
+            </div>
+            <p className="mt-3 text-sm text-muted">
+              Rrota e miut ose dy gishta për zmadhim, tërhiqni për ta lëvizur. Kalimi mbi një nyje ndez
+              lidhjet e saj.
+            </p>
+          </section>
 
-          <RotationCard rotation={s.config?.rotation} onSelect={select} />
-          <ConcentrationCard onSelect={select} />
+          <RotationSection rotation={s.config?.rotation} onSelect={select} />
+          <ConcentrationSection onSelect={select} />
 
-          <p className="text-xs text-muted">
-            {DISCLAIMER} Versioni i rrjetit: <code>{s.model_version}</code>. Këta tregues nuk
-            ndryshojnë rezultatin e rrezikut (v1); do të përdoren në versionin e ardhshëm të modelit.
+          <p className="text-sm text-muted">
+            {DISCLAIMER} Versioni i rrjetit: <code>{s.model_version}</code>.
           </p>
         </>
       )}

@@ -378,6 +378,53 @@ describe("network page", () => {
     ).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("zooms, shows hidden weak links on request, lights up a hovered node and goes full screen", async () => {
+    networkApi();
+    const user = userEvent.setup();
+    renderAt("/rrjeti");
+    const svg = await screen.findByRole("img", { name: "Rrjeti i institucioneve dhe kompanive fituese" });
+    const width = () => Number(svg.getAttribute("viewBox")!.split(" ")[2]);
+    const links = () => svg.querySelectorAll("line:not([data-testid])").length;
+    expect(width()).toBe(1040);
+
+    // Zoom buttons change the view; "rikthe" brings the whole graph back.
+    await user.click(screen.getByRole("button", { name: "Zmadho" }));
+    expect(width()).toBeCloseTo(1040 / 1.5);
+    await user.click(screen.getByRole("button", { name: "Zvogëlo" }));
+    await user.click(screen.getByRole("button", { name: "Zvogëlo" }));
+    expect(width()).toBeGreaterThan(1040);
+    await user.click(screen.getByRole("button", { name: "Rikthe pamjen e plotë" }));
+    expect(width()).toBe(1040);
+
+    // Links with a single win are hidden until asked for.
+    expect(links()).toBe(2);
+    await user.click(screen.getByRole("button", { name: "Shfaq edhe 2 lidhjet me 1 fitore" }));
+    expect(links()).toBe(4);
+    await user.click(screen.getByRole("button", { name: "Fshih lidhjet me 1 fitore" }));
+    expect(links()).toBe(2);
+
+    // Hovering a node shows a tooltip and its own weak link, and dims the others.
+    await user.hover(screen.getByRole("button", { name: "Kompani: Floraquisara Farma SHPK" }));
+    const tip = await screen.findByRole("tooltip");
+    expect(within(tip).getByText("Floraquisara Farma SHPK")).toBeInTheDocument();
+    expect(within(tip).getByText(/2 lidhje/)).toBeInTheDocument();
+    expect(links()).toBe(3);
+    expect(screen.getByRole("button", { name: "Kompani: Zantoruma Lab SHPK" })).toHaveAttribute("fill-opacity", "0.15");
+    expect(screen.getByRole("button", { name: "Kompani: Mirelvento Med SHPK" })).toHaveAttribute("fill-opacity", "0.15");
+    expect(screen.getByRole("button", { name: "Institucion: Qendra Shëndetësore Tavoreni" })).toHaveAttribute(
+      "fill-opacity",
+      "0.95",
+    );
+
+    // The legend names the marks.
+    expect(screen.getByText("Pronar i përbashkët")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Ekran i plotë" }));
+    expect(screen.getByRole("region", { name: "Grafi i rrjetit" })).toHaveClass("fixed");
+    await user.click(screen.getByRole("button", { name: "Dil nga ekrani i plotë" }));
+    expect(screen.getByRole("region", { name: "Grafi i rrjetit" })).not.toHaveClass("fixed");
+  });
+
   it("says when the network has not been computed yet", async () => {
     networkApi({
       "GET /api/network/summary": () => ({
