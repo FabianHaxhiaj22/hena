@@ -146,6 +146,126 @@ Browser check: every page was opened logged in with the test account in Edge (Pl
 screenshotted, with no console error, page error or failed request, and no horizontal
 scroll at phone width (390 px).
 
+## The tender dossier (PDF)
+
+**What it is.** The button *Shkarko dosjen (PDF)* in the tender page's header downloads
+`hena-dosja-SIN-T-….pdf`: the tender's whole risk story on A4 paper, for someone who
+wants to file it, print it or send it on. The server makes it
+(`GET /api/tenders/{id}/dossier.pdf`), in the same editorial style as the app: ink on
+paper, the app's fonts, red only for risk.
+
+**What it contains, in this order:**
+
+| | Section | What it shows |
+|---|---|---|
+| | Cover | Hëna logo, title and code, a one-sentence summary, the date generated, the model versions (risk, graph, document analysis), a table of contents with page numbers |
+| 1 | Verdikti | The level in words with the three-step meter, the score smaller, and one plain sentence of what it means |
+| 2 | Pse? | The stored reasons (indicators and SHAP features) as bars: red for indicators, grey for the anomaly model |
+| 3 | Provat | Each fired indicator with its evidence sentence, group, strength and weight; the quiet ones in one line |
+| 4 | Sinjalet e rrjetit | Rotation, shared owners, the buyer's concentration, and a small diagram of the buyer and the tender's companies |
+| 5 | Dokumenti | Tailored requirements quoted, then quantity, unit price and requirements side by side: LLM and rules |
+| 6 | Ma shpjego | The explanation (see below) and which kind it is |
+| 7 | Faktet | Buyer, winner, values, dates, procedure, status, subsector, the bids, KPP appeals |
+| 8 | Metodologjia | One short paragraph each on the data, the score and levels, reasons, the graph, the document analysis, "Ma shpjego", and the versions |
+
+Every page has the page number (*Faqja 2 nga 6*) and the footer *Të dhëna sintetike ·
+Rezultati tregon sinjale rreziku, jo provë korrupsioni.*
+
+### How it works
+
+Code: `backend/app/dossier/` (`content.py`, `pdf.py`, `fonts/`), the endpoint in
+`backend/app/routers/tenders.py`, the button in `frontend/src/components/DossierButton.tsx`.
+
+1. **Same data as the page.** `content.build` calls the tender page's own function
+   (`tender_detail`), then reads the document analyses and "Ma shpjego". It computes
+   nothing new, so the PDF and the page can't disagree.
+2. **Layout.** ReportLab (pure Python, no browser or system libraries). The cover and the
+   body pages are two page templates. The table of contents needs the page numbers, so the
+   document is built twice (`multiBuild`). The canvas keeps every page until the end and
+   then writes *Faqja X nga Y* and the footer on each.
+3. **Fonts.** The app's two fonts, Schibsted Grotesk and Source Serif 4 (both SIL Open
+   Font License, licence files next to them). They were cut from the variable fonts into
+   fixed weights and trimmed to the Latin ranges (Albanian, quotes, dashes, ≤ ≥). Each PDF
+   embeds only the letters it uses. Without embedding, a PDF viewer would substitute its
+   own font, and ë or ç could come out wrong. ReportLab quietly falls back to Helvetica
+   (not embedded) for table cells, so every table style sets the font explicitly. A test
+   fails if any font in the file is not embedded.
+4. **The diagram.** The buyer on the left, the companies on the right. A grey line is a
+   bid and the thick ink line the winning bid. Red marks risk only: a solid bracket for
+   possible rotation, a dashed one for a shared owner. A rotation partner that didn't bid
+   on this tender gets a dashed box. Past 14 companies, the rest become "+ N".
+5. **"Ma shpjego" never calls the LLM here.** The dossier uses the LLM text cached for
+   the tender's current facts (written when someone clicked *Ma shpjego*). Before printing,
+   it runs the grounding check again. If there is no such text, or the check fails, it
+   prints the template. A note under the text says which one it is. The disclaimer is
+   added by the code.
+6. **Who can download it.** Every logged-in role (admin, analyst, viewer), through the
+   same `get_active_user` check as every other page: 401 without a session, 403 until the
+   first password is changed. The response is `no-store`, so no browser or proxy keeps a
+   copy.
+7. **What it never contains.** Analyst labels and notes are internal. `content.TABLES`
+   lists every table the dossier may read: the tender, its bids and appeals, the model
+   outputs, the documents and the cached explanations. `users`, `audit_events` and
+   `tender_labels` aren't on it.
+
+A dossier takes about 0.1–0.3 s to make and is 65–70 KB.
+
+### Tests
+
+`backend/tests/test_dossier.py` (14 tests; real graph and frozen v2 on a small synthetic
+dataset; the document generator's answer key is never bound):
+
+- login needed (401), 403 before the first password change; admin, analyst and viewer can
+  download; `application/pdf`, attachment, `no-store`
+- the eight sections are in order, and the cover's table of contents lists them
+- on **every** page: the footer and *Faqja i nga n*
+- verdict, reasons and evidence equal the tender page's API; the fired indicators equal the
+  stored `red_flags`
+- facts, network, document (rules and LLM) and the no-document text
+- the diagram: rows capped, rotation and shared-owner marks, every label inside the margin
+- every font embedded, every character the dossier prints exists in the fonts, ë ç Ë Ç
+  extracted back from the PDF
+- "Ma shpjego": the template without a cache, the cached LLM text when grounded, the
+  template again when the cached text names someone invented; the LLM is never called
+- every SQL statement while building three dossiers is recorded: only tables in
+  `content.TABLES`, never `users`, `audit_events` or `tender_labels`, no writes
+- with analyst labels present (PR #12), a stored note never reaches the PDF (skipped until
+  then; checked on a test merge)
+- 20+ different tenders lay out without errors
+
+`frontend/src/pages/TenderDetailPage.test.tsx`: the link points at the endpoint, downloads,
+and isn't fetched in advance.
+
+### Limitations of the dossier
+
+- **A snapshot.** The PDF shows the database at the time it was made. The cover's date and
+  model versions say which run it comes from. A newer run makes a different dossier.
+- **The LLM text is only as fresh as its cache.** If nobody opened *Ma shpjego* since the
+  facts last changed, the dossier prints the template.
+- **Not a tagged PDF (PDF/UA).** Screen readers get the text in reading order, but not its
+  headings and tables as structure.
+- **No download limit, like the CSV export.** Fine for synthetic data. Real data would need
+  a role check or a watermark with the user's name.
+
+### Two questions a professor will likely ask
+
+**1. "Why make the PDF on the server instead of letting the browser print the page?"**
+Printing depends on the browser: its page breaks, margins, header lines and fonts. We need
+a page number and the same footer on every page, and ë and ç printed correctly
+everywhere, so we control those. The server embeds the fonts, numbers the pages and writes
+the footer on each one. It does it the same way every time, and a test can open the file
+and check it. The data comes from the same function as the page, and the download goes
+through the same login check as the API.
+
+**2. "How do you know the dossier doesn't leak internal notes or print something the
+LLM made up?"** Two guards, both tested. For internal data, the dossier may read only the
+tables on an explicit list. A test records every SQL statement while dossiers are built
+and fails on any other table, so analyst labels, users and the audit log can't slip in
+unnoticed. A second test stores a label with a note and checks it never reaches the PDF.
+For the LLM, the dossier never asks it anything. It only reuses text that already passed
+the grounding check, checks it again, and otherwise prints the fixed template. The "risk
+signal, not proof" sentence is printed by the code on every page.
+
 ## Limitations (say these before someone else does)
 
 1. **Levels are relative.** Because the score is a percentile, about 10% of every
