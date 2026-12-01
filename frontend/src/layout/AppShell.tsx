@@ -1,5 +1,7 @@
 import {
   BookOpen,
+  FileSearch,
+  Landmark,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -27,6 +29,8 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { to: "/", label: "Paneli", icon: LayoutDashboard },
+  { to: "/tenderet", label: "Tenderët", icon: FileSearch },
+  { to: "/institucionet", label: "Institucionet", icon: Landmark },
   { to: "/rrjeti", label: "Rrjeti", icon: Network },
   { to: "/admin/perdoruesit", label: "Përdoruesit", icon: Users, adminOnly: true },
   { to: "/metodologjia", label: "Metodologjia", icon: BookOpen },

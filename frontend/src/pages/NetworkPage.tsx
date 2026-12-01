@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { NetworkGraph } from "../components/NetworkGraph";
 import { Alert, EmptyState } from "../components/ui/Alert";
 import { Card, CardHeader } from "../components/ui/Card";
@@ -194,6 +195,12 @@ function Details({
           <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
             <CommunityDot id={s?.community} /> {communityLabel(s?.community)}
           </p>
+          <Link
+            to={`/kompanite/${d.id}`}
+            className="mt-2 inline-block text-sm text-primary underline-offset-2 hover:underline"
+          >
+            Profili i kompanisë →
+          </Link>
         </div>
         {s && (
           <dl className="grid grid-cols-2 gap-3">
@@ -257,6 +264,12 @@ function Details({
         <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
           <CommunityDot id={s?.community} /> {communityLabel(s?.community)}
         </p>
+        <Link
+          to={`/institucionet/${d.id}`}
+          className="mt-2 inline-block text-sm text-primary underline-offset-2 hover:underline"
+        >
+          Faqja e institucionit →
+        </Link>
       </div>
       {s && (
         <dl className="grid grid-cols-2 gap-3">
@@ -455,7 +468,16 @@ export function NetworkPage() {
     queryFn: () => api<Graph>("/api/network/graph"),
     enabled: summary.data?.computed === true,
   });
-  const [selected, setSelected] = useState<string | null>(null);
+  // The selected node lives in the URL (?nyje=c:12), so other pages can link to it.
+  const [sp, setSp] = useSearchParams();
+  const nyje = sp.get("nyje");
+  const selected = nyje && /^[ic]:\d+$/.test(nyje) ? nyje : null;
+  const setSelected = (id: string | null) => {
+    const next = new URLSearchParams(sp);
+    if (id) next.set("nyje", id);
+    else next.delete("nyje");
+    setSp(next, { replace: true });
+  };
   const [community, setCommunity] = useState<number | null>(null);
   const [query, setQuery] = useState("");
 

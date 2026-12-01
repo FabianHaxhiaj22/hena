@@ -1,12 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { Building2, FileText, Gavel, Landmark } from "lucide-react";
+import { Link } from "react-router";
+import { BarList, LevelBar } from "../components/charts";
 import { ExplainCard } from "../components/ExplainCard";
+import { SectionCard, YearChart } from "../components/Profile";
+import { TenderTable } from "../components/TenderTable";
 import { Alert } from "../components/ui/Alert";
 import { Card, CardHeader } from "../components/ui/Card";
 import { Spinner } from "../components/ui/Spinner";
 import { api, type Overview } from "../lib/api";
 import { useMe } from "../lib/auth";
-import { formatNumber } from "../lib/format";
+import { formatNumber, formatPercent } from "../lib/format";
+import { FLAG_SHORT, searchLink, type Dashboard } from "../lib/platform";
 
 const STATS: { key: keyof Overview; label: string; icon: typeof FileText }[] = [
   { key: "tenders", label: "Tenderë", icon: FileText },
@@ -39,12 +44,18 @@ const ROADMAP: {
     phase: "Faza 3",
     title: "Shtresa analitike",
     body: 'Treguesit e rrezikut, Isolation Forest, rezultati 0–100 me arsye (SHAP), rrjeti kompani–institucion, klasifikuesi i nënsektorëve, analiza e dokumenteve dhe "Ma shpjego".',
+    status: "done",
+  },
+  {
+    phase: "Faza 4a",
+    title: "Platforma e plotë",
+    body: "Kërkimi i tenderëve me filtra dhe eksport CSV, faqja e tenderit, profili i kompanisë, renditja e institucioneve, lidhjet me rrjetin.",
     status: "active",
   },
   {
-    phase: "Faza 4",
-    title: "Platforma e plotë",
-    body: "Kërkimi dhe filtrat, profili i kompanisë, renditja e institucioneve, rrjeti dhe eksporti CSV.",
+    phase: "Faza 4b",
+    title: "Dizajni vizual",
+    body: "Pamja përfundimtare e platformës.",
     status: "planned",
   },
 ];
@@ -101,6 +112,8 @@ export function DashboardPage() {
         </Alert>
       )}
 
+      <Summary />
+
       <ExplainCard />
 
       <div>
@@ -131,6 +144,127 @@ export function DashboardPage() {
           </ol>
         </Card>
       </div>
+    </div>
+  );
+}
+
+function Summary() {
+  const q = useQuery({
+    queryKey: ["stats", "dashboard"],
+    queryFn: () => api<Dashboard>("/api/stats/dashboard"),
+  });
+  if (q.isPending)
+    return (
+      <div className="flex justify-center p-6 text-muted">
+        <Spinner />
+      </div>
+    );
+  if (q.isError)
+    return (
+      <Alert tone="danger" title="Përmbledhja nuk u ngarkua">
+        {q.error.message}
+      </Alert>
+    );
+  const d = q.data;
+  if (!d.model_version)
+    return (
+      <Alert tone="info" title="Modeli i rrezikut nuk është llogaritur ende">
+        Ekzekutoni <code>python -m app.risk.run</code> në backend.
+      </Alert>
+    );
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <SectionCard
+          title="Nivelet e rrezikut"
+          description="Rezultati është renditje brenda nënsektorit: 10% më të rrezikshmit janë «i lartë», 20% pasardhës «i mesëm»."
+          action={
+            <Link to="/tenderet?level=larte" className="text-sm text-primary underline-offset-2 hover:underline">
+              Rrezik i lartë →
+            </Link>
+          }
+        >
+          <div className="space-y-4">
+            <LevelBar levels={d.levels} />
+            <p className="text-sm">
+              <span className="font-semibold tabular-nums">{formatNumber(d.with_flag)}</span>{" "}
+              <span className="text-muted">
+                nga {formatNumber(d.scored)} tenderë ({formatPercent(d.with_flag / d.scored)}) kanë
+                të paktën një tregues të ndezur.
+              </span>
+            </p>
+          </div>
+        </SectionCard>
+        <SectionCard title="Tenderët sipas vitit" description="Numri i tenderëve të shpallur çdo vit.">
+          <YearChart rows={d.by_year} noun="Tenderë" />
+        </SectionCard>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <SectionCard
+          title="Sa shpesh ndizet secili tregues"
+          description="Pjesa e tenderëve ku u ndez treguesi. Klikoni për t'i parë."
+        >
+          <BarList
+            max={1}
+            items={d.flags.map((f) => ({
+              key: f.code,
+              label: FLAG_SHORT[f.code] ?? f.label,
+              title: f.label,
+              value: f.share ?? 0,
+              display: `${formatNumber(f.count)} · ${formatPercent(f.share, 1)}`,
+              to: searchLink({ flag: f.code }),
+            }))}
+          />
+        </SectionCard>
+        <SectionCard title="Nënsektorët" description="Numri i tenderëve sipas nënsektorit (rregullat me fjalë kyçe).">
+          <BarList
+            items={d.subsectors.map((s) => ({
+              key: s.code,
+              label: s.name,
+              value: s.tenders,
+              display: formatNumber(s.tenders),
+              sub: `${formatPercent(s.single_bid_share)} me një ofertues`,
+              to: searchLink({ subsector: s.code }),
+            }))}
+          />
+        </SectionCard>
+      </div>
+
+      <SectionCard
+        title="Tenderët me rrezikun më të lartë"
+        action={
+          <Link to="/tenderet" className="text-sm text-primary underline-offset-2 hover:underline">
+            Të gjithë tenderët →
+          </Link>
+        }
+      >
+        <div className="-mx-5 -my-4">
+          <TenderTable items={d.top_tenders} />
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        title="Institucionet me rrezikun mesatar më të lartë"
+        description="Ndër institucionet me të paktën 10 tenderë."
+        action={
+          <Link to="/institucionet" className="text-sm text-primary underline-offset-2 hover:underline">
+            Renditja e plotë →
+          </Link>
+        }
+      >
+        <BarList
+          max={100}
+          items={d.top_institutions.map((i) => ({
+            key: i.id,
+            label: i.name,
+            value: i.avg_score ?? 0,
+            display: formatNumber(i.avg_score, 1),
+            sub: `${formatNumber(i.tenders)} tenderë · ${formatPercent(i.single_bid_share)} me një ofertues · HHI ${formatNumber(i.hhi, 2)}`,
+            to: `/institucionet/${i.id}`,
+          }))}
+        />
+      </SectionCard>
     </div>
   );
 }

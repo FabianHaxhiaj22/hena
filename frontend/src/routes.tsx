@@ -1,12 +1,16 @@
 import { QueryClient } from "@tanstack/react-query";
 import type { RouteObject } from "react-router";
 import { ProtectedApp } from "./layout/guards";
+import { CompanyPage } from "./pages/CompanyPage";
 import { AccountPage, ChangePasswordPage } from "./pages/ChangePasswordPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { InstitutionDetailPage, InstitutionsPage } from "./pages/InstitutionsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MethodologyPage } from "./pages/MethodologyPage";
 import { NetworkPage } from "./pages/NetworkPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { TenderDetailPage } from "./pages/TenderDetailPage";
+import { TendersPage } from "./pages/TendersPage";
 import { AdminUsersPage } from "./pages/UsersPage";
 
 export const routes: RouteObject[] = [
@@ -17,6 +21,11 @@ export const routes: RouteObject[] = [
     element: <ProtectedApp />,
     children: [
       { index: true, element: <DashboardPage /> },
+      { path: "tenderet", element: <TendersPage /> },
+      { path: "tenderet/:id", element: <TenderDetailPage /> },
+      { path: "kompanite/:id", element: <CompanyPage /> },
+      { path: "institucionet", element: <InstitutionsPage /> },
+      { path: "institucionet/:id", element: <InstitutionDetailPage /> },
       { path: "rrjeti", element: <NetworkPage /> },
       { path: "admin/perdoruesit", element: <AdminUsersPage /> },
       { path: "metodologjia", element: <MethodologyPage /> },
