@@ -1,0 +1,63 @@
+{
+ "frozen_at": "2026-12-01 22:49",
+ "code_commit": "204b0d7",
+ "documents": "data/synthetic/documents_v3.1.json",
+ "documents_fingerprint": "4f1ca28d372f",
+ "phrasing_groups": [
+  "dev",
+  "held_out"
+ ],
+ "runs": {
+  "rules": {
+   "export": "data/scores/documents_rules_v3.1.json",
+   "sha256": "5a8aaab1c25cc4d4fb5d7e09c3263c09a56137d898ac4639f86e6607b253fe5a",
+   "model_versions": [
+    "docs-rules-1.0"
+   ],
+   "summary": {
+    "documents": 300,
+    "fallback_reasons": {},
+    "llm": {
+     "mode": "llm",
+     "model": "gemini-3.1-flash-lite",
+     "provider": "gemini",
+     "reason": null
+    },
+    "modes": {
+     "rules": 300
+    },
+    "requested_mode": "rules",
+    "tailored": 97,
+    "with_quantity": 267
+   }
+  },
+  "llm": {
+   "export": "data/scores/documents_llm_v3.1.json",
+   "sha256": "cf6f4ee8a45b555c2b069e158ac276e8808963ae01d3fc303d6ce6bbffdb11ca",
+   "model_versions": [
+    "docs-llm-1-fa27144b:gemini-3.1-flash-lite"
+   ],
+   "summary": {
+    "attempts": 3,
+    "documents": 300,
+    "fallback_reasons": {
+     "rate limited by the provider": 2
+    },
+    "llm": {
+     "mode": "llm",
+     "model": "gemini-3.1-flash-lite",
+     "provider": "gemini",
+     "reason": null
+    },
+    "modes": {
+     "llm": 298,
+     "none": 2
+    },
+    "requested_mode": "llm",
+    "retried": 21,
+    "tailored": 79,
+    "with_quantity": 297
+   }
+  }
+ }
+}
