@@ -28,10 +28,13 @@ export function RiskLevel({
   level,
   score,
   size = "sm",
+  decimals = 0,
 }: {
   level: LevelCode | null;
   score: number | null;
   size?: "sm" | "lg";
+  /** 1 where 89,9 and 90,1 must not both read "90" (e.g. next to the threshold). */
+  decimals?: number;
 }) {
   if (!level) return <span className="text-muted">{MISSING}</span>;
   const l = LEVEL_BY_CODE[level];
@@ -42,7 +45,7 @@ export function RiskLevel({
           <LevelMeter level={level} className="scale-125" />
           Rrezik {l.label}
         </span>
-        <span className="text-base text-muted">{formatNumber(score, 0)} / 100</span>
+        <span className="text-base text-muted">{formatNumber(score, decimals)} / 100</span>
       </div>
     );
   return (
@@ -51,7 +54,7 @@ export function RiskLevel({
         <LevelMeter level={level} />
         {l.label}
       </span>
-      <span className="text-sm text-muted">{formatNumber(score, 0)}</span>
+      <span className="text-sm text-muted">{formatNumber(score, decimals)}</span>
     </span>
   );
 }

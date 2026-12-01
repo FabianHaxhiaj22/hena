@@ -59,7 +59,8 @@ function ReviewNext() {
                 </p>
               </div>
               <div className="col-start-2 sm:col-start-auto">
-                <RiskLevel level={t.level} score={t.score} />
+                {/* One decimal: near the threshold, 89,9 and 90,1 are on different sides. */}
+                <RiskLevel level={t.level} score={t.score} decimals={1} />
                 <p className="text-sm text-muted">
                   {formatNumber(t.distance, 1)} {t.side === "mbi" ? "mbi" : "nën"} pragun
                 </p>

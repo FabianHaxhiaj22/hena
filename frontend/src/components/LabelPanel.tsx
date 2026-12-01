@@ -113,7 +113,7 @@ function LabelForm({ tenderId, data }: { tenderId: number; data: TenderLabels })
         />
         <p id={`${noteId}-hint`} className="flex justify-between gap-4 text-sm text-muted">
           <span>Shkurt, pa emra personash. Shënimet nuk u shfaqen lexuesve.</span>
-          <span aria-live="polite">
+          <span aria-live="polite" className="whitespace-nowrap">
             {note.length} / {max}
           </span>
         </p>
@@ -131,7 +131,7 @@ function LabelForm({ tenderId, data }: { tenderId: number; data: TenderLabels })
         {mine && !changed && (
           <p className="text-sm text-muted" role="status">
             {saved ? "U ruajt. " : ""}Vlerësuar {formatDateTime(mine.updated_at)}
-            {mine.score_at_label !== null && `, kur rezultati ishte ${formatNumber(mine.score_at_label, 0)}`}.
+            {mine.score_at_label !== null && `, kur rezultati ishte ${formatNumber(mine.score_at_label, 1)}`}.
           </p>
         )}
       </div>
