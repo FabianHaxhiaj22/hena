@@ -1,9 +1,10 @@
+import { AlertCircle } from "lucide-react";
 import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 import { cx } from "./cx";
 
 const CONTROL =
-  "block w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text " +
-  "placeholder:text-muted/70 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/30 " +
+  "block w-full rounded-[3px] border border-border bg-surface px-3 text-base text-text " +
+  "placeholder:text-muted focus:border-rule focus:outline-none focus:ring-2 focus:ring-ring/25 " +
   "disabled:opacity-60";
 
 interface FieldProps {
@@ -20,17 +21,18 @@ export function Field({ label, hint, error, children }: FieldProps) {
   const describedBy = [hintId, errId].filter(Boolean).join(" ") || undefined;
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-text">
+      <label htmlFor={id} className="block text-sm font-semibold text-text">
         {label}
       </label>
       {children(id, describedBy)}
       {hint && (
-        <p id={hintId} className="text-xs text-muted">
+        <p id={hintId} className="text-sm text-muted">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errId} className="text-xs text-danger">
+        <p id={errId} className="flex items-center gap-1.5 text-sm font-semibold text-text">
+          <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
           {error}
         </p>
       )}
@@ -39,9 +41,9 @@ export function Field({ label, hint, error, children }: FieldProps) {
 }
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cx(CONTROL, "h-10", className)} {...rest} />;
+  return <input className={cx(CONTROL, "h-11", className)} {...rest} />;
 }
 
 export function Select({ className, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cx(CONTROL, "h-10 pr-8", className)} {...rest} />;
+  return <select className={cx(CONTROL, "h-11 pr-8", className)} {...rest} />;
 }

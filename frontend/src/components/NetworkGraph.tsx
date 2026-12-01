@@ -104,7 +104,7 @@ export function NetworkGraph({
               y1={a.y * S}
               x2={b.x * S}
               y2={b.y * S}
-              stroke="var(--c-accent)"
+              stroke="var(--c-risk)"
               strokeOpacity={faded ? 0.12 : 0.9}
               strokeWidth={touches ? 2.5 : 1.6}
               strokeDasharray="5 4"
@@ -123,7 +123,7 @@ export function NetworkGraph({
           const common = {
             fill: color,
             fillOpacity: dimmed(n) ? 0.15 : 0.95,
-            stroke: selected ? "var(--c-text)" : n.rotation_pairs > 0 ? "var(--c-accent)" : "var(--c-surface)",
+            stroke: selected ? "var(--c-text)" : n.rotation_pairs > 0 ? "var(--c-risk)" : "var(--c-surface)",
             strokeWidth: selected ? 3 : n.rotation_pairs > 0 ? 2.5 : 1,
             vectorEffect: "non-scaling-stroke" as const,
             role: "button",

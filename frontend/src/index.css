@@ -1,94 +1,158 @@
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/schibsted-grotesk";
+@import "@fontsource-variable/source-serif-4";
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Hëna design tokens. Components use the semantic names (bg-surface, text-muted …),
- * never raw palette values, so light/dark mode is a single switch of variables.
+ * Hëna design tokens ("Letër": newsprint by day, ink by night).
+ *
+ * - Ink and paper carry the whole interface: text, links, buttons, rules.
+ * - Red is reserved for risk: the "i lartë" level, fired indicators and their evidence.
+ *   Nothing else (links, navigation, errors, section accents) is red.
+ * - Risk is never colour alone: levels are a 3-step meter plus the level's name.
+ * Components use the semantic names (bg-surface, text-muted, text-risk …), never raw
+ * values, so light/dark is one switch. Contrast (WCAG AA) is checked in
+ * src/lib/tokens.test.ts against these same values.
  */
 :root {
-  --c-bg: #f6f7f9;
-  --c-surface: #ffffff;
-  --c-surface-2: #eef1f5;
-  --c-border: #dde2ea;
-  --c-text: #14213d;
-  --c-muted: #56627a;
-  --c-primary: #13315c;
-  --c-primary-hover: #0d2445;
-  --c-primary-fg: #ffffff;
-  --c-accent: #b45309;
-  --c-ring: #3b6fb6;
-  --c-danger: #b42318;
-  --c-danger-bg: #fdecea;
-  --c-success: #127a4b;
-  --c-success-bg: #e7f6ee;
-  --c-warning: #9a5b00;
-  --c-warning-bg: #fff4de;
+  --c-bg: #f5f2ec;
+  --c-surface: #fffdf8;
+  --c-surface-2: #ece7dc;
+  --c-border: #d6cfc1;
+  --c-rule: #1a1a19;
+  --c-text: #1a1a19;
+  --c-muted: #57544c;
+  --c-primary: #1a1a19;
+  --c-primary-hover: #3a3833;
+  --c-primary-fg: #fffdf8;
+  --c-ring: #1a1a19;
+  --c-track: #e4ded2;
 
-  /* Provenance badges */
-  --c-real: #127a4b;
-  --c-real-bg: #e7f6ee;
-  --c-derived: #1d5fb8;
-  --c-derived-bg: #e8f0fc;
-  --c-simulated: #7a3db8;
-  --c-simulated-bg: #f3ebfc;
+  /* Risk: high is the one accent; medium is ochre; low is grey. */
+  --c-risk: #b3261e;
+  --c-risk-bg: #f8e4df;
+  --c-risk-mid: #855b12;
+  --c-risk-mid-bg: #f2e7cf;
+  --c-risk-low: #625e56;
+  --c-risk-low-bg: #e8e3d8;
+
+  /* Non-risk states. Errors are ink, not red (red means risk). */
+  --c-success: #2c6a3a;
+  --c-success-bg: #e3efdf;
+  --c-info: #2f5476;
+  --c-info-bg: #e3ebf2;
+  --c-chart: #1a1a19;
+  --c-chart-soft: #928a7b;
+
+  /* Masthead: the ink band at the top. */
+  --c-mast: #1a1a19;
+  --c-mast-fg: #f5f2ec;
+  --c-mast-muted: #c9c3b6;
+  --c-mast-line: #3d3b37;
   color-scheme: light;
 }
 
 .dark {
-  --c-bg: #0c1424;
-  --c-surface: #121c30;
-  --c-surface-2: #1a2640;
-  --c-border: #27354f;
-  --c-text: #e6ebf3;
-  --c-muted: #9aa8c0;
-  --c-primary: #8fb4ec;
-  --c-primary-hover: #a9c6f1;
-  --c-primary-fg: #0c1424;
-  --c-accent: #f0a54a;
-  --c-ring: #8fb4ec;
-  --c-danger: #ff8f84;
-  --c-danger-bg: #3a1714;
-  --c-success: #5fd3a0;
-  --c-success-bg: #0f2e22;
-  --c-warning: #f5c26b;
-  --c-warning-bg: #33260c;
+  --c-bg: #121211;
+  --c-surface: #1b1a18;
+  --c-surface-2: #262420;
+  --c-border: #3b3833;
+  --c-rule: #e9e5dc;
+  --c-text: #ece8df;
+  --c-muted: #aaa498;
+  --c-primary: #ece8df;
+  --c-primary-hover: #ffffff;
+  --c-primary-fg: #121211;
+  --c-ring: #ece8df;
+  --c-track: #2e2c28;
 
-  --c-real: #5fd3a0;
-  --c-real-bg: #0f2e22;
-  --c-derived: #8fb4ec;
-  --c-derived-bg: #14284a;
-  --c-simulated: #c9a2f2;
-  --c-simulated-bg: #2a1b40;
+  --c-risk: #ff8577;
+  --c-risk-bg: #3a1815;
+  --c-risk-mid: #e2b45f;
+  --c-risk-mid-bg: #352a12;
+  --c-risk-low: #a39d91;
+  --c-risk-low-bg: #2a2824;
+
+  --c-success: #8fcf98;
+  --c-success-bg: #1a2e1d;
+  --c-info: #9ec2e6;
+  --c-info-bg: #182736;
+  --c-chart: #ece8df;
+  --c-chart-soft: #6f6a61;
+
+  --c-mast: #0b0b0a;
+  --c-mast-fg: #ece8df;
+  --c-mast-muted: #aaa498;
+  --c-mast-line: #34322e;
   color-scheme: dark;
 }
 
 @theme inline {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
+
+  /* Type scale: body text is 17px; nothing a reader needs is below 13px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.25;
+  --text-2xl: 1.875rem;
+  --text-2xl--line-height: 1.15;
+  --text-3xl: 2.375rem;
+  --text-3xl--line-height: 1.08;
+  --text-4xl: 3rem;
+  --text-4xl--line-height: 1.02;
+  --text-5xl: 4.25rem;
+  --text-5xl--line-height: 0.98;
+
   --color-bg: var(--c-bg);
   --color-surface: var(--c-surface);
   --color-surface-2: var(--c-surface-2);
   --color-border: var(--c-border);
+  --color-rule: var(--c-rule);
   --color-text: var(--c-text);
   --color-muted: var(--c-muted);
   --color-primary: var(--c-primary);
   --color-primary-hover: var(--c-primary-hover);
   --color-primary-fg: var(--c-primary-fg);
-  --color-accent: var(--c-accent);
   --color-ring: var(--c-ring);
-  --color-danger: var(--c-danger);
-  --color-danger-bg: var(--c-danger-bg);
+  --color-track: var(--c-track);
+  --color-risk: var(--c-risk);
+  --color-risk-bg: var(--c-risk-bg);
+  --color-risk-mid: var(--c-risk-mid);
+  --color-risk-mid-bg: var(--c-risk-mid-bg);
+  --color-risk-low: var(--c-risk-low);
+  --color-risk-low-bg: var(--c-risk-low-bg);
   --color-success: var(--c-success);
   --color-success-bg: var(--c-success-bg);
-  --color-warning: var(--c-warning);
-  --color-warning-bg: var(--c-warning-bg);
-  --color-real: var(--c-real);
-  --color-real-bg: var(--c-real-bg);
-  --color-derived: var(--c-derived);
-  --color-derived-bg: var(--c-derived-bg);
-  --color-simulated: var(--c-simulated);
-  --color-simulated-bg: var(--c-simulated-bg);
+  --color-info: var(--c-info);
+  --color-info-bg: var(--c-info-bg);
+  --color-chart: var(--c-chart);
+  --color-chart-soft: var(--c-chart-soft);
+  --color-mast: var(--c-mast);
+  --color-mast-fg: var(--c-mast-fg);
+  --color-mast-muted: var(--c-mast-muted);
+  --color-mast-line: var(--c-mast-line);
+}
+
+@utility container-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1480px;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 2.5rem;
+  }
 }
 
 html,
@@ -99,11 +163,53 @@ body {
 
 body {
   font-family: var(--font-sans);
-  font-feature-settings: "tnum" 1, "cv11" 1;
+  font-size: var(--text-base);
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Tabular figures only where numbers line up; in running text they space out commas. */
+.tabular-nums,
+table td,
+time {
+  font-variant-numeric: tabular-nums;
 }
 
 :focus-visible {
   outline: 2px solid var(--c-ring);
   outline-offset: 2px;
+}
+
+::selection {
+  background: var(--c-text);
+  color: var(--c-bg);
+}
+
+/* Ink links: underlined, never coloured. */
+.link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.link:hover {
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 2px;
+}
+
+/* Section kicker above a heading: a strong rule like a newspaper section. */
+.rule-top {
+  border-top: 3px solid var(--c-rule);
+}
+.rule-top-thin {
+  border-top: 2px solid var(--c-rule);
+}
+
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
 }

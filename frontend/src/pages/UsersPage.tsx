@@ -243,12 +243,12 @@ function UserRow({
             {user.display_name || user.username}
             <RoleBadge role={user.role} />
             {!user.is_active && (
-              <span className="rounded-full bg-danger-bg px-2 py-0.5 text-xs text-danger">
+              <span className="border border-rule px-2 py-0.5 text-sm font-semibold text-text">
                 Joaktiv
               </span>
             )}
             {user.must_change_password && user.is_active && (
-              <span className="rounded-full bg-warning-bg px-2 py-0.5 text-xs text-warning">
+              <span className="bg-info-bg px-2 py-0.5 text-sm font-semibold text-info">
                 Pret hyrjen e parë
               </span>
             )}
@@ -368,7 +368,7 @@ export function UsersPage() {
       >
         <div className="space-y-4">
           <p className="flex gap-2 text-sm">
-            <ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+            <ShieldAlert className="mt-0.5 size-4 shrink-0 text-text" aria-hidden="true" />
             <span>
               Do të gjenerohet një fjalëkalim i ri i përkohshëm për{" "}
               <strong>@{confirmReset?.username}</strong>. Fjalëkalimi i vjetër dhe seancat aktive

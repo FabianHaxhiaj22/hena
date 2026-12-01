@@ -24,7 +24,7 @@ type Status = "done" | "active" | "planned";
 
 const STATUS: Record<Status, { label: string; cls: string }> = {
   done: { label: "Përfunduar", cls: "bg-success-bg text-success" },
-  active: { label: "Në punë", cls: "bg-warning-bg text-warning" },
+  active: { label: "Në punë", cls: "bg-risk-bg text-risk" },
   planned: { label: "E planifikuar", cls: "bg-surface-2 text-muted" },
 };
 

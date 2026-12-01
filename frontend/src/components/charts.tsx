@@ -1,13 +1,13 @@
 /**
- * Small, dependency-free charts in the app's tokens. One series each (so no legend box:
- * the card title names it), thin bars with a rounded data end, values in text colours,
- * a hover tooltip, and a table view for every chart.
+ * Small, dependency-free charts in the app's tokens. Ink for counts, red only for the
+ * high-risk part, a hover/focus tooltip, and a table view under every column chart.
  */
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { formatCompact, niceTicks } from "../lib/chart";
 import { formatNumber, formatPercent } from "../lib/format";
 import { LEVELS, type LevelCode } from "../lib/platform";
+import { LevelMeter } from "./RiskLevel";
 import { cx } from "./ui/cx";
 
 export interface BarItem {
@@ -26,38 +26,42 @@ export function BarList({
   items,
   max,
   empty = "Asnjë e dhënë.",
+  tone = "ink",
 }: {
   items: BarItem[];
   max?: number;
   empty?: string;
+  /** "risk" draws the bars red: only for counts of fired indicators or high-risk tenders. */
+  tone?: "ink" | "risk";
 }) {
-  if (items.length === 0) return <p className="text-sm text-muted">{empty}</p>;
+  if (items.length === 0) return <p className="text-base text-muted">{empty}</p>;
   const top = max ?? Math.max(...items.map((i) => i.value), 0);
   return (
-    <ul className="space-y-2.5">
+    <ul className="space-y-3.5">
       {items.map((i) => (
-        <li key={i.key} className="group text-sm" title={i.title}>
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 truncate">
+        <li key={i.key} className="group" title={i.title}>
+          <div className="flex items-baseline justify-between gap-3 text-base">
+            <span className="min-w-0">
               {i.to ? (
-                <Link to={i.to} className="text-primary underline-offset-2 hover:underline">
+                <Link to={i.to} className="link">
                   {i.label}
                 </Link>
               ) : (
                 i.label
               )}
             </span>
-            <span className="shrink-0 text-xs text-muted tabular-nums">
+            <span className="shrink-0 text-sm font-semibold tabular-nums">
               {i.display ?? formatNumber(i.value)}
             </span>
           </div>
-          <div className="mt-1 h-2 rounded-r-full bg-surface-2">
+          <div className="mt-1.5 h-2 bg-track">
             <div
-              className="h-2 rounded-r-full bg-primary/80 transition-colors group-hover:bg-primary"
+              data-reveal="x"
+              className={cx("h-2 origin-left", tone === "risk" ? "bg-risk" : "bg-chart")}
               style={{ width: `${top > 0 ? Math.max(1, (i.value / top) * 100) : 0}%` }}
             />
           </div>
-          {i.sub && <p className="mt-0.5 text-xs text-muted">{i.sub}</p>}
+          {i.sub && <p className="mt-1 text-sm text-muted">{i.sub}</p>}
         </li>
       ))}
     </ul>
@@ -68,6 +72,8 @@ export interface Column {
   key: string | number;
   label: string;
   value: number;
+  /** Part of the value drawn in red at the foot of the column (e.g. high-risk tenders). */
+  highlight?: number;
   tooltip: ReactNode;
 }
 
@@ -76,22 +82,37 @@ export function ColumnChart({
   columns,
   label,
   table,
+  highlightLabel,
+  height = "h-44",
 }: {
   columns: Column[];
   label: string;
   table: { head: string[]; rows: ReactNode[][] };
+  highlightLabel?: string;
+  height?: string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
-  if (columns.length === 0) return <p className="text-sm text-muted">Asnjë e dhënë.</p>;
+  if (columns.length === 0) return <p className="text-base text-muted">Asnjë e dhënë.</p>;
   const max = Math.max(...columns.map((c) => c.value), 0);
   const ticks = niceTicks(max);
   const top = ticks[ticks.length - 1] || 1;
   const h = hover === null ? null : columns[hover];
+  const stacked = highlightLabel !== undefined;
   return (
     <div className="space-y-3">
+      {stacked && (
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block size-3 bg-chart-soft" aria-hidden="true" /> Të gjithë
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block size-3 bg-risk" aria-hidden="true" /> {highlightLabel}
+          </span>
+        </p>
+      )}
       <div className="relative" role="img" aria-label={label}>
         <div className="flex">
-          <div className="relative mr-2 w-10 shrink-0 text-right text-[11px] text-muted tabular-nums">
+          <div className="relative mr-2 w-11 shrink-0 text-right text-xs text-muted tabular-nums">
             {ticks.map((t) => (
               <span
                 key={t}
@@ -101,52 +122,67 @@ export function ColumnChart({
                 {formatCompact(t)}
               </span>
             ))}
-            <div className="h-40" />
+            <div className={height} />
           </div>
-          <div className="relative h-40 flex-1">
+          <div className={cx("relative flex-1", height)}>
             {ticks.map((t) => (
               <div
                 key={t}
-                className="absolute inset-x-0 border-t border-border"
+                className={cx("absolute inset-x-0 border-t", t === 0 ? "border-rule" : "border-border")}
                 style={{ top: `${(1 - t / top) * 100}%` }}
               />
             ))}
-            <div className="absolute inset-0 flex items-end gap-[2px]">
+            <div className="absolute inset-0 flex items-end gap-[3px]">
               {columns.map((c, idx) => (
                 <div
                   key={c.key}
-                  className="flex h-full flex-1 cursor-default items-end justify-center"
+                  className="flex h-full flex-1 cursor-default items-end justify-center outline-offset-0"
                   onMouseEnter={() => setHover(idx)}
                   onMouseLeave={() => setHover(null)}
                   onFocus={() => setHover(idx)}
                   onBlur={() => setHover(null)}
                   tabIndex={0}
-                  aria-label={`${c.label}: ${formatNumber(c.value)}`}
+                  aria-label={`${c.label}: ${formatNumber(c.value)}${
+                    stacked ? `, ${highlightLabel?.toLowerCase()} ${formatNumber(c.highlight ?? 0)}` : ""
+                  }`}
                 >
                   <div
+                    data-reveal="y"
                     className={cx(
-                      "w-full max-w-6 rounded-t-[4px] transition-colors",
-                      hover === idx ? "bg-primary" : "bg-primary/70",
+                      "flex w-full max-w-9 origin-bottom flex-col justify-end transition-opacity",
+                      hover !== null && hover !== idx && "opacity-55",
                     )}
                     style={{ height: `${(c.value / top) * 100}%` }}
-                  />
+                  >
+                    {stacked ? (
+                      <>
+                        <div className="w-full flex-1 bg-chart-soft" />
+                        <div
+                          className="w-full border-t-2 border-surface bg-risk"
+                          style={{ height: `${c.value > 0 ? ((c.highlight ?? 0) / c.value) * 100 : 0}%` }}
+                        />
+                      </>
+                    ) : (
+                      <div className="h-full w-full bg-chart" />
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
             {h && hover !== null && (
               <div
-                className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full rounded-lg border border-border bg-surface px-3 py-2 text-xs whitespace-nowrap shadow-lg"
-                style={{ left: `${((hover + 0.5) / columns.length) * 100}%` }}
+                className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full border border-rule bg-surface px-3 py-2 text-sm whitespace-nowrap shadow-lg"
+                style={{ left: `${Math.min(85, Math.max(15, ((hover + 0.5) / columns.length) * 100))}%` }}
               >
                 {h.tooltip}
               </div>
             )}
           </div>
         </div>
-        <div className="mt-1 ml-12 flex gap-[2px] text-[10px] text-muted">
+        <div className="mt-1.5 ml-13 flex gap-[3px] text-xs text-muted">
           {columns.map((c, idx) => (
             <span key={c.key} className="flex-1 text-center tabular-nums">
-              {columns.length > 8 && idx % 2 === 1 ? "" : c.label}
+              {columns.length > 8 && idx % 3 !== 0 ? "" : c.label}
             </span>
           ))}
         </div>
@@ -158,20 +194,22 @@ export function ColumnChart({
 
 export function TableView({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
-    <details className="text-xs">
-      <summary className="cursor-pointer text-muted hover:text-text">Shiko si tabelë</summary>
-      <div className="mt-2 max-h-64 overflow-auto rounded-lg border border-border">
-        <table className="w-full text-left tabular-nums">
+    <details className="text-sm">
+      <summary className="inline-flex cursor-pointer items-center gap-1 font-semibold text-muted hover:text-text">
+        <span aria-hidden="true">+</span> Shiko si tabelë
+      </summary>
+      <div className="mt-2 max-h-72 overflow-auto border border-border">
+        <table className="w-full text-left">
           <thead className="sticky top-0 bg-surface-2 text-muted">
             <tr>
               {head.map((x) => (
-                <th key={x} className="px-3 py-1.5 font-medium">
+                <th key={x} className="px-3 py-2 font-semibold">
                   {x}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="divide-y divide-border bg-surface">
             {rows.map((r, i) => (
               <tr key={i}>
                 {r.map((c, j) => (
@@ -191,11 +229,11 @@ export function TableView({ head, rows }: { head: string[]; rows: ReactNode[][] 
 /** One whole split by risk level: a segmented bar with a legend that names each part. */
 export function LevelBar({ levels }: { levels: Partial<Record<LevelCode, number>> }) {
   const total = LEVELS.reduce((s, l) => s + (levels[l.code] ?? 0), 0);
-  if (total === 0) return <p className="text-sm text-muted">Pa rezultate rreziku.</p>;
+  if (total === 0) return <p className="text-base text-muted">Pa rezultate rreziku.</p>;
   const parts = [...LEVELS].reverse();
   return (
-    <div className="space-y-2">
-      <div className="flex h-3 gap-[2px] overflow-hidden rounded-full">
+    <div className="space-y-3">
+      <div className="flex h-7 gap-[2px] overflow-hidden" data-reveal="x">
         {parts.map((l) => {
           const n = levels[l.code] ?? 0;
           return n > 0 ? (
@@ -208,12 +246,14 @@ export function LevelBar({ levels }: { levels: Partial<Record<LevelCode, number>
           ) : null;
         })}
       </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+      <ul className="space-y-1 text-base">
         {parts.map((l) => (
-          <li key={l.code} className="flex items-center gap-1.5">
-            <span className={cx("inline-block size-2.5 rounded-sm", l.bar)} aria-hidden="true" />
-            <span className="text-text">{l.label}</span>
-            <span className="tabular-nums">
+          <li key={l.code} className="flex items-center gap-2">
+            <span className={cx("inline-flex items-center gap-1.5 font-bold", l.text)}>
+              <LevelMeter level={l.code} />
+              {l.label}
+            </span>
+            <span className="text-muted tabular-nums">
               {formatNumber(levels[l.code] ?? 0)} ({formatPercent((levels[l.code] ?? 0) / total)})
             </span>
           </li>
@@ -228,15 +268,15 @@ export function StatTile({
   value,
   hint,
 }: {
-  label: string;
+  label: ReactNode;
   value: ReactNode;
   hint?: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-4 shadow-sm shadow-black/[0.03]">
-      <p className="text-sm text-muted">{label}</p>
-      <p className="mt-2 text-2xl font-semibold tabular-nums">{value}</p>
-      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
+    <div className="border-t-2 border-rule pt-3">
+      <p className="text-sm font-semibold text-muted">{label}</p>
+      <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl">{value}</p>
+      {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
     </div>
   );
 }

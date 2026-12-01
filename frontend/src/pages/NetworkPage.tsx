@@ -132,7 +132,7 @@ function PairList({
       {flagged.map((p) => {
         const other = self === p.company_a.id ? p.company_b : self === p.company_b.id ? p.company_a : null;
         return (
-          <li key={p.id} className="rounded-lg bg-warning-bg px-3 py-2 text-warning">
+          <li key={p.id} className="rounded-lg bg-risk-bg px-3 py-2 text-risk">
             {other ? (
               <LinkButton onClick={() => onSelect(`c:${other.id}`)}>me {other.name}</LinkButton>
             ) : (
@@ -240,7 +240,7 @@ function Details({
                   <li key={x.id}>
                     <LinkButton onClick={() => onSelect(`c:${x.id}`)}>{x.name}</LinkButton>
                     {x.cobids > 0 && (
-                      <span className="ml-2 rounded bg-warning-bg px-1.5 py-0.5 text-xs text-warning">
+                      <span className="ml-2 rounded bg-risk-bg px-1.5 py-0.5 text-xs text-risk">
                         ofertuan kundër njëra-tjetrës në {formatNumber(x.cobids)}{" "}
                         {x.cobids === 1 ? "tender" : "tenderë"}
                       </span>

@@ -4,16 +4,17 @@ import { Spinner } from "./Spinner";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
+/** Ink buttons. "danger" (destructive actions) is outlined ink: red is kept for risk. */
 const VARIANTS: Record<Variant, string> = {
   primary: "bg-primary text-primary-fg hover:bg-primary-hover",
-  secondary: "bg-surface text-text border border-border hover:bg-surface-2",
+  secondary: "border border-rule bg-surface text-text hover:bg-surface-2",
   ghost: "text-text hover:bg-surface-2",
-  danger: "bg-surface text-danger border border-border hover:bg-danger-bg",
+  danger: "border-2 border-rule bg-surface font-semibold text-text hover:bg-surface-2",
 };
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
   loading?: boolean;
 }
 
@@ -32,9 +33,11 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors",
-        "disabled:cursor-not-allowed disabled:opacity-60",
-        size === "sm" ? "h-8 px-3 text-sm" : "h-10 px-4 text-sm",
+        "inline-flex items-center justify-center gap-2 rounded-[3px] font-semibold transition-colors",
+        "disabled:cursor-not-allowed disabled:opacity-55",
+        size === "sm" && "h-9 px-3 text-sm",
+        size === "md" && "h-11 px-4 text-base",
+        size === "lg" && "h-13 px-6 text-base",
         VARIANTS[variant],
         className,
       )}

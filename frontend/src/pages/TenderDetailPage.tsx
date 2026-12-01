@@ -39,7 +39,7 @@ function Reasons({ reasons, total }: { reasons: Reason[]; total: number }) {
             <div
               className={cx(
                 "h-2 rounded-r-full",
-                r.kind === "flag" ? "bg-primary/80" : "bg-derived/60",
+                r.kind === "flag" ? "bg-primary/80" : "bg-chart-soft",
               )}
               style={{ width: `${(r.contribution / max) * 100}%` }}
             />
@@ -66,7 +66,7 @@ function FlagList({ flags }: { flags: FlagRow[] }) {
             <li key={f.code} className="rounded-lg border border-border px-4 py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="flex items-center gap-2 font-medium">
-                  <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden="true" />
+                  <AlertTriangle className="size-4 shrink-0 text-risk" aria-hidden="true" />
                   {f.label}
                 </p>
                 <span className="text-xs text-muted">
@@ -137,7 +137,7 @@ function NetworkCard({ d }: { d: TenderDetail }) {
           <div className="space-y-1">
             <p className="text-xs font-medium text-muted">Rotacioni i ofertave</p>
             {n.rotation.flag ? (
-              <div className="rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning">
+              <div className="rounded-lg bg-risk-bg px-3 py-2 text-sm text-risk">
                 <p className="font-medium">Rotacion i mundshëm</p>
                 <p className="text-text/90">
                   me{" "}
@@ -159,7 +159,7 @@ function NetworkCard({ d }: { d: TenderDetail }) {
           <div className="space-y-1">
             <p className="text-xs font-medium text-muted">Pronarë të përbashkët</p>
             {n.shared_owner.flag ? (
-              <ul className="space-y-1 rounded-lg bg-warning-bg px-3 py-2 text-sm">
+              <ul className="space-y-1 rounded-lg bg-risk-bg px-3 py-2 text-sm">
                 {n.shared_owner.pairs.map(([a, b]) => (
                   <li key={`${a.id}-${b.id}`}>
                     <EntityLink to={`/kompanite/${a.id}`}>{a.name}</EntityLink> dhe{" "}
@@ -200,7 +200,7 @@ function AnalysisColumn({ a, unitPriceNote }: { a: DocumentAnalysis | undefined;
         {a.llm_model ? ` · ${a.llm_model}` : ""}
       </p>
       {a.fallback_reason && (
-        <p className="text-xs text-warning">U përdorën rregullat: {a.fallback_reason}</p>
+        <p className="text-xs text-risk">U përdorën rregullat: {a.fallback_reason}</p>
       )}
       <Dl
         items={[
@@ -224,7 +224,7 @@ function AnalysisColumn({ a, unitPriceNote }: { a: DocumentAnalysis | undefined;
         ) : (
           <ul className="mt-1 space-y-2">
             {a.tailored_requirements.map((r, i) => (
-              <li key={i} className="rounded-lg bg-warning-bg px-3 py-2">
+              <li key={i} className="rounded-lg bg-risk-bg px-3 py-2">
                 <p className="text-sm">«{r.text}»</p>
                 <p className="text-xs text-muted">
                   {r.brand ? `Marka: ${r.brand} · ` : ""}
@@ -505,7 +505,7 @@ export function TenderDetailPage() {
                 <span
                   className={cx(
                     "rounded-full px-2 py-0.5 text-xs",
-                    a.upheld ? "bg-warning-bg text-warning" : "bg-surface-2 text-muted",
+                    a.upheld ? "bg-risk-bg text-risk" : "bg-surface-2 text-muted",
                   )}
                 >
                   {a.upheld === true ? "e pranuar" : a.upheld === false ? "e refuzuar" : "pa vendim të qartë"}

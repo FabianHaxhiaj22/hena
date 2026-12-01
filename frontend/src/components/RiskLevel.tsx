@@ -1,8 +1,29 @@
-import { LEVEL_BY_CODE, FLAG_SHORT, type LevelCode } from "../lib/platform";
 import { formatNumber, MISSING } from "../lib/format";
+import { FLAG_SHORT, LEVEL_BY_CODE, type LevelCode } from "../lib/platform";
 import { cx } from "./ui/cx";
 
-/** Risk level as words, with the 0–100 score smaller next to it. */
+const STEPS: Record<LevelCode, number> = { ulet: 1, mesem: 2, larte: 3 };
+
+/** Three bars, filled up to the level: the shape says the level even without colour. */
+export function LevelMeter({ level, className }: { level: LevelCode; className?: string }) {
+  const n = STEPS[level];
+  return (
+    <span className={cx("inline-flex shrink-0 items-end gap-[2px]", className)} aria-hidden="true">
+      {[1, 2, 3].map((i) => (
+        <span
+          key={i}
+          className={cx(
+            "inline-block w-[7px] border-[1.5px] border-current",
+            i === 1 ? "h-[8px]" : i === 2 ? "h-[11px]" : "h-[14px]",
+            i <= n ? "bg-current" : "opacity-60",
+          )}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** Risk level as words with its meter, and the 0–100 score smaller next to it. */
 export function RiskLevel({
   level,
   score,
@@ -17,40 +38,39 @@ export function RiskLevel({
   if (size === "lg")
     return (
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className={cx("rounded-lg px-3 py-1 text-xl font-semibold", l.badge)}>
+        <span className={cx("inline-flex items-center gap-2.5 text-3xl font-extrabold tracking-tight", l.text)}>
+          <LevelMeter level={level} className="scale-125" />
           Rrezik {l.label}
         </span>
-        <span className="text-sm text-muted tabular-nums">
-          {formatNumber(score, 0)} / 100
-        </span>
+        <span className="text-base text-muted tabular-nums">{formatNumber(score, 0)} / 100</span>
       </div>
     );
   return (
-    <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
-      <span className={cx("rounded-full px-2 py-0.5 text-xs font-semibold", l.badge)}>
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      <span className={cx("inline-flex items-center gap-1.5 text-sm font-bold", l.text)}>
+        <LevelMeter level={level} />
         {l.label}
       </span>
-      <span className="text-[11px] text-muted tabular-nums">{formatNumber(score, 0)}</span>
+      <span className="text-sm text-muted tabular-nums">{formatNumber(score, 0)}</span>
     </span>
   );
 }
 
+/** Fired indicators: a small red square (risk) and the short name. */
 export function FlagChips({ codes, max = 3 }: { codes: string[]; max?: number }) {
-  if (codes.length === 0) return <span className="text-xs text-muted">Asnjë</span>;
+  if (codes.length === 0) return <span className="text-sm text-muted">Asnjë tregues</span>;
   const shown = codes.slice(0, max);
   return (
-    <span className="flex flex-wrap gap-1">
+    <span className="flex flex-wrap gap-x-3 gap-y-1">
       {shown.map((c) => (
-        <span
-          key={c}
-          className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] whitespace-nowrap text-text"
-        >
+        <span key={c} className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap text-text">
+          <span className="inline-block size-[7px] bg-risk" aria-hidden="true" />
           {FLAG_SHORT[c] ?? c}
         </span>
       ))}
       {codes.length > max && (
         <span
-          className="px-1 text-[11px] text-muted"
+          className="text-sm text-muted"
           title={codes.slice(max).map((c) => FLAG_SHORT[c] ?? c).join(", ")}
         >
           +{codes.length - max}

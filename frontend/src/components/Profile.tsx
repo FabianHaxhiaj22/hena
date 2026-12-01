@@ -5,7 +5,8 @@ import { formatLek, formatNumber, formatPercent } from "../lib/format";
 import type { RotationPair } from "../lib/network";
 import { FLAG_SHORT, searchLink, type RiskOverview, type YearRow } from "../lib/platform";
 import { BarList, ColumnChart, LevelBar } from "./charts";
-import { Card, CardHeader } from "./ui/Card";
+import { SectionHead } from "./ui/Card";
+import { Term } from "./Term";
 
 export function RiskOverviewCard({
   risk,
@@ -21,22 +22,22 @@ export function RiskOverviewCard({
 }) {
   const fired = risk.flags.filter((f) => f.count > 0);
   return (
-    <Card>
-      <CardHeader title={title} description={description} />
-      <div className="space-y-5 px-5 py-4">
+    <section>
+      <SectionHead title={title} description={description} as="h3" thin />
+      <div className="space-y-6">
         <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-          <p className="text-sm text-muted">
-            Rezultati mesatar:{" "}
-            <span className="text-lg font-semibold text-text tabular-nums">
+          <p className="text-base text-muted">
+            <Term t="rezultati">Rezultati</Term> mesatar:{" "}
+            <span className="text-2xl font-extrabold text-text tabular-nums">
               {formatNumber(risk.avg_score, 1)}
             </span>{" "}
             / 100
           </p>
-          <p className="text-xs text-muted">mesatarja e të gjithë tenderëve është rreth 50</p>
+          <p className="text-sm text-muted">mesatarja e të gjithë tenderëve është rreth 50</p>
         </div>
         <LevelBar levels={risk.levels} />
         <div>
-          <p className="mb-2 text-xs font-medium text-muted">
+          <p className="mb-3 text-sm font-semibold text-muted">
             Treguesit që u ndezën më shpesh (pjesa e tenderëve)
           </p>
           <BarList
@@ -53,7 +54,7 @@ export function RiskOverviewCard({
           />
         </div>
       </div>
-    </Card>
+    </section>
   );
 }
 
@@ -62,10 +63,12 @@ export function YearChart({ rows: given, noun }: { rows: YearRow[]; noun: string
   return (
     <ColumnChart
       label={`${noun} sipas vitit`}
+      highlightLabel="Rrezik i lartë"
       columns={rows.map((r) => ({
         key: r.year,
         label: String(r.year),
         value: r.tenders,
+        highlight: r.high,
         tooltip: (
           <div className="space-y-0.5">
             <p className="font-semibold">{r.year}</p>
@@ -74,7 +77,7 @@ export function YearChart({ rows: given, noun }: { rows: YearRow[]; noun: string
             </p>
             <p className="text-muted">{formatLek(r.value)}</p>
             <p className="text-muted">Rreziku mesatar {formatNumber(r.avg_score, 1)}</p>
-            <p className="text-muted">Rrezik i lartë: {formatNumber(r.high)}</p>
+            <p className="font-semibold text-risk">Rrezik i lartë: {formatNumber(r.high)}</p>
           </div>
         ),
       }))}
@@ -95,42 +98,42 @@ export function YearChart({ rows: given, noun }: { rows: YearRow[]; noun: string
 
 export function RotationList({ pairs, self }: { pairs: RotationPair[]; self?: number }) {
   if (pairs.length === 0)
-    return <p className="text-sm text-muted">Asnjë çift me rotacion të mundshëm.</p>;
+    return <p className="text-base text-muted">Asnjë çift me rotacion të mundshëm.</p>;
   return (
-    <ul className="space-y-2 text-sm">
+    <ul className="space-y-2 text-base">
       {pairs.map((p) => {
         const other =
           self === p.company_a.id ? p.company_b : self === p.company_b.id ? p.company_a : null;
         return (
-          <li key={p.id} className="rounded-lg bg-warning-bg px-3 py-2">
+          <li key={p.id} className="border-l-4 border-risk bg-risk-bg px-4 py-2.5">
             {other ? (
               <p>
                 me{" "}
-                <Link to={`/kompanite/${other.id}`} className="text-primary underline-offset-2 hover:underline">
+                <Link to={`/kompanite/${other.id}`} className="link">
                   {other.name}
                 </Link>{" "}
                 te{" "}
                 <Link
                   to={`/institucionet/${p.institution.id}`}
-                  className="text-primary underline-offset-2 hover:underline"
+                  className="link"
                 >
                   {p.institution.name}
                 </Link>
               </p>
             ) : (
               <p>
-                <Link to={`/kompanite/${p.company_a.id}`} className="text-primary underline-offset-2 hover:underline">
+                <Link to={`/kompanite/${p.company_a.id}`} className="link">
                   {p.company_a.name}
                 </Link>{" "}
                 dhe{" "}
-                <Link to={`/kompanite/${p.company_b.id}`} className="text-primary underline-offset-2 hover:underline">
+                <Link to={`/kompanite/${p.company_b.id}`} className="link">
                   {p.company_b.name}
                 </Link>
               </p>
             )}
-            <p className="text-xs text-muted">
+            <p className="text-sm text-muted">
               {p.subsector.name} · {p.wins_a} + {p.wins_b} fitore · radhitje{" "}
-              {formatPercent(p.alternation)} · p = {formatNumber(p.p_chance, 3)}
+              {formatPercent(p.alternation)} · <Term t="p" /> = {formatNumber(p.p_chance, 3)}
               {p.cover_bids ? ` · ${p.cover_bids} oferta mbuluese` : ""}
             </p>
           </li>
@@ -152,9 +155,9 @@ export function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <Card>
-      <CardHeader title={title} description={description} action={action} />
-      <div className="px-5 py-4">{children}</div>
-    </Card>
+    <section>
+      <SectionHead title={title} description={description} action={action} as="h3" thin />
+      {children}
+    </section>
   );
 }

@@ -15,6 +15,11 @@ function initialTheme(): Theme {
     : "light";
 }
 
+// Apply the saved theme before the first paint, on every page (also the login page).
+if (typeof document !== "undefined") {
+  document.documentElement.classList.toggle("dark", initialTheme() === "dark");
+}
+
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   useEffect(() => {

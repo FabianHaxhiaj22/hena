@@ -1,0 +1,23 @@
+/** Plain-Albanian meaning of every technical term the pages use. */
+export const GLOSSARY: Record<string, string> = {
+  HHI: "Indeksi Herfindahl–Hirschman: sa të përqendruara janë shpenzimet te pak furnitorë. 0 = shumë furnitorë, 1 = një furnitor i vetëm.",
+  SHAP: "Metodë që tregon sa i shtoi rezultatit secila veçori e tenderit.",
+  AUC: "Sa mirë i rendit modeli tenderët me anomali mbi të tjerët. 0,5 = hamendje, 1 = renditje e përsosur.",
+  Louvain: "Metodë që gjen grupe në rrjet: nyje që lidhen më shumë me njëra-tjetrën se me pjesën tjetër.",
+  "Isolation Forest": "Model që gjen tenderë të pazakontë, të ndryshëm nga të ngjashmit e tyre.",
+  modulariteti: "Sa qartë ndahet rrjeti në grupe. Mbi 0,3 do të thotë grupe të dallueshme.",
+  p: "Gjasat që ky model të ndodhë rastësisht. Sa më e vogël, aq më pak rastësi.",
+  "noisy-OR": "Si bashkohen treguesit: secili shton rrezik, por çdo tregues i ri shton pak më pak.",
+  rezultati: "Renditje brenda nënsektorit: 90 do të thotë më i rrezikshëm se 90% e tenderëve të ngjashëm.",
+  LLM: "Model gjuhësor (këtu Gemini) që lexon dhe shkruan tekst.",
+  "TF-IDF": "Mënyrë për t’i kthyer fjalët e titullit në numra, që t’i lexojë klasifikuesi.",
+  KPP: "Komisioni i Prokurimit Publik: aty ankohen ofertuesit kundër një tenderi.",
+  NIPT: "Numri i identifikimit të biznesit. Këtu janë sintetikë (SIN…).",
+  recall: "Sa nga rastet e vërteta u gjetën.",
+  saktësia: "Sa nga rastet e gjetura ishin të vërteta.",
+  rotacion: "Dy kompani që fitojnë me radhë te i njëjti blerës, pa konkurruar vërtet me njëra-tjetrën.",
+  "oferta mbuluese": "Ofertë që humbet, që tenderi të duket se pati konkurrencë.",
+  "fondi limit": "Vlera më e lartë që institucioni lejohet të paguajë për tenderin.",
+  "furnitorë efektivë": "Sa furnitorë të barabartë do të jepnin të njëjtin përqendrim (1 / HHI).",
+  nënsektori: "Grupi i blerjes (p.sh. ilaçe, laborator). Çdo tender krahasohet vetëm me tenderët e nënsektorit të vet.",
+};

@@ -7,8 +7,8 @@ export function Dl({ items }: { items: [string, ReactNode][] }) {
     <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
       {items.map(([k, v]) => (
         <div key={k}>
-          <dt className="text-xs text-muted">{k}</dt>
-          <dd className="text-sm font-medium">{v ?? MISSING}</dd>
+          <dt className="text-sm text-muted">{k}</dt>
+          <dd className="text-base font-semibold">{v ?? MISSING}</dd>
         </div>
       ))}
     </dl>
@@ -23,7 +23,7 @@ export function EntityLink({
   children: ReactNode;
 }) {
   return (
-    <Link to={to} className="text-primary underline-offset-2 hover:underline">
+    <Link to={to} className="link">
       {children}
     </Link>
   );

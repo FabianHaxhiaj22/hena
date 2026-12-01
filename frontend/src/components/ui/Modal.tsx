@@ -33,10 +33,10 @@ export function Modal({ open, title, onClose, children, dismissible = true }: Pr
       onClick={(e) => {
         if (dismissible && e.target === ref.current) onClose();
       }}
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl border border-border bg-surface p-0 text-text shadow-xl backdrop:bg-black/50"
+      className="m-auto w-[min(34rem,calc(100vw-2rem))] border border-rule bg-surface p-0 text-text shadow-2xl backdrop:bg-black/55"
     >
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
-        <h2 id="modal-title" className="text-base font-semibold">
+        <h2 id="modal-title" className="text-lg font-bold tracking-tight">
           {title}
         </h2>
         {dismissible && (
@@ -44,9 +44,9 @@ export function Modal({ open, title, onClose, children, dismissible = true }: Pr
             type="button"
             onClick={onClose}
             aria-label="Mbyll"
-            className="rounded-md p-1 text-muted hover:bg-surface-2"
+            className="p-1.5 text-muted hover:bg-surface-2 hover:text-text"
           >
-            <X className="size-4" />
+            <X className="size-5" />
           </button>
         )}
       </div>

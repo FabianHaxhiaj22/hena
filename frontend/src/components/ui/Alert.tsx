@@ -4,11 +4,12 @@ import { cx } from "./cx";
 
 type Tone = "info" | "success" | "warning" | "danger";
 
+/** Errors are ink with a heavy rule (red means risk in Hëna, not "something broke"). */
 const TONES: Record<Tone, { cls: string; Icon: typeof Info }> = {
-  info: { cls: "bg-derived-bg text-derived", Icon: Info },
-  success: { cls: "bg-success-bg text-success", Icon: CheckCircle2 },
-  warning: { cls: "bg-warning-bg text-warning", Icon: AlertTriangle },
-  danger: { cls: "bg-danger-bg text-danger", Icon: XCircle },
+  info: { cls: "border-info bg-info-bg text-info", Icon: Info },
+  success: { cls: "border-success bg-success-bg text-success", Icon: CheckCircle2 },
+  warning: { cls: "border-risk-mid bg-risk-mid-bg text-risk-mid", Icon: AlertTriangle },
+  danger: { cls: "border-rule bg-surface-2 text-text", Icon: XCircle },
 };
 
 export function Alert({
@@ -26,12 +27,12 @@ export function Alert({
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}
-      className={cx("flex gap-3 rounded-lg px-4 py-3 text-sm", cls, className)}
+      className={cx("flex gap-3 border-l-4 px-4 py-3 text-base", cls, className)}
     >
-      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <Icon className="mt-1 size-4 shrink-0" aria-hidden="true" />
       <div className="min-w-0 space-y-1">
         {title && <p className="font-semibold">{title}</p>}
-        {children && <div className="text-text/90">{children}</div>}
+        {children && <div className="text-text">{children}</div>}
       </div>
     </div>
   );
@@ -49,8 +50,8 @@ export function EmptyState({
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
       {icon && <div className="text-muted">{icon}</div>}
-      <p className="font-medium text-text">{title}</p>
-      {children && <div className="max-w-md text-sm text-muted">{children}</div>}
+      <p className="text-lg font-bold text-text">{title}</p>
+      {children && <div className="max-w-md font-serif text-base text-muted">{children}</div>}
     </div>
   );
 }

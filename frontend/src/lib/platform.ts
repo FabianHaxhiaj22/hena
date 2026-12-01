@@ -4,10 +4,11 @@ import type { RotationPair, Counterpart } from "./network";
 
 export type LevelCode = "ulet" | "mesem" | "larte";
 
-export const LEVELS: { code: LevelCode; label: string; badge: string; bar: string }[] = [
-  { code: "ulet", label: "i ulët", badge: "bg-surface-2 text-muted", bar: "bg-muted/35" },
-  { code: "mesem", label: "i mesëm", badge: "bg-warning-bg text-warning", bar: "bg-warning" },
-  { code: "larte", label: "i lartë", badge: "bg-danger-bg text-danger", bar: "bg-danger" },
+/** Colour classes per level. Red ("risk") only for i lartë; every level also has a meter. */
+export const LEVELS: { code: LevelCode; label: string; text: string; badge: string; bar: string }[] = [
+  { code: "ulet", label: "i ulët", text: "text-risk-low", badge: "bg-risk-low-bg text-risk-low", bar: "bg-chart-soft" },
+  { code: "mesem", label: "i mesëm", text: "text-risk-mid", badge: "bg-risk-mid-bg text-risk-mid", bar: "bg-risk-mid" },
+  { code: "larte", label: "i lartë", text: "text-risk", badge: "bg-risk-bg text-risk", bar: "bg-risk" },
 ];
 export const LEVEL_BY_CODE = Object.fromEntries(LEVELS.map((l) => [l.code, l])) as Record<
   LevelCode,
