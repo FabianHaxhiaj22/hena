@@ -49,7 +49,6 @@ FONT_FILES = {
     "Sans-ExtraBold": "SchibstedGrotesk-ExtraBold.ttf",
     "Serif": "SourceSerif4-Regular.ttf",
     "Serif-SemiBold": "SourceSerif4-SemiBold.ttf",
-    "Serif-Italic": "SourceSerif4-Italic.ttf",
 }
 
 # The app's light-theme tokens (frontend/src/index.css).
@@ -92,7 +91,7 @@ def register_fonts() -> None:
         "Serif",
         normal="Serif",
         bold="Serif-SemiBold",
-        italic="Serif-Italic",
+        italic="Serif",
         boldItalic="Serif-SemiBold",
     )
 
@@ -278,7 +277,7 @@ def _callout(flowables, color=RISK, bg=RISK_BG, pad=10):
         _style(
             [
                 ("BACKGROUND", (0, 0), (-1, -1), bg),
-                ("LINEBEFORE", (0, 0), (0, -1), 3, color),
+                ("LINEBEFORE", (0, 0), (0, -1), 3, color, "butt"),
                 ("LEFTPADDING", (0, 0), (-1, -1), pad + 2),
                 ("RIGHTPADDING", (0, 0), (-1, -1), pad),
                 ("TOPPADDING", (0, 0), (-1, -1), pad - 2),
@@ -336,8 +335,15 @@ def diagram(d: dict, width: float = FRAME_W) -> Drawing:
     dr = Drawing(width, h, initialFontName="Sans", initialFontSize=8)
     top = h - 14  # space for the column titles
 
-    inst_w, inst_x = 150, 0
-    comp_x, comp_w = 255, 170
+    # room on the right for the risk brackets and their labels
+    n_brackets = (1 if d["rotation"] else 0) + len(d["shared_owner"])
+    label_w = max(
+        [stringWidth(t, "Sans-SemiBold", 7.5) for t in ("rotacion", "pronar i përbashkët")]
+    )
+    reserve = (8 + 10 * n_brackets + 4 + label_w) if n_brackets else 0
+    inst_w, inst_x = 140, 0
+    comp_x = 205
+    comp_w = min(220, width - comp_x - reserve)
     bracket_x = comp_x + comp_w
 
     dr.add(
@@ -476,24 +482,27 @@ def diagram(d: dict, width: float = FRAME_W) -> Drawing:
         )
         dr.add(g)
 
-    offset = 10
+    offset = 8
     if d["rotation"]:
         bracket(*d["rotation"], offset, False, "rotacion")
-        offset += 12
+        offset += 10
     for a, b in d["shared_owner"]:
         bracket(a, b, offset, True, "pronar i përbashkët")
-        offset += 12
+        offset += 10
 
-    # legend
+    # legend: only what the diagram shows
     ly = 8
-    items = [
-        ("line", CHART_SOFT, 0.7, None, "ofertë"),
-        ("line", INK, 1.8, None, "oferta fituese"),
-        ("line", RISK, 1.4, None, "rotacion i mundshëm"),
-        ("line", RISK, 1.4, [3, 2], "pronar i përbashkët"),
-    ]
+    items = []
+    if any(c["bid"] and not c["winner"] for c in companies):
+        items.append((CHART_SOFT, 0.7, None, "ofertë"))
+    if any(c["winner"] for c in companies):
+        items.append((INK, 1.8, None, "oferta fituese"))
+    if d["rotation"]:
+        items.append((RISK, 1.4, None, "rotacion i mundshëm"))
+    if d["shared_owner"]:
+        items.append((RISK, 1.4, [3, 2], "pronar i përbashkët"))
     x = 0
-    for _, col, w, dash, text in items:
+    for col, w, dash, text in items:
         ln = Line(x, ly + 3, x + 18, ly + 3, strokeColor=col, strokeWidth=w)
         if dash:
             ln.strokeDashArray = dash
@@ -723,7 +732,7 @@ def _verdict(content: dict, s) -> list:
         _style(
             [
                 ("BACKGROUND", (0, 0), (-1, -1), PAPER),
-                ("LINEABOVE", (0, 0), (-1, 0), 5, LEVEL_COLOR[v["level"]]),
+                ("LINEABOVE", (0, 0), (-1, 0), 5, LEVEL_COLOR[v["level"]], "butt"),
                 ("LEFTPADDING", (0, 0), (-1, -1), 14),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 14),
                 ("TOPPADDING", (0, 0), (-1, -1), 12),
@@ -780,15 +789,14 @@ def _reasons(content: dict, s) -> list:
 def _evidence(content: dict, s) -> list:
     ev = content["evidence"]
     fired = ev["fired"]
-    desc = (
-        f"{len(fired)} nga {content['flag_count']} treguesit u ndezën. Për secilin, çfarë "
-        "tregojnë të dhënat."
+    desc = f"{len(fired)} nga {content['flag_count']} treguesit u ndezën." + (
+        " Për secilin, çfarë tregojnë të dhënat." if fired else ""
     )
     head = SectionHead(3, "Provat", desc, s)
     out: list = []
     if not fired:
         out.append(Paragraph("Asnjë tregues nuk u ndez për këtë tender.", s["read"]))
-    rows = []
+    # one small table per indicator, so the list can break between indicators
     for i, f in enumerate(fired, start=1):
         cell = [Paragraph(_e(f["label"]), s["label"])]
         if f["evidence"]:
@@ -799,22 +807,15 @@ def _evidence(content: dict, s) -> list:
                 )
             )
         cell.append(Paragraph(_e(f["meta"]), s["small"]))
-        rows.append(
-            [
-                Paragraph(
-                    str(i),
-                    ParagraphStyle("n", fontName="Sans-ExtraBold", fontSize=15, textColor=RISK),
-                ),
-                cell,
-            ]
+        number = Paragraph(
+            str(i), ParagraphStyle("n", fontName="Sans-ExtraBold", fontSize=15, textColor=RISK)
         )
-    if rows:
-        t = Table(rows, colWidths=[26, FRAME_W - 26])
+        t = Table([[number, cell]], colWidths=[26, FRAME_W - 26])
         t.setStyle(
             _style(
                 [
                     ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                    ("LINEABOVE", (0, 0), (-1, 0), 0.5, BORDER),
+                    *([("LINEABOVE", (0, 0), (-1, 0), 0.5, BORDER)] if i == 1 else []),
                     ("LINEBELOW", (0, 0), (-1, -1), 0.5, BORDER),
                     ("LEFTPADDING", (0, 0), (-1, -1), 0),
                     ("RIGHTPADDING", (0, 0), (-1, -1), 0),
@@ -876,7 +877,7 @@ def _network(content: dict, s) -> list:
     )
     out += [
         t,
-        Spacer(0, 3),
+        Spacer(0, 6),
         Paragraph(
             "HHI: sa i përqendruar është shpenzimi i institucionit te pak furnitorë (0 i "
             "shpërndarë, 1 një furnitor i vetëm). Furnitorë efektivë: 1 / HHI.",
@@ -1043,21 +1044,30 @@ def _facts(content: dict, s) -> list:
     head = SectionHead(7, "Faktet", "Të dhënat e tenderit, siç janë në bazën e të dhënave.", s)
     facts = content["facts"]
     half = (len(facts) + 1) // 2
-    left, right = facts[:half], facts[half:]
+    left, right = facts[:half], facts[half:] + [("", "")] * (2 * half - len(facts))
     gap = 18
-    col = (FRAME_W - gap) / 2
-    t = Table(
-        [[_kv_table(left, s, 92, col), "", _kv_table(right, s, 92, col)]],
-        colWidths=[col, gap, col],
-    )
+    lw, vw = 88, (FRAME_W - gap) / 2 - 88
+    rows = [
+        [
+            Paragraph(_e(k1), s["cellm"]),
+            Paragraph(_e(v1), s["cellb"]),
+            "",
+            Paragraph(_e(k2), s["cellm"]),
+            Paragraph(_e(v2), s["cellb"]),
+        ]
+        for (k1, v1), (k2, v2) in zip(left, right, strict=True)
+    ]
+    t = Table(rows, colWidths=[lw, vw, gap, lw, vw])
     t.setStyle(
         _style(
             [
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LINEBELOW", (0, 0), (1, -1), 0.5, BORDER),
+                ("LINEBELOW", (3, 0), (4, -1), 0.5, BORDER),
                 ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-                ("TOPPADDING", (0, 0), (-1, -1), 0),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+                ("TOPPADDING", (0, 0), (-1, -1), 4.5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4.5),
             ]
         )
     )
@@ -1192,10 +1202,9 @@ def render(content: dict) -> bytes:
     s = _styles()
     story: list = _cover(content, s)
     story += [NextPageTemplate("body"), PageBreak()]
-    gap = Spacer(0, 22)
     for part in (_verdict, _reasons, _evidence, _network, _documents, _explain, _facts, _method):
         story += part(content, s)
-        story += [gap, CondPageBreak(90)]
+        story += [Spacer(0, 22), CondPageBreak(90)]  # a new spacer each time
     buf = io.BytesIO()
     doc = _Doc(buf, content)
 

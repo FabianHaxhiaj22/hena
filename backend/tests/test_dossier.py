@@ -266,6 +266,10 @@ def test_diagram_caps_the_rows_and_marks_rotation():
     ]
     assert "rotacion" in labels and "pronar i përbashkët" in labels
     assert "nuk ofertoi këtu" in texts and "fitues" in texts
+    # every label stays inside the drawing (and so inside the page margins)
+    for x in [*d.getContents(), *(y for g in d.getContents() for y in getattr(g, "contents", []))]:
+        if hasattr(x, "text") and x.textAnchor == "start":
+            assert x.x + pdfmetrics.stringWidth(x.text, x.fontName, x.fontSize) <= d.width, x.text
     assert any(t.startswith("+ ") and "kompani të tjera" in t for t in texts)
     assert sum(1 for t in texts if t.startswith("Kompania")) < 20
 
@@ -431,3 +435,20 @@ def test_fired_flags_in_the_pdf_are_the_stored_ones(data):
             )
         )
     assert len(c["evidence"]["fired"]) == n
+
+
+def test_many_different_tenders_lay_out(data):
+    """Every tender with a document, the ones with the most bidders and the highest and
+    lowest scores: each renders, with the footer on every page."""
+    with session_factory()() as db:
+        ids = set(db.scalars(select(TenderDocument.tender_id)))
+        ids |= set(db.scalars(select(Tender.id).order_by(Tender.num_bidders.desc()).limit(5)))
+        ids |= set(db.scalars(select(RiskScore.tender_id).order_by(RiskScore.score).limit(3)))
+        ids |= set(
+            db.scalars(select(RiskScore.tender_id).order_by(RiskScore.score.desc()).limit(3))
+        )
+    assert len(ids) >= 20
+    for tid in sorted(ids):
+        _, pdf = _render(tid)
+        pages = _text(pdf)
+        assert all(FOOTER in " ".join(p.split()) for p in pages), tid

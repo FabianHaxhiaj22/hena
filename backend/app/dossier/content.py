@@ -116,8 +116,8 @@ def _lede(d: dict) -> str | None:
     elif t["num_bidders"]:
         s += f" ({t['num_bidders']} ofertues)"
     s += f" për {lek(t['value'])}"
-    if t["bid_ratio"] is not None:
-        s += f", {pct(t['bid_ratio'], 1)} e fondit limit"
+    if t["value"] and t["ceiling"]:  # unrounded, so it matches the evidence sentence
+        s += f", {pct(t['value'] / t['ceiling'], 1)} e fondit limit"
     days = next((f["observed"] for f in d["flags"] if f["code"] == "short_deadline"), None)
     if days is None and t["announced_on"] and t["submission_deadline"]:
         days = (t["submission_deadline"].date() - t["announced_on"]).days
@@ -354,7 +354,10 @@ def _facts_table(d: dict) -> list[tuple[str, str]]:
         ("NIPT i fituesit", (t["winner"] or {}).get("nipt") or "—"),
         ("Oferta fituese", lek(t["value"])),
         ("Fondi limit", lek(t["ceiling"])),
-        ("Oferta / fondi limit", pct(t["bid_ratio"], 1)),
+        (
+            "Oferta / fondi limit",
+            pct(t["value"] / t["ceiling"], 1) if t["value"] and t["ceiling"] else "—",
+        ),
         ("Ofertues", num(t["num_bidders"])),
         ("Procedura", t["procedure"] or "—"),
         ("Kontrata", t["contract_type"] or "—"),
