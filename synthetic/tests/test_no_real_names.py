@@ -58,11 +58,16 @@ def test_names_are_unique(dataset):
     assert len(names) == len(set(names))
 
 
-# Data publishers named in the Methodology attribution (required by their licenses), and
-# in the glossary entry that explains what "KPP" (the appeals body) is. They are sources
-# and regulators, not entities in the data; allowed in those two files only.
+# Real names that are not entities in the data, allowed in one file each:
+# - data publishers in the Methodology attribution (required by their licenses), and in
+#   the glossary entry that explains what "KPP" (the appeals body) is
+# - the real team's university city on the "Rreth nesh" (about us) page
 ATTRIBUTION_ONLY = {"komisioni i prokurimit publik", "agjencia e prokurimit publik"}
-ATTRIBUTION_FILES = {"MethodologyPage.tsx", "glossary.ts"}
+ALLOWED_IN_FILE = {
+    "MethodologyPage.tsx": ATTRIBUTION_ONLY,
+    "glossary.ts": ATTRIBUTION_ONLY,
+    "AboutPage.tsx": {"tirane"},
+}
 
 
 def test_no_real_names_in_ui():
@@ -71,9 +76,8 @@ def test_no_real_names_in_ui():
     for p in src.rglob("*"):
         if p.suffix in {".ts", ".tsx", ".css", ".html"}:
             text = normalize(p.read_text(encoding="utf-8"))
-            if p.name in ATTRIBUTION_FILES:
-                for name in ATTRIBUTION_ONLY:
-                    text = text.replace(name, " ")
+            for name in ALLOWED_IN_FILE.get(p.name, ()):
+                text = f" {text} ".replace(f" {name} ", " ")
             parts.append(text)
     text = " ".join(parts)
     text += " " + normalize((ROOT / "frontend" / "index.html").read_text(encoding="utf-8"))
