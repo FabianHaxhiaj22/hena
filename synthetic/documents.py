@@ -13,13 +13,16 @@ never mounted into the backend. Only benchmark/evaluate_documents.py reads it.
 
     HENA_DOCS_SEED=<secret> python -m synthetic.documents \\
         --dataset data/synthetic/dataset_v3.json \\
-        --out data/synthetic/documents_v3.json \\
-        --truth data/benchmark/documents_truth_v3.json
+        --out data/synthetic/documents_v3.1.json \\
+        --truth data/benchmark/documents_truth_v3.1.json
 
 Every name is fictional: institutions come from the dataset, brands and models are built
 from syllables and checked against real place names and a list of real medical brands.
-Reads only the dataset, never its answer key. The item is chosen from the tender's title
-template (synthetic/titles.py); tenders with a generic or unknown title are skipped.
+Reads only the dataset, never its answer key. The item comes from the tender's title:
+``TITLE_ITEMS`` lists, for each title template (synthetic/titles.py) that buys goods, the
+catalogue items such a tender would buy ("Blerje karburanti" buys fuel, not detergent).
+Tenders whose title is generic, unknown or a service ("Shërbimi i pastrimit",
+"Mirëmbajtje e ndërtesës", which the dataset also files as "Mallra") get no document.
 
 Phrasings are grouped. ``dev`` phrasings were written together with the rule-based
 extractor (backend/app/documents/rules.py). ``held_out`` phrasings were written and
@@ -37,7 +40,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from synthetic.names import load_blocklist, normalize
-from synthetic.titles import TEMPLATES
 
 # (item, canonical unit, unit price range in lekë, specifications)
 CATALOG: dict[str, list[tuple[str, str, int, int, list[str]]]] = {
@@ -63,6 +65,13 @@ CATALOG: dict[str, list[tuple[str, str, int, int, list[str]]]] = {
             1800,
             ["Hipoalergjik, pa ngjyrues", "I tretshëm në ujë"],
         ),
+        (
+            "Ekograf doppler me tre sonda",
+            "copë",
+            3500000,
+            8500000,
+            ["Sonda konveks, lineare dhe kardiake", "Monitor jo më i vogël se 21 inç"],
+        ),
     ],
     "laboratori": [
         (
@@ -85,6 +94,13 @@ CATALOG: dict[str, list[tuple[str, str, int, int, list[str]]]] = {
             9000,
             20000,
             ["Nivel i ulët, normal dhe i lartë", "Certifikatë analize për çdo lot"],
+        ),
+        (
+            "Terren kulture agar me gjak, pjata 90 mm",
+            "pako",
+            900,
+            2200,
+            ["Pjata sterile, gati për përdorim", "Afati i skadencës jo më pak se 3 muaj"],
         ),
     ],
     "pediatria": [
@@ -109,6 +125,20 @@ CATALOG: dict[str, list[tuple[str, str, int, int, list[str]]]] = {
             400,
             ["Sterile, njëpërdorimshe", "Me shenja centimetrike"],
         ),
+        (
+            "Inkubator neonatal me kontroll temperature dhe lagështie",
+            "copë",
+            1200000,
+            3500000,
+            ["Kontroll servo i temperaturës së lëkurës", "Alarme për temperaturën dhe ajrin"],
+        ),
+        (
+            "Monitor pacienti neonatal me pesë parametra",
+            "copë",
+            350000,
+            950000,
+            ["EKG, SpO2, presion jo-invaziv, temperaturë, frymëmarrje", "Ekran me prekje"],
+        ),
     ],
     "onkologjia": [
         (
@@ -124,6 +154,13 @@ CATALOG: dict[str, list[tuple[str, str, int, int, list[str]]]] = {
             300,
             800,
             ["Pa PVC dhe pa DEHP", "Me filtër 0,2 mikron"],
+        ),
+        (
+            "Maskë termoplastike për imobilizim në radioterapi",
+            "copë",
+            4000,
+            9500,
+            ["Për kokë dhe qafë", "E përputhshme me tavolinën e akseleratorit"],
         ),
     ],
     "kardiologjia": [
@@ -148,6 +185,13 @@ CATALOG: dict[str, list[tuple[str, str, int, int, list[str]]]] = {
             8000,
             ["Madhësi 5F dhe 6F", "Sipërfaqe hidrofile"],
         ),
+        (
+            "Stimulues kardiak (pacemaker) me dy dhoma",
+            "copë",
+            250000,
+            650000,
+            ["I përputhshëm me rezonancën magnetike", "Jetëgjatësi e baterisë së paku 8 vjet"],
+        ),
     ],
     "anestezi_reanimacion": [
         (
@@ -170,6 +214,13 @@ CATALOG: dict[str, list[tuple[str, str, int, int, list[str]]]] = {
             9000,
             18000,
             ["Përshtatës për vaporizatorin", "Afati i skadencës jo më pak se 24 muaj"],
+        ),
+        (
+            "Ventilator mekanik për terapi intensive",
+            "copë",
+            2000000,
+            5500000,
+            ["Ventilim invaziv dhe joinvaziv", "Bateri rezervë për së paku një orë"],
         ),
     ],
     "kirurgjia_sallat": [
@@ -194,6 +245,34 @@ CATALOG: dict[str, list[tuple[str, str, int, int, list[str]]]] = {
             350,
             ["Pambuk 100%", "12 shtresa"],
         ),
+        (
+            "Fasho elastike 10 cm × 4 m",
+            "copë",
+            80,
+            250,
+            ["Elasticitet mesatar", "Paketim individual"],
+        ),
+        (
+            "Set instrumentesh për kirurgji të përgjithshme",
+            "set",
+            60000,
+            180000,
+            ["Çelik inox kirurgjikal", "Kuti sterilizimi e përfshirë"],
+        ),
+        (
+            "Llambë operacioni LED me krah të dyfishtë",
+            "copë",
+            900000,
+            2500000,
+            ["Ndriçim LED i rregullueshëm", "Montim në tavan"],
+        ),
+        (
+            "Protezë totale e ijës, e pacimentuar",
+            "copë",
+            180000,
+            450000,
+            ["Titan me veshje hidroksiapatiti", "Madhësi të ndryshme sipas kërkesës"],
+        ),
     ],
     "ilacet_pergjithshme": [
         (
@@ -216,6 +295,13 @@ CATALOG: dict[str, list[tuple[str, str, int, int, list[str]]]] = {
             60,
             180,
             ["20 tableta në kuti", "Fletudhëzues në gjuhën shqipe"],
+        ),
+        (
+            "Ibuprofen 400 mg, tableta",
+            "kuti",
+            150,
+            400,
+            ["Tableta të veshura me film", "Fletudhëzues në gjuhën shqipe"],
         ),
     ],
     "tjeter": [
@@ -240,6 +326,20 @@ CATALOG: dict[str, list[tuple[str, str, int, int, list[str]]]] = {
             1600,
             ["Me bazë klori aktiv", "Fletë sigurie në gjuhën shqipe"],
         ),
+        (
+            "Qumësht i pasterizuar me 2,8% yndyrë",
+            "litër",
+            90,
+            160,
+            ["Ruajtje në temperaturë 2–6 °C", "Dorëzim i përditshëm në kuzhinën e spitalit"],
+        ),
+        (
+            "Çarçafë pambuku për shtrat spitalor",
+            "copë",
+            900,
+            2200,
+            ["Pambuk 100%", "Rezistent ndaj larjes në 90 °C"],
+        ),
     ],
 }
 # How a unit can be written (the first form is the canonical one).
@@ -256,6 +356,104 @@ UNIT_FORMS: dict[str, list[str]] = {
     "shishe": ["shishe"],
     "litër": ["litër", "litra", "l"],
 }
+
+# What a tender with this title buys: the catalogue items its document may be about.
+# Only titles that buy goods; services and maintenance ("Shërbimi i pastrimit",
+# "Mirëmbajtje e ...", "Riparim i ...") have no criteria document of this kind.
+TITLE_ITEMS: dict[str, list[str]] = {
+    # imazheria
+    "Blerje filmash radiologjikë": ["Film radiologjik 35 × 43 cm"],
+    "Blerje lënde kontrasti për imazherinë": ["Lëndë kontrasti jodike 350 mg/ml, flakon 100 ml"],
+    "Blerje ekografi doppler": ["Ekograf doppler me tre sonda"],
+    "Furnizim me kaseta dhe filma për aparatin e rrezeve X": ["Film radiologjik 35 × 43 cm"],
+    "Blerje xheli për ultratingullin": ["Xhel për ekografi, 5 litra"],
+    # laboratori
+    "Blerje reagentësh për laboratorin biokimik": ["Reagent për glukozën, kit 500 teste"],
+    "Blerje materialesh për analizat hematologjike": [
+        "Kontrolle cilësie për hematologjinë, 3 nivele",
+        "Provëza vakuumi me EDTA, 3 ml",
+    ],
+    "Blerje reagentësh për mikrobiologjinë": ["Terren kulture agar me gjak, pjata 90 mm"],
+    "Blerje provëzash dhe materialesh laboratorike": ["Provëza vakuumi me EDTA, 3 ml"],
+    "Blerje epruvetash dhe pipetash": ["Provëza vakuumi me EDTA, 3 ml"],
+    "Blerje testesh të shpejta për glukozën": ["Reagent për glukozën, kit 500 teste"],
+    "Mjete për marrjen e mostrave të gjakut": ["Provëza vakuumi me EDTA, 3 ml"],
+    # pediatria
+    "Blerje qumështi formule për neonatologjinë": ["Qumësht formule për të porsalindur, 400 g"],
+    "Blerje inkubatorësh neonatalë": ["Inkubator neonatal me kontroll temperature dhe lagështie"],
+    "Blerje materialesh për pavijonin e pediatrisë": [
+        "Pelena për të porsalindur, madhësia 1",
+        "Sondë ushqyese neonatale",
+    ],
+    "Blerje monitorësh për terapinë intensive neonatale": [
+        "Monitor pacienti neonatal me pesë parametra"
+    ],
+    "Blerje pelenash për të porsalindurit": ["Pelena për të porsalindur, madhësia 1"],
+    # onkologjia
+    "Blerje barnash citostatike": ["Paklitaksel 6 mg/ml, flakon 50 ml"],
+    "Blerje barnash për kimioterapinë": ["Paklitaksel 6 mg/ml, flakon 50 ml"],
+    "Blerje materialesh për radioterapinë": ["Maskë termoplastike për imobilizim në radioterapi"],
+    "Blerje barnash antitumorale": ["Paklitaksel 6 mg/ml, flakon 50 ml"],
+    "Medikamente për trajtimin e kancerit": ["Paklitaksel 6 mg/ml, flakon 50 ml"],
+    # kardiologjia
+    "Blerje stentesh koronare": ["Stent koronar me veshje medikamentoze"],
+    "Blerje pacemaker-ësh": ["Stimulues kardiak (pacemaker) me dy dhoma"],
+    "Blerje materialesh për angiografinë": ["Kateter diagnostikues angiografik"],
+    "Blerje elektrodash dhe holterësh EKG": ["Elektroda EKG njëpërdorimshe"],
+    "Blerje kateterësh për kateterizimin e zemrës": ["Kateter diagnostikues angiografik"],
+    # anestezi_reanimacion
+    "Blerje gazrash medicinalë": ["Oksigjen medicinal në bombola 40 litra"],
+    "Blerje barnash anestezike": ["Sevofluran, shishe 250 ml"],
+    "Blerje ventilatorësh për reanimacionin": ["Ventilator mekanik për terapi intensive"],
+    "Blerje materialesh për anestezinë": ["Tub endotrakeal me kuf"],
+    "Blerje maskash laringeale dhe tubash endotrakealë": ["Tub endotrakeal me kuf"],
+    "Blerje sevofluranit dhe propofolit": ["Sevofluran, shishe 250 ml"],
+    # kirurgjia_sallat
+    "Blerje fijesh kirurgjikale": ["Fije kirurgjikale e resorbueshme 2-0"],
+    "Blerje instrumentesh kirurgjikale": ["Set instrumentesh për kirurgji të përgjithshme"],
+    "Blerje materialesh mjekimi (fasho, garza)": [
+        "Garza sterile 10 × 10 cm",
+        "Fasho elastike 10 cm × 4 m",
+    ],
+    "Blerje pajisjesh për sallat e operacionit": ["Llambë operacioni LED me krah të dyfishtë"],
+    "Blerje protezash ortopedike": ["Protezë totale e ijës, e pacimentuar"],
+    "Blerje dorezash sterile kirurgjikale": ["Doreza kirurgjikale sterile"],
+    "Material qepjeje i resorbueshëm": ["Fije kirurgjikale e resorbueshme 2-0"],
+    # ilacet_pergjithshme
+    "Blerje barnash për spitalin": [
+        "Amoksicilinë 500 mg, kapsula",
+        "Paracetamol 500 mg, tableta",
+        "Ibuprofen 400 mg, tableta",
+    ],
+    "Blerje antibiotikësh": ["Amoksicilinë 500 mg, kapsula"],
+    "Blerje solucionesh infuzive": ["Solucion fiziologjik 0,9%, 500 ml"],
+    "Blerje barnash të listës së rimbursueshme": [
+        "Amoksicilinë 500 mg, kapsula",
+        "Paracetamol 500 mg, tableta",
+        "Ibuprofen 400 mg, tableta",
+    ],
+    "Blerje analgjezikësh dhe antiinflamatorësh": [
+        "Paracetamol 500 mg, tableta",
+        "Ibuprofen 400 mg, tableta",
+    ],
+    "Furnizim me medikamente bazë": [
+        "Amoksicilinë 500 mg, kapsula",
+        "Paracetamol 500 mg, tableta",
+    ],
+    "Blerje paracetamoli dhe ibuprofeni": [
+        "Paracetamol 500 mg, tableta",
+        "Ibuprofen 400 mg, tableta",
+    ],
+    # tjeter
+    "Blerje karburanti": ["Naftë për ngrohje dhe gjenerator"],
+    "Furnizim me naftë për gjeneratorin": ["Naftë për ngrohje dhe gjenerator"],
+    "Blerje ushqimesh për pacientët": ["Qumësht i pasterizuar me 2,8% yndyrë"],
+    "Blerje kancelarie": ["Letër fotokopjimi A4, 80 g/m²"],
+    "Blerje letre dhe tonerësh për zyrat": ["Letër fotokopjimi A4, 80 g/m²"],
+    "Blerje materialesh higjieno-sanitare": ["Detergjent dezinfektues për sipërfaqe, 5 litra"],
+    "Blerje lavanderie dhe tekstilesh": ["Çarçafë pambuku për shtrat spitalor"],
+}
+
 
 # ------------------------------------------------------------------- phrasings
 #
@@ -380,9 +578,12 @@ def nice_round(x: float) -> int:
 _YEAR_SUFFIX = re.compile(r" për vitin \d{4}$")
 
 
-def subsector_of_title(title: str, lookup: dict[str, str]) -> str | None:
-    """The subsector of an unvaried template title (generic and unknown titles: None)."""
-    return lookup.get(_YEAR_SUFFIX.sub("", title))
+def items_for_title(title: str) -> list[tuple]:
+    """The catalogue items a tender with this title buys ([] for services, generic and
+    unknown titles: those get no document)."""
+    names = TITLE_ITEMS.get(_YEAR_SUFFIX.sub("", title), [])
+    by_name = {x[0]: x for items in CATALOG.values() for x in items}
+    return [by_name[n] for n in names]
 
 
 def _fmt_lek(v: int) -> str:
@@ -492,20 +693,18 @@ def generate_documents(
         kind: [p for g in groups for p in PHRASINGS[g][kind]]
         for kind in ("quantity", "tailored", "neutral")
     }
-    lookup = {tpl: s for s, tpls in TEMPLATES.items() for tpl in tpls}
     inst = {i["key"]: i["name"] for i in dataset["institutions"]}
     cands = [
         t
         for t in dataset["tenders"]
-        if t["contract_type"] == "Mallra" and subsector_of_title(t["title"], lookup)
+        if t["contract_type"] == "Mallra" and items_for_title(t["title"])
     ]
     chosen = sorted(rng.sample(cands, min(n, len(cands))), key=lambda t: t["key"])
     blocked = {b for b in load_blocklist() if " " not in b}
     brands = sorted({make_brand(rng, blocked) for _ in range(24)})
     docs, truth = [], {}
     for i, t in enumerate(chosen, 1):
-        sub = subsector_of_title(t["title"], lookup)
-        item = rng.choice(CATALOG[sub])
+        item = rng.choice(items_for_title(t["title"]))
         text, tr = render(
             t, inst[t["institution"]], item, rng, brands, phrasings, rng.random() < TAILORED_SHARE
         )
@@ -537,8 +736,8 @@ def generate_documents(
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dataset", default="data/synthetic/dataset_v3.json")
-    ap.add_argument("--out", default="data/synthetic/documents_v3.json")
-    ap.add_argument("--truth", default="data/benchmark/documents_truth_v3.json")
+    ap.add_argument("--out", default="data/synthetic/documents_v3.1.json")
+    ap.add_argument("--truth", default="data/benchmark/documents_truth_v3.1.json")
     ap.add_argument("-n", type=int, default=300, help="number of documents")
     ap.add_argument("--groups", default=",".join(PHRASINGS), help="phrasing groups to use")
     args = ap.parse_args()

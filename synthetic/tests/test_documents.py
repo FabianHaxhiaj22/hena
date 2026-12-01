@@ -8,9 +8,11 @@ import pytest
 
 from synthetic import documents as D
 from synthetic.names import load_blocklist, normalize
+from synthetic.titles import ORIGINAL, TEMPLATES
 
 BLOCKED_TOKENS = {b for b in load_blocklist() if " " not in b and len(b) >= 4}
 PUBLIC_SEED = "documents-tests-not-the-real-seed"
+TITLE_SUBSECTOR = {t: s for s, ts in TEMPLATES.items() for t in ts}
 
 
 @pytest.fixture(scope="module")
@@ -146,3 +148,35 @@ def test_held_out_phrasings_are_used_and_recorded(dataset):
     assert tailored_ids & {p for p, _ in D.TAILORED_HELD_OUT}
     only_dev = D.generate_documents(dataset, PUBLIC_SEED, n=50, groups=("dev",))[1]
     assert {v["quantity_phrasing"] for v in only_dev["documents"].values()} <= dev
+
+
+def test_each_document_is_about_what_its_title_buys(docgen, dataset):
+    """ "Blerje karburanti" buys fuel: its document must not be about detergent."""
+    docs, truth = docgen
+    tenders = {t["key"]: t for t in dataset["tenders"]}
+    by_name = {x[0]: s for s, items in D.CATALOG.items() for x in items}
+    for d in docs["documents"]:
+        title = tenders[d["tender"]]["title"]
+        item = truth["documents"][d["key"]]["item"]
+        assert item in [x[0] for x in D.items_for_title(title)], (title, item)
+        assert f"Artikulli: {item}." in d["text"]
+        base = re.sub(r" për vitin \d{4}$", "", title)
+        assert by_name[item] == TITLE_SUBSECTOR[base], (title, item)
+
+
+def test_title_map_covers_every_goods_title_and_no_service():
+    for title, names in D.TITLE_ITEMS.items():
+        assert title in TITLE_SUBSECTOR, title
+        catalog = {x[0] for x in D.CATALOG[TITLE_SUBSECTOR[title]]}
+        assert names and set(names) <= catalog, title
+    services = ("Mirëmbajtje", "Shërbim", "Riparim")
+    for titles in ORIGINAL.values():  # the templates the v1–v3 datasets use
+        for title in titles:
+            if title.startswith(services):
+                assert title not in D.TITLE_ITEMS, title
+            else:
+                assert title in D.TITLE_ITEMS, f"goods title without items: {title}"
+    assert not D.items_for_title("Shërbimi i pastrimit për vitin 2020")
+    assert [x[0] for x in D.items_for_title("Blerje karburanti për vitin 2014")] == [
+        "Naftë për ngrohje dhe gjenerator"
+    ]
