@@ -61,7 +61,7 @@ flowchart LR
     db[(PostgreSQL 16)]
     subgraph ai[AI / ML inside the backend]
       risk[Risk model v2<br/>indicators, Isolation Forest, SHAP]
-      graph[Company graph<br/>NetworkX: Louvain, HHI, rotation]
+      netgraph[Company graph<br/>NetworkX: Louvain, HHI, rotation]
       clf[Subsector classifier<br/>TF-IDF + logistic regression]
       docs[Document analysis<br/>rules or LLM]
       explain[Ma shpjego<br/>template or LLM + guard]
