@@ -1971,7 +1971,8 @@
             "cellOptions": {
               "type": "auto"
             }
-          }
+          },
+          "noValue": "All quiet: no alert is pending or firing."
         },
         "overrides": [
           {
