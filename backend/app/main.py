@@ -5,7 +5,9 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.bootstrap import ensure_first_admin
+from app.config import get_settings
 from app.db import session_factory
+from app.observability import MetricsMiddleware, start_metrics_server
 from app.origins import NetworkCORSMiddleware, is_allowed_origin
 from app.routers import auth, classifier, explore, meta, network, tenders, users
 
@@ -22,7 +24,13 @@ async def lifespan(_: FastAPI):
             ensure_first_admin(db)
     except Exception:  # noqa: BLE001 - keep serving /api/health even if DB is not ready
         log.exception("Admin bootstrap failed")
+    settings = get_settings()
+    metrics_server = None
+    if settings.metrics_port:
+        metrics_server = start_metrics_server(settings.metrics_port, settings.metrics_addr)
     yield
+    if metrics_server is not None:
+        metrics_server.shutdown()
 
 
 def create_app() -> FastAPI:
@@ -53,6 +61,9 @@ def create_app() -> FastAPI:
         response.headers.setdefault("Referrer-Policy", "same-origin")
         response.headers.setdefault("X-Frame-Options", "DENY")
         return response
+
+    # Outermost (added last), so it times everything below, including the CSRF guard.
+    app.add_middleware(MetricsMiddleware)
 
     app.include_router(meta.router)
     app.include_router(auth.router)

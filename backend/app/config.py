@@ -54,6 +54,12 @@ class Settings(BaseSettings):
     llm_model: str = Field(default="", alias="HENA_LLM_MODEL")
     gemini_api_key: SecretStr | None = Field(default=None, alias="GEMINI_API_KEY")
 
+    # Prometheus metrics (app/observability.py). Served on their own port, which
+    # docker-compose never publishes, so only Prometheus on the Docker network can scrape
+    # them. Unset = no metrics server (tests, local runs without Docker).
+    metrics_port: int | None = Field(default=None, alias="HENA_METRICS_PORT")
+    metrics_addr: str = Field(default="0.0.0.0", alias="HENA_METRICS_ADDR")  # noqa: S104
+
 
 @lru_cache
 def get_settings() -> Settings:

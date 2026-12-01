@@ -1,5 +1,5 @@
-from fastapi import APIRouter, Depends
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends, Response
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -11,7 +11,20 @@ router = APIRouter(prefix="/api", tags=["meta"])
 
 @router.get("/health")
 def health() -> dict[str, str]:
+    """Liveness: the process answers. Used by the Docker healthcheck."""
     return {"status": "ok"}
+
+
+@router.get("/health/ready")
+def ready(response: Response, db: Session = Depends(get_db)) -> dict[str, str]:
+    """Readiness: the API can serve real requests (the database answers). Probed from
+    outside by the blackbox exporter; 503 while the database is unreachable."""
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception:  # noqa: BLE001 - any DB failure means "not ready"
+        response.status_code = 503
+        return {"status": "unavailable", "database": "down"}
+    return {"status": "ok", "database": "up"}
 
 
 @router.get("/subsectors")

@@ -17,3 +17,5 @@ networkx==3.6.1
 # LLM providers (Phase 3.3; optional at runtime: without a key nothing calls them)
 google-genai==3.3.0
 anthropic==2.8.0
+# Monitoring (Prometheus metrics on an internal-only port)
+prometheus-client==0.26.0
