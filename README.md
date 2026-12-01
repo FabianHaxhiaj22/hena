@@ -36,6 +36,11 @@ A three-person university AI course project, built in four phases with a review 
   winner, value, dates) kept in the URL, sorting, CSV export with license attribution.
 - **Tender page as a story**: verdict, the reasons ranked by how much each one adds,
   the evidence behind every flag, the bids, the criteria document and its analysis.
+- **Tender dossier (PDF)**: *Shkarko dosjen* downloads the tender's whole story as a PDF
+  made on the server: verdict, reasons, evidence, network signals with a small diagram,
+  the document (rules vs LLM), "Ma shpjego", facts and a methodology note. The app's fonts
+  are embedded, and every page has page numbers and the "risk signal, not proof" footer.
+  It never contains analyst labels or notes ([explainer](docs/explainers/platform.md#the-tender-dossier-pdf)).
 - **"Ma shpjego"** ("explain it to me"): a short plain-language summary written by an LLM
   from the tender's facts only, with a guard that rejects any number or name not in those facts.
 - **Company and institution profiles**: wins, risk mix, most frequent flags, wins per year,
