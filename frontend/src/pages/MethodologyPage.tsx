@@ -1,9 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
-import { Card } from "../components/ui/Card";
+import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Link } from "react-router";
+import { TableView } from "../components/charts";
+import { LevelMeter } from "../components/RiskLevel";
+import { Term } from "../components/Term";
+import { Button } from "../components/ui/Button";
+import { PageHeader, SectionHead } from "../components/ui/Card";
+import { cx } from "../components/ui/cx";
+import { Spinner } from "../components/ui/Spinner";
+import type { TenderRef } from "../lib/ai";
 import { api } from "../lib/api";
-import { formatNumber } from "../lib/format";
-import { FLAG_GROUP_LABELS, type RiskMeta } from "../lib/platform";
+import { formatLek, formatNumber, formatPercent } from "../lib/format";
+import { ruleScore, combined } from "../lib/method";
+import { FLAG_GROUP_LABELS, FLAG_SHORT, LEVEL_BY_CODE, type RiskMeta, type TenderDetail } from "../lib/platform";
 
 const MENDELEY_CITATION = {
   authors: "Veljanov, Z. & Fazekas, M.",
@@ -17,6 +27,9 @@ const MENDELEY_CITATION = {
   licenseUrl: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
 };
 
+/** The tender used to show how a score is built (the riskiest one in the dataset). */
+const EXAMPLE_KEY = "SIN-T-000756";
+
 interface LlmStatus {
   mode: "llm" | "rules";
   provider: string | null;
@@ -24,23 +37,431 @@ interface LlmStatus {
   reason: string | null;
 }
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+/* ------------------------------------------------------------------ pipeline */
+
+const STEPS: { n: number; title: string; body: ReactNode; href: string }[] = [
+  {
+    n: 1,
+    title: "Të dhënat",
+    body: "4 416 tenderë sintetikë të shëndetësisë, të modeluar sipas statistikave reale 2013–2025.",
+    href: "#te-dhenat",
+  },
+  {
+    n: 2,
+    title: "Treguesit",
+    body: "11 rregulla të thjeshta, p.sh. «vetëm një ofertues» ose «afat shumë i shkurtër».",
+    href: "#shembulli",
+  },
+  {
+    n: 3,
+    title: "Modeli",
+    body: (
+      <>
+        Treguesit bashkohen në një vlerë; një detektor anomalish (<Term t="Isolation Forest" />) shton 10%.
+      </>
+    ),
+    href: "#shembulli",
+  },
+  {
+    n: 4,
+    title: "Rezultati",
+    body: "Renditje 0–100 brenda nënsektorit, me nivel dhe me arsyet.",
+    href: "#nivelet",
+  },
+];
+
+function Pipeline() {
   return (
-    <Card id={id} className="max-w-3xl scroll-mt-6 space-y-3 p-6">
-      <h2 className="text-base font-semibold">{title}</h2>
-      <div className="space-y-3 text-sm leading-relaxed text-text/90">{children}</div>
-    </Card>
+    <ol className="grid gap-3 md:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] md:items-stretch" aria-label="Hapat e analizës">
+      {STEPS.map((s, i) => (
+        <li key={s.n} className="contents">
+          <a
+            href={s.href}
+            className="group flex flex-col gap-2 border-t-[3px] border-rule bg-surface p-5 hover:bg-surface-2"
+          >
+            <span className="text-5xl leading-none font-extrabold tracking-tight text-muted group-hover:text-text">
+              {s.n}
+            </span>
+            <span className="text-xl font-bold">{s.title}</span>
+            <span className="font-serif text-base text-muted">{s.body}</span>
+          </a>
+          {i < STEPS.length - 1 && (
+            <span className="flex items-center justify-center text-muted" aria-hidden="true">
+              <ArrowRight className="hidden size-6 md:block" />
+              <ArrowDown className="size-5 md:hidden" />
+            </span>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/* ----------------------------------------------------------- interactive example */
+
+const EX_STEPS = ["Faktet", "Treguesit", "Bashkimi", "Renditja"] as const;
+
+function Example({ meta }: { meta: RiskMeta | undefined }) {
+  const ref = useQuery({
+    queryKey: ["tender-lookup", EXAMPLE_KEY],
+    queryFn: () => api<TenderRef>(`/api/tenders/lookup?key=${EXAMPLE_KEY}`),
+    retry: false,
+  });
+  const q = useQuery({
+    queryKey: ["tender", String(ref.data?.id)],
+    queryFn: () => api<TenderDetail>(`/api/tenders/${ref.data!.id}`),
+    enabled: ref.data !== undefined,
+  });
+  const [step, setStep] = useState(0);
+  const [on, setOn] = useState<Record<string, boolean> | null>(null);
+
+  if (ref.isError) return <p className="text-base text-muted">Shembulli nuk është në këtë bazë të dhënash.</p>;
+  if (!q.data)
+    return (
+      <div className="flex items-center gap-3 py-10 text-muted">
+        <Spinner /> Duke ngarkuar shembullin…
+      </div>
+    );
+
+  const d = q.data;
+  const t = d.tender;
+  const r = d.risk;
+  if (!r) return <p className="text-base text-muted">Modeli i rrezikut nuk është llogaritur ende.</p>;
+  const weight = (code: string) =>
+    d.flags.find((f) => f.code === code)?.weight ?? meta?.weights?.[code] ?? 0;
+  // Ticked indicators: the real ones at first; the reader can switch any on or off.
+  const ticked = on ?? Object.fromEntries(d.flags.map((f) => [f.code, f.triggered]));
+  const strength = (code: string) => {
+    const f = d.flags.find((x) => x.code === code)!;
+    return f.triggered ? f.strength : 1;
+  };
+  const items = d.flags
+    .filter((f) => ticked[f.code])
+    .map((f) => ({ weight: weight(f.code), strength: strength(f.code) }));
+  const rule = ruleScore(items);
+  const anomaly = r.anomaly_component ?? 0;
+  const total = combined(rule, anomaly);
+  const original = d.flags.every((f) => ticked[f.code] === f.triggered);
+  const level = LEVEL_BY_CODE[r.level];
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[18rem_minmax(0,1fr)]">
+      <div className="space-y-4">
+        <div className="border-t-2 border-rule pt-3">
+          <p className="text-sm font-semibold text-muted">Shembulli · {t.key}</p>
+          <p className="text-2xl font-extrabold tracking-tight">{t.title}</p>
+          <p className="font-serif text-base text-muted">
+            {t.institution?.name} → {t.winner?.name}
+          </p>
+          <Link to={`/tenderet/${t.id}`} className="link mt-1 inline-block text-base font-semibold">
+            Faqja e tenderit
+          </Link>
+        </div>
+        <ol className="space-y-1" aria-label="Hapat e shembullit">
+          {EX_STEPS.map((s, i) => (
+            <li key={s}>
+              <button
+                type="button"
+                onClick={() => setStep(i)}
+                aria-current={step === i ? "step" : undefined}
+                className={cx(
+                  "flex w-full items-center gap-3 border-l-4 px-3 py-2 text-left text-base",
+                  step === i ? "border-rule bg-surface font-bold" : "border-transparent text-muted hover:text-text",
+                )}
+              >
+                <span className="w-5 font-extrabold">{i + 1}</span>
+                {s}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="min-h-[22rem] border border-border bg-surface p-5 sm:p-7" aria-live="polite">
+        {step === 0 && (
+          <div className="space-y-4">
+            <h3 className="text-xl font-bold">Hapi 1. Çfarë dimë për tenderin</h3>
+            <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+              {[
+                ["Ofertues", formatNumber(t.num_bidders)],
+                ["Oferta fituese", formatLek(t.value)],
+                [<Term key="f" t="fondi limit">Fondi limit</Term>, formatLek(t.ceiling)],
+                ["Oferta / fondi", formatPercent(t.bid_ratio, 1)],
+                ["Procedura", t.procedure],
+                ["Nënsektori", d.subsector.rules?.name],
+              ].map(([k, v], i) => (
+                <div key={i} className="border-t border-border pt-2">
+                  <dt className="text-sm text-muted">{k}</dt>
+                  <dd className="text-lg font-semibold">{v ?? "—"}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="font-serif text-base text-muted">
+              Këto vijnë drejtpërdrejt nga të dhënat e tenderit, të ofertave dhe të ankesave.
+            </p>
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="space-y-4">
+            <h3 className="text-xl font-bold">Hapi 2. Cilët tregues ndizen</h3>
+            <p className="font-serif text-base text-muted">
+              Çdo tregues ka një <strong>peshë</strong> dhe një <strong>forcë</strong> 0–1. Ndizni ose fikni
+              treguesit për të parë si ndryshon vlera.
+            </p>
+            <ul className="divide-y divide-border border-y border-border">
+              {d.flags.map((f) => {
+                const active = ticked[f.code];
+                const w = weight(f.code);
+                const s = strength(f.code);
+                return (
+                  <li key={f.code}>
+                    <label className="flex cursor-pointer items-center gap-3 py-2 text-base">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-[var(--c-text)]"
+                        checked={active}
+                        onChange={() => setOn({ ...ticked, [f.code]: !active })}
+                      />
+                      <span className={cx("min-w-0 flex-1", active ? "font-semibold" : "text-muted")}>
+                        {active && <span className="mr-2 inline-block size-[7px] bg-risk align-middle" aria-hidden="true" />}
+                        {FLAG_SHORT[f.code] ?? f.label}
+                        {f.triggered && <span className="ml-2 text-sm font-normal text-muted">(u ndez në të vërtetë)</span>}
+                      </span>
+                      <span className="shrink-0 text-sm text-muted">
+                        pesha {formatNumber(w, 2)}
+                        {active ? ` × forca ${formatNumber(s, 2)}` : ""}
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+            <ValueBar label="Vlera e treguesve" value={rule} />
+            {!original && (
+              <button type="button" className="link text-base font-semibold" onClick={() => setOn(null)}>
+                Kthe treguesit e vërtetë
+              </button>
+            )}
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-5">
+            <h3 className="text-xl font-bold">Hapi 3. Bashkimi në një vlerë</h3>
+            <p className="font-serif text-base text-muted">
+              Treguesit bashkohen si prova të pavarura (<Term t="noisy-OR" />): secili shton rrezik, por çdo tregues
+              i ri shton pak më pak. Pastaj modeli i anomalive shton 10%.
+            </p>
+            <div className="space-y-2 overflow-x-auto bg-surface-2 p-4 font-mono text-sm">
+              <p>treguesit = 1 − Π(1 − peshë × forcë) = {formatNumber(rule, 3)}</p>
+              <p>
+                vlera = 0,9 × {formatNumber(rule, 3)} + 0,1 × {formatNumber(anomaly, 3)} ={" "}
+                <strong>{formatNumber(total, 3)}</strong>
+              </p>
+            </div>
+            <ValueBar label="Treguesit (90%)" value={0.9 * rule} max={1} />
+            <ValueBar label={<>Anomalia (10%, <Term t="Isolation Forest" />)</>} value={0.1 * anomaly} max={1} soft />
+            {original && r.rule_component !== null && (
+              <p className="text-sm text-muted">
+                E njëjtë me vlerën e ruajtur nga modeli: treguesit {formatNumber(r.rule_component, 3)}.
+              </p>
+            )}
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-5">
+            <h3 className="text-xl font-bold">Hapi 4. Renditja brenda nënsektorit</h3>
+            <p className="font-serif text-base text-muted">
+              Vlera krahasohet me të gjithë tenderët e nënsektorit «{d.subsector.rules?.name}». Rezultati është
+              përqindja e tenderëve që kanë vlerë më të ulët.
+            </p>
+            {original ? (
+              <>
+                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
+                  <span className="text-5xl font-extrabold tracking-tight">{formatNumber(r.score, 0)}</span>
+                  <span className="text-lg text-muted">/ 100</span>
+                  <span className={cx("inline-flex items-center gap-2 text-xl font-extrabold", level.text)}>
+                    <LevelMeter level={r.level} /> Rrezik {level.label}
+                  </span>
+                </div>
+                <ScaleBands score={r.score} />
+              </>
+            ) : (
+              <p className="border-l-4 border-rule bg-surface-2 px-4 py-3 text-base">
+                Me treguesit që zgjodhët vlera është {formatNumber(total, 3)}. Për renditjen duhen të gjithë
+                tenderët e nënsektorit, ndaj këtu tregohet vetëm për treguesit e vërtetë.{" "}
+                <button type="button" className="link font-semibold" onClick={() => setOn(null)}>
+                  Kthe treguesit e vërtetë
+                </button>
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="mt-8 flex justify-between gap-3 border-t border-border pt-4">
+          <Button variant="secondary" size="sm" disabled={step === 0} onClick={() => setStep(step - 1)}>
+            <ChevronLeft className="size-4" aria-hidden="true" /> Mbrapa
+          </Button>
+          <span className="self-center text-sm text-muted">
+            Hapi {step + 1} nga {EX_STEPS.length}
+          </span>
+          <Button size="sm" disabled={step === EX_STEPS.length - 1} onClick={() => setStep(step + 1)}>
+            Para <ChevronRight className="size-4" aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ValueBar({ label, value, max = 1, soft }: { label: ReactNode; value: number; max?: number; soft?: boolean }) {
+  return (
+    <div>
+      <div className="flex justify-between text-base">
+        <span>{label}</span>
+        <span className="font-bold">{formatNumber(value, 3)}</span>
+      </div>
+      <div className="mt-1 h-3 bg-track">
+        <div
+          className={cx("h-3 transition-[width] duration-300", soft ? "bg-chart-soft" : "bg-chart")}
+          style={{ width: `${Math.min(100, (value / max) * 100)}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** The 0–100 scale with the three level bands and, optionally, a marker. */
+function ScaleBands({ score }: { score?: number }) {
+  const bands = [
+    { code: "ulet" as const, from: 0, to: 70, note: "70% e tenderëve" },
+    { code: "mesem" as const, from: 70, to: 90, note: "20%" },
+    { code: "larte" as const, from: 90, to: 100, note: "10%" },
+  ];
+  return (
+    <div className="space-y-2">
+      <div className="relative flex h-10">
+        {bands.map((b) => {
+          const l = LEVEL_BY_CODE[b.code];
+          return (
+            <div
+              key={b.code}
+              className={cx("border-r-2 border-surface", l.bar)}
+              style={{ width: `${b.to - b.from}%` }}
+              title={l.label}
+            />
+          );
+        })}
+        {score !== undefined && (
+          <div className="absolute -top-2 -bottom-2 w-1 bg-text" style={{ left: `calc(${score}% - 2px)` }} aria-hidden="true" />
+        )}
+      </div>
+      <div className="relative h-5 text-sm text-muted">
+        {[0, 70, 90, 100].map((v) => (
+          <span key={v} className="absolute -translate-x-1/2" style={{ left: `${v}%` }}>
+            {v}
+          </span>
+        ))}
+      </div>
+      <ul className="grid gap-2 text-base sm:grid-cols-3">
+        {bands.map((b) => {
+          const l = LEVEL_BY_CODE[b.code];
+          return (
+            <li key={b.code} className="flex items-center gap-2">
+              <span className={cx("inline-flex items-center gap-1.5 font-bold", l.text)}>
+                <LevelMeter level={b.code} /> {l.label}
+              </span>
+              <span className="text-muted">
+                {b.code === "ulet" ? "< 70" : b.code === "mesem" ? "70–89" : "≥ 90"} · {b.note}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------- benchmark charts */
+
+interface Pair {
+  label: ReactNode;
+  a: number;
+  b: number;
+  /** AUC is 0–1, the rest are shares. */
+  auc?: boolean;
+}
+
+function PairChart({ title, note, a, b, rows }: { title: ReactNode; note?: ReactNode; a: string; b: string; rows: Pair[] }) {
+  const fmt = (r: Pair, v: number) =>
+    r.auc ? formatNumber(v, 2) : formatPercent(v, Number.isInteger(Math.round(v * 1000) / 10) ? 0 : 1);
+  return (
+    <figure className="space-y-4">
+      <figcaption>
+        <p className="text-xl font-bold tracking-tight">{title}</p>
+        <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block size-3 bg-chart-soft" aria-hidden="true" /> {a}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block size-3 bg-chart" aria-hidden="true" /> {b}
+          </span>
+        </p>
+      </figcaption>
+      <ul className="space-y-4">
+        {rows.map((r, i) => (
+          <li key={i}>
+            <p className="text-base">{r.label}</p>
+            {[
+              [a, r.a, "bg-chart-soft"],
+              [b, r.b, "bg-chart"],
+            ].map(([name, v, cls]) => (
+              <div key={name as string} className="mt-1 flex items-center gap-3">
+                <div className="h-3.5 flex-1 bg-track">
+                  <div data-reveal="x" className={cx("h-3.5 origin-left", cls as string)} style={{ width: `${(v as number) * 100}%` }} />
+                </div>
+                <span className="w-16 shrink-0 text-right text-sm font-semibold">
+                  <span className="sr-only">{name as string}: </span>
+                  {fmt(r, v as number)}
+                </span>
+              </div>
+            ))}
+          </li>
+        ))}
+      </ul>
+      {note && <div className="font-serif text-base text-muted">{note}</div>}
+      <TableView
+        head={["", a, b]}
+        rows={rows.map((r) => [r.label, fmt(r, r.a), fmt(r, r.b)])}
+      />
+    </figure>
+  );
+}
+
+/* ------------------------------------------------------------------ details */
+
+function More({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
+  return (
+    <details id={id} className="group scroll-mt-24 border-t-2 border-rule">
+      <summary className="flex cursor-pointer items-center justify-between gap-4 py-4 text-xl font-bold tracking-tight hover:text-muted">
+        {title}
+        <Plus className="size-5 shrink-0 transition-transform group-open:rotate-45" aria-hidden="true" />
+      </summary>
+      <div className="max-w-[72ch] space-y-3 pb-8 font-serif text-lg leading-relaxed">{children}</div>
+    </details>
   );
 }
 
 function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-surface-2 text-xs text-muted">
-          <tr>
+    <div className="overflow-x-auto border-t border-rule font-sans">
+      <table className="w-full text-left text-base">
+        <thead className="text-sm text-muted">
+          <tr className="border-b border-border">
             {head.map((h, i) => (
-              <th key={h} className={`px-3 py-2 font-medium ${i > 0 ? "text-right" : ""}`}>
+              <th key={h} className={cx("py-2 pr-3 font-semibold", i > 0 && "text-right")}>
                 {h}
               </th>
             ))}
@@ -50,7 +471,7 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
           {rows.map((r, i) => (
             <tr key={i}>
               {r.map((c, j) => (
-                <td key={j} className={`px-3 py-1.5 ${j > 0 ? "text-right" : ""}`}>
+                <td key={j} className={cx("py-1.5 pr-3", j > 0 && "text-right")}>
                   {c}
                 </td>
               ))}
@@ -61,16 +482,6 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
     </div>
   );
 }
-
-const TOC = [
-  ["te-dhenat", "Të dhënat sintetike"],
-  ["modeli", "Modeli i rrezikut v2"],
-  ["nivelet", "Nivelet e rrezikut"],
-  ["matjet", "Matjet (benchmark)"],
-  ["rrjeti", "Rrjeti i kompanive"],
-  ["llm", "Dokumentet, LLM dhe «Ma shpjego»"],
-  ["burimet", "Burimet dhe licenca"],
-] as const;
 
 export function MethodologyPage() {
   const c = MENDELEY_CITATION;
@@ -86,261 +497,211 @@ export function MethodologyPage() {
   const w = meta.data?.weights;
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Metodologjia</h1>
-        <p className="max-w-3xl text-sm text-muted">
-          Si llogaritet çdo numër në Hëna, çfarë u mat dhe ku janë kufijtë. Rezultati tregon
-          sinjale rreziku, jo provë korrupsioni.
-        </p>
-        <nav aria-label="Përmbajtja" className="flex max-w-3xl flex-wrap gap-2 pt-1">
-          {TOC.map(([id, label]) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              className="rounded-full border border-border bg-surface px-3 py-1 text-xs hover:bg-surface-2"
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
-      </header>
+    <div className="space-y-16">
+      <PageHeader title="Metodologjia" kicker="Si funksionon Hëna">
+        Nga të dhënat te rezultati, në katër hapa. Rezultati tregon sinjale rreziku, jo provë korrupsioni.
+      </PageHeader>
 
-      <Section id="te-dhenat" title="Të dhënat sintetike">
-        <p>
-          Të gjitha të dhënat në Hëna janë sintetike: spitalet, institucionet, kompanitë, NIPT-et
-          dhe tenderët janë krijuar artificialisht dhe nuk përkojnë me asnjë subjekt real. Ato janë
-          gjeneruar nga një model i kalibruar vetëm me statistika përmbledhëse (jo me regjistra
-          individualë) të prokurimeve publike shqiptare në sektorin e shëndetësisë 2013–2025:
-          përqindja e tenderëve me një ofertues, pesha e prokurimeve me vlerë të vogël, përzierja e
-          procedurave, shpërndarja e vlerave dhe e afateve, si dhe shkalla e ankesave në KPP.
-        </p>
-        <p>
-          Kompanitë kanë pronarë anonimë (kode si «P-0047», asnjëherë emra), që lejojnë të gjenden
-          kompanitë motra pa ruajtur asnjë person. Për të testuar modelet, në të dhëna janë futur
-          anomali të planifikuara (p.sh. fitues i përsëritur, blerje të copëzuara, rotacion,
-          konkurrencë e rreme mes kompanive motra). Pozicioni i tyre varet nga një farë e fshehtë
-          dhe çelësi ruhet në një skedar të veçantë, që nuk e lexon as aplikacioni as modeli: vetëm
-          skripti i vlerësimit, një herë, pasi rezultatet janë ngrirë.
-        </p>
-      </Section>
+      <Pipeline />
 
-      <Section id="modeli" title="Modeli i rrezikut v2">
-        <p>
-          Çdo tender merr një rezultat 0–100 dhe arsyet e tij. Modeli v2 është i ngrirë: kodi dhe
-          pragjet nuk ndryshohen pas vlerësimit
-          {meta.data?.model_version && (
-            <>
-              {" "}
-              (versioni <code className="text-xs">{meta.data.model_version}</code>)
-            </>
-          )}
-          . Ai bashkon dy burime:
-        </p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>
-            <strong>Njëmbëdhjetë tregues</strong> (rregulla të shpjegueshme). Secili ka një forcë
-            0–1 dhe një peshë. Bashkohen si prova të pavarura (noisy-OR): rregulli = 1 − Π(1 −
-            peshë × forcë). Më shumë prova rrisin gjithmonë rezultatin, por me rritje gjithnjë e
-            më të vogël.
-          </li>
-          <li>
-            <strong>Isolation Forest</strong>, një detektor anomalish që gjen tenderë të ndryshëm
-            nga të ngjashmit e tyre. Ka vetëm 10% të peshës: rendit tenderët me prova të ngjashme,
-            por nuk mund të kalojë një tender pa tregues mbi një me tregues. Kontributi i tij
-            shpjegohet me SHAP.
-          </li>
-          <li>
-            <strong>Rezultati</strong> = renditja (përqindëshi) e 0,9 × rregulli + 0,1 × anomalia
-            brenda nënsektorit. 95 do të thotë: më i rrezikshëm se 95% e tenderëve të të njëjtit
-            nënsektor.
-          </li>
-        </ul>
-        {meta.data && (
-          <Table
-            head={["Treguesi", "Grupi", "Pesha"]}
-            rows={meta.data.flags.map((f) => [
-              f.label,
-              FLAG_GROUP_LABELS[f.group],
-              w ? formatNumber(w[f.code], 2) : "—",
-            ])}
+      <section id="te-dhenat" className="scroll-mt-24">
+        <SectionHead title="Të dhënat janë sintetike" />
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <p className="max-w-[62ch] font-serif text-lg leading-relaxed">
+            Të gjitha të dhënat në Hëna janë sintetike: spitalet, kompanitë, NIPT-et dhe tenderët janë të krijuar dhe
+            nuk përkojnë me asnjë subjekt real. I modeluam vetëm me statistika përmbledhëse të prokurimeve të
+            shëndetësisë 2013–2025, jo me regjistra realë.
+          </p>
+          <p className="max-w-[62ch] font-serif text-lg leading-relaxed text-muted">
+            Për të testuar modelet, futëm anomali të fshehura (p.sh. fitues i përsëritur, rotacion, konkurrencë e
+            rreme). Çelësi i tyre ruhet veçmas: as aplikacioni as modeli nuk e lexojnë.
+          </p>
+        </div>
+      </section>
+
+      <section id="shembulli" className="scroll-mt-24">
+        <SectionHead
+          title="Si ndërtohet një rezultat"
+          description="Një tender i vërtetë nga baza, hap pas hapi. Ndizni ose fikni treguesit te hapi 2."
+        />
+        <Example meta={meta.data} />
+      </section>
+
+      <section id="nivelet" className="scroll-mt-24">
+        <SectionHead
+          title="Tre nivele"
+          description="Faqet tregojnë së pari nivelin, pastaj numrin. Niveli thotë «më i rrezikshëm se të ngjashmit», jo «i korruptuar»."
+        />
+        <div className="max-w-4xl">
+          <ScaleBands />
+        </div>
+      </section>
+
+      <section id="matjet" className="scroll-mt-24">
+        <SectionHead
+          title="Sa mirë funksionon"
+          description="Modelet u ngrinë para testit. Testi: 4 388 tenderë të rinj, 214 me anomali të fshehura. Çelësi u lexua një herë, në fund."
+        />
+        <div className="grid gap-12 lg:grid-cols-3">
+          <PairChart
+            title="Modeli i rrezikut"
+            a="v1"
+            b="v2 (në përdorim)"
+            rows={[
+              { label: "Saktësia në 50 të parët", a: 0.68, b: 0.58 },
+              { label: "Saktësia në 214 të parët", a: 0.35, b: 0.4 },
+              { label: "Anomali të gjetura në 10% e parë", a: 0.44, b: 0.53 },
+              { label: <><Term t="AUC" /> (0–1)</>, a: 0.82, b: 0.89, auc: true },
+            ]}
+            note="v2 është më i mirë në tërësi, por më i dobët te 50 të parët. Rotacioni i fshehur nuk u gjet (AUC 0,60): e raportojmë si dobësi."
           />
-        )}
-        <p className="text-xs text-muted">
-          Pragjet vijnë nga statistikat reale të kalibrimit (p.sh. fitues i përsëritur nga 21%,
-          mediana reale, deri në 64%, përqindëshi i 95-të), nga standarde të botuara (HHI &gt; 0,25
-          «shumë i përqendruar», udhëzimet e OECD për marrëveshjet në oferta) ose nga arsyetimi i
-          shkruar pranë çdo vlere në kod. Asnjë prag nuk u zgjodh duke parë rezultatet e matjeve.
-        </p>
-      </Section>
+          <PairChart
+            title="Nënsektori i tenderit"
+            a="Rregullat"
+            b="Klasifikuesi"
+            rows={[
+              { label: "Shabllone të paparë (1 160 tituj)", a: 0.67, b: 0.508 },
+              { label: "Shabllone të njohur", a: 0.594, b: 0.999 },
+            ]}
+            note={
+              <>
+                Klasifikuesi (<Term t="TF-IDF" />) mëson shabllonet, jo nënsektorin. Prandaj modeli përdor rregullat.
+              </>
+            }
+          />
+          <PairChart
+            title="Leximi i 300 dokumenteve"
+            a="Rregullat"
+            b="Gemini"
+            rows={[
+              { label: "Sasia dhe çmimi për njësi", a: 0.827, b: 0.993 },
+              { label: "… me formulime të reja", a: 0.662, b: 0.987 },
+              { label: <>Kërkesa për një markë: <Term t="saktësia" /></>, a: 0.635, b: 1 },
+              { label: <>Kërkesa për një markë: <Term t="recall" /></>, a: 0.581, b: 0.989 },
+            ]}
+            note="Gemini lexon shumë më mirë; kur nuk ka çelës ose thirrja dështon, përdoren rregullat."
+          />
+        </div>
+      </section>
 
-      <Section id="nivelet" title="Nivelet e rrezikut">
-        <p>
-          Faqet tregojnë së pari nivelin, pastaj numrin. Nivelet janë breza të renditjes:
-        </p>
-        <Table
-          head={["Niveli", "Rezultati", "Pjesa e nënsektorit"]}
-          rows={[
-            ["i lartë", "≥ 90", "10% më të rrezikshmit"],
-            ["i mesëm", "70 – 89,9", "20% pasardhës"],
-            ["i ulët", "< 70", "70% e tjerë"],
-          ]}
-        />
-        <p>
-          Pragu 90 është pika ku maten të gjitha raportet («10% e parë»). Brezat janë zgjedhje
-          paraqitjeje: nuk ndryshojnë asnjë rezultat dhe nuk u përshtatën me çelësin e përgjigjeve.
-          Meqë rezultati është renditje, rreth 10% e çdo nënsektori është «i lartë» gjithmonë: niveli
-          thotë «më i rrezikshëm se shumica e të ngjashmëve», jo «i korruptuar».
-        </p>
-      </Section>
+      <section id="detajet" className="scroll-mt-24">
+        <SectionHead title="Detajet teknike" description="Për ata që duan formulat, pragjet dhe versionet." />
+        <div>
+          <More title="Modeli i rrezikut v2: formula dhe peshat" id="modeli">
+            <p>
+              Modeli është i ngrirë
+              {meta.data?.model_version && (
+                <>
+                  {" "}
+                  (versioni <code className="font-mono text-base">{meta.data.model_version}</code>)
+                </>
+              )}
+              : kodi dhe pragjet nuk ndryshojnë pas vlerësimit.
+            </p>
+            <ul className="list-disc space-y-1 pl-6">
+              <li>
+                Treguesit bashkohen me <Term t="noisy-OR" />: treguesit = 1 − Π(1 − peshë × forcë).
+              </li>
+              <li>
+                <Term t="Isolation Forest" /> merr 10% të peshës dhe shpjegohet me <Term t="SHAP" />. Nuk mund ta
+                kalojë një tender pa tregues mbi një me tregues.
+              </li>
+              <li>Rezultati = përqindëshi i 0,9 × treguesit + 0,1 × anomalia brenda nënsektorit.</li>
+            </ul>
+            {meta.data && (
+              <Table
+                head={["Treguesi", "Grupi", "Pesha"]}
+                rows={meta.data.flags.map((f) => [
+                  f.label,
+                  FLAG_GROUP_LABELS[f.group],
+                  w ? formatNumber(w[f.code], 2) : "—",
+                ])}
+              />
+            )}
+            <p className="text-base text-muted">
+              Pragjet vijnë nga statistikat reale të kalibrimit (p.sh. fitues i përsëritur nga 21%, mediana reale,
+              deri në 64%), nga standarde të botuara (<Term t="HHI" /> &gt; 0,25 «shumë i përqendruar», udhëzimet e
+              OECD) ose nga arsyetimi i shkruar në kod. Asnjë prag nuk u zgjodh duke parë rezultatet e matjeve.
+            </p>
+          </More>
+          <More title="Rrjeti i kompanive">
+            <p>
+              Institucionet dhe kompanitë janë nyje; një vijë lidh një institucion me një kompani që ka fituar te ai.
+              Grupet gjenden me metodën <Term t="Louvain" />. Prej rrjetit vijnë tre tregues:
+            </p>
+            <ul className="list-disc space-y-1 pl-6">
+              <li>
+                <strong>Rotacioni</strong>: dy kompani fitojnë me radhë te i njëjti institucion dhe atje nuk
+                konkurrojnë vërtet. Gjasat që të jetë rastësi duhet të jenë ≤ 0,25.
+              </li>
+              <li>
+                <strong>Pronari i përbashkët</strong>: dy ofertues të të njëjtit tender kanë një pronar të
+                përbashkët. Kodet e pronarëve nuk shfaqen kurrë.
+              </li>
+              <li>
+                <strong>Përqendrimi</strong>: <Term t="HHI" /> i shpenzimeve të institucionit, për institucione me ≥ 10
+                tenderë.
+              </li>
+            </ul>
+            {meta.data?.graph_version && (
+              <p className="text-base text-muted">
+                Versioni i grafit: <code className="font-mono">{meta.data.graph_version}</code>
+              </p>
+            )}
+          </More>
+          <More title="Dokumentet, modeli gjuhësor dhe «Ma shpjego»">
+            <p>
+              Për 300 tenderë furnizimi ka dokumente sintetike. Prej tyre nxirret sasia (dhe çmimi për njësi) dhe
+              kërkesat që duken të shkruara për një markë.
+            </p>
+            <ul className="list-disc space-y-1 pl-6">
+              <li>
+                <strong>Gemini</strong> (<Term t="LLM" />) përgjigjet në JSON dhe kopjon provën nga dokumenti. Kodi
+                mban vetëm atë që gjendet fjalë për fjalë në tekst.
+              </li>
+              <li>
+                <strong>Rezerva</strong>: pa çelës API, ose kur thirrja dështon, përdoren rregullat dhe arsyeja
+                shfaqet.
+              </li>
+              <li>
+                <strong>«Ma shpjego»</strong> shkruhet vetëm nga faktet e tenderit. Përgjigja refuzohet nëse ka një
+                numër ose një emër të përveçëm që nuk është te faktet; fjalët e zakonshme (p.sh. «Spitali») dhe
+                trajtat e emrave («Spitalin») lejohen. Shënimi «jo provë korrupsioni» shtohet nga kodi.
+              </li>
+            </ul>
+            {llm.data && (
+              <p className="bg-surface-2 px-4 py-3 font-sans text-base">
+                Tani:{" "}
+                {llm.data.mode === "llm"
+                  ? `modeli gjuhësor është aktiv (${llm.data.provider}, ${llm.data.model}).`
+                  : `përdoren rregullat dhe shabllonet${llm.data.reason ? ` (${llm.data.reason})` : ""}.`}{" "}
+                Vetëm dokumente sintetike i dërgohen ofruesit.
+              </p>
+            )}
+          </More>
+        </div>
+      </section>
 
-      <Section id="matjet" title="Matjet (benchmark)">
-        <p>
-          Çdo model u ngri në git para se të krijohej grupi i testit (v3, me farë të re të
-          fshehtë); rezultatet u ngrinë para se të lexohej çelësi, dhe çelësi u lexua një herë.
-          4 388 tenderë, nga të cilët 214 me anomali të planifikuara (4,9%).
-        </p>
-        <Table
-          head={["Modeli i rrezikut (v3)", "v1", "v2"]}
-          rows={[
-            ["Saktësia në 50 të parët", "68%", "58%"],
-            ["Saktësia në 214 të parët", "35%", "40%"],
-            ["Anomali të gjetura në 10% e parë", "44%", "53%"],
-            ["AUC", "0,82", "0,89"],
-          ]}
-        />
-        <ul className="list-disc space-y-1 pl-5">
-          <li>
-            v2 është më i mirë në tërësi, por më i dobët në majë të listës (50 të parët).
-          </li>
-          <li>
-            Rotacioni i planifikuar <strong>nuk u gjet</strong>: treguesi nuk u ndez në asnjë nga
-            16 tenderët me rotacion (AUC 0,60). E raportojmë si dobësi.
-          </li>
-          <li>
-            Vetëm pjesa e rregullave ka AUC 0,94: renditja brenda nënsektorit humbet një pjesë të
-            sinjalit.
-          </li>
-          <li>Konkurrenca e rreme mes kompanive motra: treguesi u ndez në të 28 rastet.</li>
-        </ul>
-        <Table
-          head={["Klasifikuesi i nënsektorit (shabllone të paparë)", "Rregullat", "Klasifikuesi"]}
-          rows={[
-            ["Tituj jo të përgjithshëm (1 160)", "67,0%", "50,8%"],
-            ["Testi rrethor (shabllone të njohur)", "59,4%", "99,9%"],
-          ]}
-        />
-        <p className="text-xs text-muted">
-          Rregullat me fjalë kyçe fitojnë: klasifikuesi mëson shabllonet që ka parë, jo nënsektorin.
-          Prandaj modeli i rrezikut përdor rregullat, dhe klasifikuesi shfaqet vetëm si mendim i
-          dytë në faqen e tenderit.
-        </p>
-        <Table
-          head={["Analiza e 300 dokumenteve", "Rregullat", "Gemini"]}
-          rows={[
-            ["Sasia (dhe çmimi për njësi)", "82,7%", "99,3%"],
-            ["… formulime të reja (154)", "66,2%", "98,7%"],
-            ["Kërkesa të përshtatura: saktësia", "63,5%", "100%"],
-            ["Kërkesa të përshtatura: gjetja (recall)", "58,1%", "98,9%"],
-          ]}
-        />
-      </Section>
-
-      <Section id="rrjeti" title="Rrjeti i kompanive">
-        <p>
-          Institucionet dhe kompanitë janë nyje; një vijë lidh një institucion me një kompani që
-          ka fituar te ai. Grupet (komunitetet) gjenden me metodën Louvain. Prej rrjetit vijnë tre
-          tregues të modelit v2:
-        </p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>
-            <strong>Rotacioni i ofertave</strong>: dy kompani fitojnë me radhë te i njëjti
-            institucion dhe atje nuk konkurrojnë vërtet (ose nuk ofertojnë bashkë, ose njëra humbet
-            gjithmonë: ofertë mbuluese). Probabiliteti që kjo të ndodhë rastësisht duhet të jetë ≤
-            0,25.
-          </li>
-          <li>
-            <strong>Pronari i përbashkët</strong>: dy ofertues të të njëjtit tender kanë një pronar
-            të përbashkët (kompani motra). Kodet e pronarëve nuk shfaqen kurrë.
-          </li>
-          <li>
-            <strong>Përqendrimi</strong>: indeksi Herfindahl–Hirschman (HHI) i shpenzimeve të
-            institucionit, i normalizuar për numrin e tenderëve, vetëm për fitoret e 3 furnitorëve
-            kryesorë dhe për institucione me ≥ 10 tenderë.
-          </li>
-        </ul>
-        {meta.data?.graph_version && (
-          <p className="text-xs text-muted">
-            Versioni i grafit: <code>{meta.data.graph_version}</code>
-          </p>
-        )}
-      </Section>
-
-      <Section id="llm" title="Dokumentet, LLM dhe «Ma shpjego»">
-        <p>
-          Për 300 tenderë furnizimi ka dokumente sintetike kriteresh. Prej tyre nxirret sasia (dhe
-          çmimi për njësi = oferta fituese / sasia) dhe kërkesat që duken të përshtatura për një
-          markë (markë pa «ose ekuivalent», «kompatibël vetëm me…», përmasa pa tolerancë).
-        </p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>
-            <strong>Modeli gjuhësor</strong>: Gemini (<code>gemini-3.1-flash-lite</code>) përgjigjet
-            në një skemë JSON dhe kopjon provën nga dokumenti. Kodi mban vetëm atë që gjendet
-            fjalë për fjalë në dokument: LLM mund të harrojë diçka, por nuk mund të shtojë një sasi
-            ose kërkesë që nuk është në tekst.
-          </li>
-          <li>
-            <strong>Rezerva</strong>: pa çelës API, ose kur thirrja dështon (429, 503, kohë e
-            mbaruar, JSON i pavlefshëm), përdoren rregullat. Arsyeja ruhet dhe shfaqet.
-          </li>
-          <li>
-            <strong>«Ma shpjego»</strong> shkruhet vetëm nga faktet e tenderit. Modeli i rishkruan
-            ato në gjuhë të thjeshtë; përgjigja refuzohet nëse përmban një numër ose emër që nuk
-            është te faktet, dhe atëherë shfaqet shablloni. Shënimi «jo provë korrupsioni» shtohet
-            nga kodi, jo nga modeli.
-          </li>
-        </ul>
-        {llm.data && (
-          <p className="rounded-lg bg-surface-2 px-3 py-2 text-xs">
-            Tani:{" "}
-            {llm.data.mode === "llm"
-              ? `modeli gjuhësor është aktiv (${llm.data.provider}, ${llm.data.model}).`
-              : `përdoren rregullat dhe shabllonet${llm.data.reason ? ` (${llm.data.reason})` : ""}.`}{" "}
-            Vetëm dokumente sintetike i dërgohen ofruesit.
-          </p>
-        )}
-      </Section>
-
-      <Section id="burimet" title="Burimet dhe licenca">
-        <div className="space-y-2 text-xs text-muted">
+      <section id="burimet" className="scroll-mt-24">
+        <SectionHead title="Burimet dhe licenca" as="h3" thin />
+        <div className="max-w-[80ch] space-y-2 text-base text-muted">
           <p>
             {c.authors} ({c.year}). <em>{c.title}</em>. {c.publisher}, {c.version}.{" "}
-            <a
-              className="text-primary underline-offset-2 hover:underline"
-              href={`https://doi.org/${c.doi}`}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a className="link text-text" href={`https://doi.org/${c.doi}`} target="_blank" rel="noreferrer">
               doi:{c.doi}
             </a>
             . Licenca{" "}
-            <a
-              className="text-primary underline-offset-2 hover:underline"
-              href={c.licenseUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a className="link text-text" href={c.licenseUrl} target="_blank" rel="noreferrer">
               {c.license}
             </a>
-            . Të dhënat për Shqipërinë burojnë nga Agjencia e Prokurimit Publik (app.gov.al).
-            Hëna përdor vetëm statistika të agreguara prej tyre; të dhënat sintetike dhe eksportet
-            CSV shpërndahen me të njëjtën licencë.
+            . Të dhënat për Shqipërinë burojnë nga Agjencia e Prokurimit Publik (app.gov.al). Hëna përdor vetëm
+            statistika të agreguara prej tyre; të dhënat sintetike dhe eksportet CSV shpërndahen me të njëjtën
+            licencë.
           </p>
           <p>
-            Komisioni i Prokurimit Publik: ankesat në formatin OCDS, Open Contracting Data
-            Registry,{" "}
+            Komisioni i Prokurimit Publik: ankesat në formatin OCDS, Open Contracting Data Registry,{" "}
             <a
-              className="text-primary underline-offset-2 hover:underline"
+              className="link text-text"
               href="https://data.open-contracting.org/en/publication/134"
               target="_blank"
               rel="noreferrer"
@@ -350,7 +711,7 @@ export function MethodologyPage() {
             , licenca CC BY 4.0 (vetëm statistika të agreguara).
           </p>
         </div>
-      </Section>
+      </section>
     </div>
   );
 }
