@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import type { RouteObject } from "react-router";
 import { ProtectedApp } from "./layout/guards";
+import { AboutPage } from "./pages/AboutPage";
 import { CompanyPage } from "./pages/CompanyPage";
 import { AccountPage, ChangePasswordPage } from "./pages/ChangePasswordPage";
 import { HomePage } from "./pages/HomePage";
@@ -29,6 +30,7 @@ export const routes: RouteObject[] = [
       { path: "rrjeti", element: <NetworkPage /> },
       { path: "admin/perdoruesit", element: <AdminUsersPage /> },
       { path: "metodologjia", element: <MethodologyPage /> },
+      { path: "rreth-nesh", element: <AboutPage /> },
       { path: "llogaria", element: <AccountPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],

@@ -11,6 +11,7 @@ export const NAV: NavItem[] = [
   { to: "/institucionet", label: "Institucionet" },
   { to: "/rrjeti", label: "Rrjeti" },
   { to: "/metodologjia", label: "Metodologjia" },
+  { to: "/rreth-nesh", label: "Rreth nesh" },
 ];
 
 export function initials(user: User): string {
