@@ -45,6 +45,11 @@ A three-person university AI course project, built in four phases with a review 
 - **Visual methodology page**: the pipeline, an interactive example, benchmark charts.
 - **Accounts**: invite-only, roles (admin / analyst / viewer), forced password change,
   login throttling. Albanian UI, light and dark mode, works on phones.
+- **Analyst feedback**: analysts label tenders (confirmed suspicious, false alarm, unclear)
+  with a short note; a *Vlerësimet* page compares the labels with the model, measures
+  agreement between analysts (Cohen's kappa) and suggests what to review next (active
+  learning near the "i lartë" threshold). Labels are kept for a future model and never
+  change the frozen scores ([explainer](docs/explainers/feedback.md)).
 - **Monitoring**: Prometheus, Grafana, synthetic checks and alert rules ([below](#monitoring)).
 
 ## Architecture
@@ -106,7 +111,8 @@ version.
 
 Explainers written for the team: [risk model](docs/explainers/risk-model.md),
 [graph](docs/explainers/graph.md), [classifier and LLM](docs/explainers/classifier-llm.md),
-[platform](docs/explainers/platform.md), [monitoring](docs/explainers/monitoring.md).
+[platform](docs/explainers/platform.md), [monitoring](docs/explainers/monitoring.md),
+[analyst feedback](docs/explainers/feedback.md).
 
 ## Benchmark results (honest version)
 
