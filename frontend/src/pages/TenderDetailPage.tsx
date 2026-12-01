@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { EntityLink } from "../components/Bits";
 import { ExplainPanel } from "../components/ExplainPanel";
+import { LabelPanel } from "../components/LabelPanel";
 import { LevelMeter, RiskLevel } from "../components/RiskLevel";
 import { Term } from "../components/Term";
 import { Alert } from "../components/ui/Alert";
@@ -12,6 +13,8 @@ import { cx } from "../components/ui/cx";
 import { PageLoader } from "../components/ui/Spinner";
 import { MODE_LABELS, type DocumentAnalysis, type TenderDocument } from "../lib/ai";
 import { api } from "../lib/api";
+import { useMe } from "../lib/auth";
+import { canLabel } from "../lib/feedback";
 import { formatDate, formatDateTime, formatLek, formatNumber, formatPercent, MISSING } from "../lib/format";
 import {
   FLAG_GROUP_LABELS,
@@ -69,7 +72,7 @@ function Lede({ d }: { d: TenderDetail }) {
   );
 }
 
-function Verdict({ d }: { d: TenderDetail }) {
+function Verdict({ d, labelling }: { d: TenderDetail; labelling: boolean }) {
   const r = d.risk;
   if (!r)
     return (
@@ -100,6 +103,11 @@ function Verdict({ d }: { d: TenderDetail }) {
       <p className="mt-1 text-sm text-muted">
         <Term t="rezultati">Rezultati</Term> {formatNumber(r.score, 0)} nga 100 · {d.disclaimer}
       </p>
+      {labelling && (
+        <a href="#vleresimi" className="link mt-3 inline-block text-sm font-semibold">
+          A ju duket e dyshimtë? Vlerësojeni ↓
+        </a>
+      )}
     </div>
   );
 }
@@ -451,6 +459,8 @@ function Rail({ d }: { d: TenderDetail }) {
 
 export function TenderDetailPage() {
   const { id } = useParams();
+  const me = useMe();
+  const labelling = canLabel(me.data);
   const q = useQuery({
     queryKey: ["tender", id],
     queryFn: () => api<TenderDetail>(`/api/tenders/${id}`),
@@ -493,7 +503,7 @@ export function TenderDetailPage() {
           </h1>
           <Lede d={d} />
         </div>
-        <Verdict d={d} />
+        <Verdict d={d} labelling={labelling} />
       </header>
 
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
@@ -577,6 +587,17 @@ export function TenderDetailPage() {
           <section aria-label="Ma shpjego">
             <ExplainPanel tenderId={t.id} />
           </section>
+
+          {labelling && (
+            <section aria-labelledby="vleresimi" className="scroll-mt-24">
+              <SectionHead
+                id="vleresimi"
+                title="Vlerësimi i analistit"
+                description="Pasi i keni parë provat: a duket ky tender vërtet i dyshimtë?"
+              />
+              <LabelPanel tenderId={t.id} />
+            </section>
+          )}
         </div>
 
         <Rail d={d} />

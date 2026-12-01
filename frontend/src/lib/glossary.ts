@@ -19,5 +19,6 @@ export const GLOSSARY: Record<string, string> = {
   "oferta mbuluese": "Ofertë që humbet, që tenderi të duket se pati konkurrencë.",
   "fondi limit": "Vlera më e lartë që institucioni lejohet të paguajë për tenderin.",
   "furnitorë efektivë": "Sa furnitorë të barabartë do të jepnin të njëjtin përqendrim (1 / HHI).",
+  kappa: "Kappa e Cohen-it: sa pajtohen dy analistë përtej rastësisë. 1 = pajtim i plotë, 0 = sa do të jepte rastësia.",
   nënsektori: "Grupi i blerjes (p.sh. ilaçe, laborator). Çdo tender krahasohet vetëm me tenderët e nënsektorit të vet.",
 };

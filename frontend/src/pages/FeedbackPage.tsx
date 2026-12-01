@@ -1,0 +1,324 @@
+import { useQuery } from "@tanstack/react-query";
+import { Download } from "lucide-react";
+import { Link } from "react-router";
+import { StatTile } from "../components/charts";
+import { FlagChips, RiskLevel } from "../components/RiskLevel";
+import { Term } from "../components/Term";
+import { Alert, EmptyState } from "../components/ui/Alert";
+import { PageHeader, SectionHead } from "../components/ui/Card";
+import { PageLoader } from "../components/ui/Spinner";
+import { RequireRole } from "../layout/guards";
+import { api } from "../lib/api";
+import { useMe } from "../lib/auth";
+import {
+  confirmedShare,
+  EXPORT_PATH,
+  FEEDBACK_ROLES,
+  LABELS,
+  type CountBlock,
+  type FeedbackSummary,
+  type ReviewQueue,
+} from "../lib/feedback";
+import { formatNumber, formatPercent, MISSING } from "../lib/format";
+
+const TH = "py-2.5 pr-4 font-semibold";
+const TD = "py-3 pr-4";
+
+function ReviewNext() {
+  const q = useQuery({
+    queryKey: ["feedback", "next", 15],
+    queryFn: () => api<ReviewQueue>("/api/feedback/next?limit=15"),
+  });
+  return (
+    <section aria-labelledby="shqyrto">
+      <SectionHead
+        id="shqyrto"
+        title="Shqyrto më pas"
+        description="Tenderët afër pragut të rrezikut të lartë (90) janë ata ku modeli është më pak i sigurt, prandaj një vlerësim njerëzor aty i mëson më shumë një modeli të ardhshëm."
+      />
+      {q.isPending && <p className="text-base text-muted">Duke u ngarkuar…</p>}
+      {q.isError && <Alert tone="danger">{q.error.message}</Alert>}
+      {q.data && q.data.items.length === 0 && (
+        <EmptyState title="Asgjë për të shqyrtuar">
+          I keni vlerësuar të gjithë tenderët afër pragut, ose modeli nuk është llogaritur ende.
+        </EmptyState>
+      )}
+      {q.data && q.data.items.length > 0 && (
+        <ol className="divide-y divide-border border-y border-border">
+          {q.data.items.map((t, i) => (
+            <li key={t.id} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 gap-y-1 py-3.5 sm:grid-cols-[2rem_minmax(0,1fr)_11rem_12rem]">
+              <span className="text-lg font-extrabold text-muted">{i + 1}</span>
+              <div className="min-w-0">
+                <Link to={`/tenderet/${t.id}`} className="font-semibold hover:underline">
+                  {t.title ?? t.key}
+                </Link>
+                <p className="text-sm text-muted">
+                  {t.key}
+                  {t.institution ? ` · ${t.institution.name}` : ""}
+                  {t.subsector ? ` · ${t.subsector.name}` : ""}
+                </p>
+              </div>
+              <div className="col-start-2 sm:col-start-auto">
+                <RiskLevel level={t.level} score={t.score} />
+                <p className="text-sm text-muted">
+                  {formatNumber(t.distance, 1)} {t.side === "mbi" ? "mbi" : "nën"} pragun
+                </p>
+              </div>
+              <div className="col-start-2 space-y-1 sm:col-start-auto">
+                <FlagChips codes={t.flags} max={2} />
+                {t.n_labels > 0 && <p className="text-sm text-muted">1 analist e ka vlerësuar</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+function CountCells({ b }: { b: CountBlock }) {
+  const share = confirmedShare(b);
+  return (
+    <>
+      <td className={`${TD} text-right`}>{formatNumber(b.labelled)}</td>
+      {LABELS.map((l) => (
+        <td key={l.code} className={`${TD} text-right`}>
+          {formatNumber(b[l.code])}
+        </td>
+      ))}
+      <td className={`${TD} text-right font-bold`}>{share === null ? MISSING : formatPercent(share)}</td>
+    </>
+  );
+}
+
+function ModelComparison({ s }: { s: FeedbackSummary }) {
+  const top = s.top[0];
+  const sep = s.separation;
+  return (
+    <section aria-labelledby="modeli">
+      <SectionHead
+        id="modeli"
+        title="Analistët dhe modeli"
+        description="Për çdo tender vlen mendimi i shumicës së analistëve; kur ndahen në mënyrë të barabartë, tenderi numërohet si i paqartë."
+      />
+      {top && (
+        <p className="mb-6 max-w-[62ch] font-serif text-xl leading-relaxed">
+          Nga {top.k} tenderët me rezultatin më të lartë, analistët kanë vlerësuar {formatNumber(top.labelled)} dhe
+          kanë konfirmuar {formatNumber(top.confirmed)} si të dyshimtë
+          {top.false_alarm > 0 ? `; ${formatNumber(top.false_alarm)} ishin alarme të rreme` : ""}.
+        </p>
+      )}
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[36rem] text-left text-base">
+          <thead className="border-b-2 border-rule text-sm text-muted">
+            <tr>
+              <th className={TH}>Sipas modelit</th>
+              <th className={`${TH} text-right`}>Të vlerësuar</th>
+              {LABELS.map((l) => (
+                <th key={l.code} className={`${TH} text-right`}>
+                  {l.short}
+                </th>
+              ))}
+              <th className={`${TH} text-right`} title="E konfirmuar / (e konfirmuar + alarm i rremë)">
+                Konfirmuar
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {s.by_level.map((b) => (
+              <tr key={b.code}>
+                <td className={TD}>
+                  Rrezik {b.label}
+                </td>
+                <CountCells b={b} />
+              </tr>
+            ))}
+            {s.top.map((b) => (
+              <tr key={b.k}>
+                <td className={TD}>{b.k} tenderët e parë</td>
+                <CountCells b={b} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-sm text-muted">
+        «Konfirmuar» = e konfirmuar nga tenderët ku analistët vendosën (e konfirmuar ose alarm i rremë).
+      </p>
+      <div className="mt-8 grid gap-6 sm:grid-cols-3">
+        <StatTile
+          label="Rezultati mesatar, të konfirmuarit"
+          value={sep.mean_confirmed === null ? MISSING : formatNumber(sep.mean_confirmed, 0)}
+          hint={`${formatNumber(sep.n_confirmed)} tenderë`}
+        />
+        <StatTile
+          label="Rezultati mesatar, alarmet e rreme"
+          value={sep.mean_false_alarm === null ? MISSING : formatNumber(sep.mean_false_alarm, 0)}
+          hint={`${formatNumber(sep.n_false_alarm)} tenderë`}
+        />
+        <StatTile
+          label={
+            <>
+              <Term t="AUC" /> mbi tenderët e vlerësuar
+            </>
+          }
+          value={sep.auc === null ? MISSING : formatNumber(sep.auc, 2)}
+          hint="Sa shpesh një tender i konfirmuar ka rezultat më të lartë se një alarm i rremë."
+        />
+      </div>
+      <Alert tone="info" className="mt-6">
+        Tenderët e vlerësuar nuk janë zgjedhur rastësisht (shumë vijnë nga «Shqyrto më pas»), prandaj këto shifra
+        tregojnë si pajtohen analistët me modelin, jo saktësinë e modelit.
+      </Alert>
+    </section>
+  );
+}
+
+function Agreement({ s }: { s: FeedbackSummary }) {
+  const a = s.agreement;
+  return (
+    <section aria-labelledby="pajtimi">
+      <SectionHead
+        id="pajtimi"
+        title="Pajtimi mes analistëve"
+        description="Kur dy analistë vlerësojnë të njëjtin tender, sa shpesh pajtohen përtej asaj që do të jepte rastësia."
+      />
+      {a.pairs.length === 0 ? (
+        <EmptyState title="Ende asnjë tender me dy vlerësime">
+          Pajtimi matet kur të paktën dy analistë kanë vlerësuar të njëjtët tenderë.
+        </EmptyState>
+      ) : (
+        <div className="space-y-6">
+          <div className="grid gap-6 sm:grid-cols-3">
+            <StatTile
+              label={<Term t="kappa">Kappa e Cohen-it</Term>}
+              value={a.kappa === null ? MISSING : formatNumber(a.kappa, 2)}
+              hint={a.words ?? "e papërcaktuar"}
+            />
+            <StatTile label="Tenderë me dy ose më shumë vlerësime" value={a.tenders_multi} />
+            <StatTile label="Çifte analistësh" value={a.pairs.length} />
+          </div>
+          {a.method === "light" && (
+            <p className="text-sm text-muted">
+              Me më shumë se dy analistë, numri i përgjithshëm është mesatarja e kappa-s së çdo çifti.
+            </p>
+          )}
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[32rem] text-left text-base">
+              <thead className="border-b-2 border-rule text-sm text-muted">
+                <tr>
+                  <th className={TH}>Analistët</th>
+                  <th className={`${TH} text-right`}>Tenderë të përbashkët</th>
+                  <th className={`${TH} text-right`}>Pajtohen</th>
+                  <th className={`${TH} text-right`}>Kappa</th>
+                  <th className={TH}>Lexohet si</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {a.pairs.map((p) => (
+                  <tr key={`${p.a.id}-${p.b.id}`}>
+                    <td className={TD}>
+                      {p.a.name} dhe {p.b.name}
+                    </td>
+                    <td className={`${TD} text-right`}>{formatNumber(p.n)}</td>
+                    <td className={`${TD} text-right`}>{formatPercent(p.observed)}</td>
+                    <td className={`${TD} text-right font-bold`}>
+                      {p.kappa === null ? MISSING : formatNumber(p.kappa, 2)}
+                    </td>
+                    <td className={TD}>
+                      {p.words ?? "e papërcaktuar"}
+                      {p.few && <span className="block text-sm text-muted">pak tenderë, ende e pasigurt</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Summary() {
+  const q = useQuery({
+    queryKey: ["feedback", "summary"],
+    queryFn: () => api<FeedbackSummary>("/api/feedback/summary"),
+  });
+  if (q.isPending) return <PageLoader />;
+  if (q.isError)
+    return (
+      <Alert tone="danger" title="Vlerësimet nuk u ngarkuan">
+        {q.error.message}
+      </Alert>
+    );
+  const s = q.data;
+  const t = s.totals;
+  return (
+    <div className="space-y-14">
+      <Alert tone="info">{s.notice}</Alert>
+      <div className="grid grid-cols-2 gap-6 lg:grid-cols-6" aria-label="Numrat e vlerësimeve">
+        <StatTile label="Vlerësime" value={t.labels} />
+        <StatTile label="Tenderë të vlerësuar" value={t.tenders} hint={`nga ${formatNumber(t.scored_tenders)}`} />
+        <StatTile label="Analistë" value={t.labelers} />
+        {LABELS.map((l) => (
+          <StatTile key={l.code} label={l.label} value={t.by_label[l.code]} />
+        ))}
+      </div>
+      <ReviewNext />
+      {t.labels === 0 ? (
+        <EmptyState title="Ende asnjë vlerësim">
+          Hapni një tender nga lista më sipër dhe vlerësojeni në fund të faqes.
+        </EmptyState>
+      ) : (
+        <>
+          <ModelComparison s={s} />
+          <Agreement s={s} />
+          <section aria-labelledby="kush">
+            <SectionHead id="kush" title="Kush ka vlerësuar" as="h3" thin />
+            <ul className="flex flex-wrap gap-x-8 gap-y-2 text-base">
+              {s.labelers.map((u) => (
+                <li key={u.id}>
+                  <span className="font-semibold">{u.name}</span>{" "}
+                  <span className="text-muted">· {formatNumber(u.labels)} vlerësime</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
+      {s.model_version && (
+        <p className="text-sm text-muted">
+          Modeli <code className="font-mono">{s.model_version}</code>
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function FeedbackPage() {
+  const me = useMe();
+  return (
+    <RequireRole roles={FEEDBACK_ROLES} user={me.data} message="Kjo faqe është vetëm për analistët dhe administratorët.">
+      <div className="space-y-10">
+        <PageHeader
+          kicker="Vlerësimi njerëzor"
+          title="Vlerësimet"
+          action={
+            <a
+              href={EXPORT_PATH}
+              download
+              className="inline-flex h-10 items-center gap-2 border border-rule bg-surface px-3 text-base font-semibold hover:bg-surface-2"
+            >
+              <Download className="size-4" aria-hidden="true" />
+              Eksporto CSV
+            </a>
+          }
+        >
+          Çfarë thonë analistët për tenderët që shqyrtuan, krahasuar me modelin.
+        </PageHeader>
+        <Summary />
+      </div>
+    </RequireRole>
+  );
+}

@@ -14,6 +14,13 @@ export const NAV: NavItem[] = [
   { to: "/rreth-nesh", label: "Rreth nesh" },
 ];
 
+/** Analysts and admins also get the feedback page (labels are never shown to viewers). */
+export function navFor(user: User): NavItem[] {
+  if (user.role === "viewer") return NAV;
+  const i = NAV.findIndex((n) => n.to === "/rrjeti") + 1;
+  return [...NAV.slice(0, i), { to: "/vleresimet", label: "Vlerësimet" }, ...NAV.slice(i)];
+}
+
 export function initials(user: User): string {
   const name = (user.display_name || user.username).trim();
   const parts = name.split(/[\s._-]+/).filter(Boolean);

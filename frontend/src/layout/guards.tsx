@@ -28,15 +28,17 @@ export function RequireRole({
   roles,
   user,
   children,
+  message = "Kjo faqe është vetëm për administratorët.",
 }: {
   roles: Role[];
   user: User | null | undefined;
   children: React.ReactNode;
+  message?: string;
 }) {
   if (!user || !roles.includes(user.role)) {
     return (
       <Alert tone="warning" title="Nuk keni leje">
-        Kjo faqe është vetëm për administratorët.
+        {message}
       </Alert>
     );
   }

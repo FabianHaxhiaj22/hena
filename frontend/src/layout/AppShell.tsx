@@ -4,7 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { FooterNotice, Wordmark } from "../components/Brand";
 import { cx } from "../components/ui/cx";
 import { ROLE_LABELS, type User } from "../lib/api";
-import { initials, NAV, type NavItem } from "../lib/nav";
+import { initials, navFor, type NavItem } from "../lib/nav";
 import { useLogout } from "../lib/auth";
 import { useTheme } from "../lib/theme";
 import { useTour } from "../lib/tour";
@@ -99,7 +99,7 @@ function UserMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
 
 export function AppShell({
   user,
-  nav = NAV,
+  nav: navProp,
   actions,
 }: {
   user: User;
@@ -107,6 +107,7 @@ export function AppShell({
   /** Extra masthead buttons (e.g. the walkthrough's help button). */
   actions?: ReactNode;
 }) {
+  const nav = navProp ?? navFor(user);
   const [open, setOpen] = useState(false);
   const { theme, toggle } = useTheme();
   const logout = useLogout();
