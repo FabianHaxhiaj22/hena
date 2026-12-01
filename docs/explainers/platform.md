@@ -27,6 +27,7 @@ sinjale rreziku, jo provë korrupsioni.*
 | Institucionet | `/institucionet` | Leaderboard: average risk, share of high-risk tenders, single-bid share, HHI, top supplier's share |
 | Institucioni | `/institucionet/:id` | Rank, risk overview, tenders per year, top suppliers, rotation pairs, KPP appeals |
 | Rrjeti | `/rrjeti?nyje=c:12` | The existing network page. The selected node is now in the URL, and the side panel links to the profile pages |
+| Vlerësimet | `/vleresimet` | Analysts and admins only: labels on tenders, how they compare with the model, Cohen's kappa, *Shqyrto më pas* (Phase 4c, [feedback.md](feedback.md)) |
 | Metodologjia | `/metodologjia` | Synthetic data, risk model v2 and its weights, levels, benchmarks, graph, LLM and its fallback, sources |
 
 **Everything links together.** A tender links to its institution, winner, bidders,
@@ -114,6 +115,9 @@ endpoint and checks that `risk_scores`, `red_flags`, `network_tender_signals` an
 the graph code (`app/graph/`) are imported only for labels and weights, never changed.
 `app/routers/network.py` is reused for the counterpart, sister-company and rotation
 queries.
+
+Since Phase 4c there is one exception: analysts' labels on tenders, written to their own
+table `tender_labels` and never to the model's tables ([feedback.md](feedback.md)).
 
 ## Tests
 
