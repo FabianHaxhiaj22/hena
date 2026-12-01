@@ -115,6 +115,7 @@
         "defaults": {
           "unit": "reqps",
           "mappings": [],
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -178,6 +179,7 @@
         "defaults": {
           "unit": "s",
           "mappings": [],
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -249,6 +251,7 @@
         "defaults": {
           "unit": "percentunit",
           "mappings": [],
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -320,6 +323,7 @@
         "defaults": {
           "unit": "short",
           "mappings": [],
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -391,6 +395,7 @@
         "defaults": {
           "unit": "percentunit",
           "mappings": [],
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -462,6 +467,7 @@
         "defaults": {
           "unit": "percentunit",
           "mappings": [],
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -582,6 +588,9 @@
               "mode": "dashed"
             }
           },
+          "min": 0,
+          "max": null,
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -659,6 +668,9 @@
               "group": "A"
             }
           },
+          "min": 0,
+          "max": null,
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -742,6 +754,9 @@
               "group": "A"
             }
           },
+          "min": 0,
+          "max": null,
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -845,6 +860,9 @@
               "group": "A"
             }
           },
+          "min": 0,
+          "max": null,
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1001,8 +1019,12 @@
             },
             "thresholdsStyle": {
               "mode": "dashed"
-            }
+            },
+            "axisSoftMax": 0.1
           },
+          "min": 0,
+          "max": null,
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1108,6 +1130,9 @@
               "group": "A"
             }
           },
+          "min": 0,
+          "max": null,
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1191,6 +1216,9 @@
               "group": "A"
             }
           },
+          "min": 0,
+          "max": null,
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1264,6 +1292,9 @@
               "mode": "dashed"
             }
           },
+          "min": 0,
+          "max": 1,
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1349,6 +1380,9 @@
               "group": "A"
             }
           },
+          "min": 0,
+          "max": null,
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1430,6 +1464,9 @@
               "group": "A"
             }
           },
+          "min": 0,
+          "max": null,
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1838,6 +1875,9 @@
               "group": "A"
             }
           },
+          "min": 0,
+          "max": null,
+          "noValue": "no traffic",
           "thresholds": {
             "mode": "absolute",
             "steps": [
