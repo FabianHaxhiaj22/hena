@@ -58,9 +58,11 @@ def test_names_are_unique(dataset):
     assert len(names) == len(set(names))
 
 
-# Data publishers named in the Methodology attribution (required by their licenses).
-# They are sources, not entities in the data; allowed on that page only.
+# Data publishers named in the Methodology attribution (required by their licenses), and
+# in the glossary entry that explains what "KPP" (the appeals body) is. They are sources
+# and regulators, not entities in the data; allowed in those two files only.
 ATTRIBUTION_ONLY = {"komisioni i prokurimit publik", "agjencia e prokurimit publik"}
+ATTRIBUTION_FILES = {"MethodologyPage.tsx", "glossary.ts"}
 
 
 def test_no_real_names_in_ui():
@@ -69,7 +71,7 @@ def test_no_real_names_in_ui():
     for p in src.rglob("*"):
         if p.suffix in {".ts", ".tsx", ".css", ".html"}:
             text = normalize(p.read_text(encoding="utf-8"))
-            if p.name == "MethodologyPage.tsx":
+            if p.name in ATTRIBUTION_FILES:
                 for name in ATTRIBUTION_ONLY:
                     text = text.replace(name, " ")
             parts.append(text)
