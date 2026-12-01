@@ -209,7 +209,7 @@ docker compose exec backend python -m app.risk.run         # risk scores (v2)
 python -m synthetic.titles --out data/synthetic/title_corpus.json
 docker compose exec backend python -m app.classifier.run   # subsector classifier
 HENA_DOCS_SEED=<your HENA_DOCS_SEED> python -m synthetic.documents
-docker compose exec backend python -m app.documents.run load /data/synthetic/documents_v3.json
+docker compose exec backend python -m app.documents.run load /data/synthetic/documents_v3.1.json
 docker compose exec backend python -m app.documents.run analyze   # LLM if GEMINI_API_KEY is set, else rules
 ```
 

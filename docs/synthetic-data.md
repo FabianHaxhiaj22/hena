@@ -211,21 +211,31 @@ tenders ("Mallra") of a dataset:
   tolerances, "authorisation from the manufacturer"
 
 Brands and models are fictional (syllables, checked against real place names and a list
-of real medical brands). The item comes from the tender's title template; generic titles
-are skipped. Numbers are written "1.200", "1 200" or "1200", units in several forms.
+of real medical brands). The item comes from the tender's title: `TITLE_ITEMS` lists, for
+each title that buys goods, the catalogue items such a tender buys ("Blerje karburanti" →
+fuel). Generic titles and service titles ("Shërbimi i pastrimit", "Mirëmbajtje e
+ndërtesës", which the dataset also files as "Mallra") get no document. Numbers are written
+"1.200", "1 200" or "1200", units in several forms.
+
+**Fixed on 2026-12-01 (documents v3.1).** The first v3 documents picked the item at
+random from the tender's *subsector*, not its title. In 244 of 300 documents the item
+didn't match the title: "Blerje karburanti" got disinfectant detergent, cleaning and
+security services got fuel or paper. The LLM's "Ma shpjego" then rightly read the mismatch
+as suspicious. Documents v3.1 (same seed, same phrasings) fix this; a test checks that
+every document's item is one its title buys.
 
 **Phrasing groups.** `dev` phrasings were written together with the rule-based extractor;
 `held_out` phrasings were written and committed only after that extractor was frozen
 (`74b6833` → `1ecafbf`), so the evaluation can show how the rules do on wordings they
 were not built for.
 
-**Truth kept apart.** The true values go to `data/benchmark/documents_truth_v3.json`
+**Truth kept apart.** The true values go to `data/benchmark/documents_truth_v3.1.json`
 (never next to the documents, never mounted into the backend). Only
 `benchmark/evaluate_documents.py` reads it, after the extraction outputs are frozen. The
 v3 documents use a new secret seed, `HENA_DOCS_SEED`, created after the extractor freeze:
 
 ```sh
-HENA_DOCS_SEED="$(grep '^HENA_DOCS_SEED=' .env | cut -d= -f2-)" python -m synthetic.documents     --dataset data/synthetic/dataset_v3.json --out data/synthetic/documents_v3.json     --truth data/benchmark/documents_truth_v3.json -n 300
+HENA_DOCS_SEED="$(grep '^HENA_DOCS_SEED=' .env | cut -d= -f2-)" python -m synthetic.documents     --dataset data/synthetic/dataset_v3.json --out data/synthetic/documents_v3.1.json     --truth data/benchmark/documents_truth_v3.1.json -n 300
 ```
 
 ## No real names: tests

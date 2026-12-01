@@ -1,14 +1,14 @@
 """Evaluate document extraction (rules and LLM) against the generator's known values.
 
     # 1. freeze the exports BEFORE the truth is read (commit the freeze file)
-    python benchmark/evaluate_documents.py freeze --documents data/synthetic/documents_v3.json \\
-        --run rules=data/scores/documents_rules_v3.json \\
-        --run llm=data/scores/documents_llm_v3.json \\
-        --out benchmark/freeze_documents_v3.json
+    python benchmark/evaluate_documents.py freeze --documents data/synthetic/documents_v3.1.json \\
+        --run rules=data/scores/documents_rules_v3.1.json \\
+        --run llm=data/scores/documents_llm_v3.1.json \\
+        --out benchmark/freeze_documents_v3.1.json
     # 2. evaluate once
-    python benchmark/evaluate_documents.py evaluate --freeze benchmark/freeze_documents_v3.json \\
-        --truth data/benchmark/documents_truth_v3.json \\
-        --report docs/benchmark/document-extraction-v3.md
+    python benchmark/evaluate_documents.py evaluate --freeze benchmark/freeze_documents_v3.1.json \\
+        --truth data/benchmark/documents_truth_v3.1.json \\
+        --report docs/benchmark/document-extraction-v3.1.md
 
 ``evaluate`` verifies every export against the freeze (SHA-256) and that the truth file
 belongs to the frozen documents before it reads the truth. This is the only code that

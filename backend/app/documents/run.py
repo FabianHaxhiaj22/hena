@@ -1,6 +1,6 @@
 """Load the synthetic criteria documents and analyse them.
 
-    python -m app.documents.run load /data/synthetic/documents_v3.json
+    python -m app.documents.run load /data/synthetic/documents_v3.1.json
     python -m app.documents.run analyze [--mode auto|rules|llm] [--workers 4]
                                         [--export /data/scores/<file>.json]
     python -m app.documents.run retry /data/scores/<llm export>.json [--workers 1]
