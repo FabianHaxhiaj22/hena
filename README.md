@@ -121,6 +121,8 @@ The LLM is optional. Set `GEMINI_API_KEY` (or `HENA_LLM_PROVIDER` / `HENA_LLM_AP
 template explanations. Details: [docs/explainers/classifier-llm.md](docs/explainers/classifier-llm.md).
 
 Phase 4a (platform) needs no extra step: the pages read what the commands above stored.
+Phase 4b adds one migration (`users.tour_seen_at`, applied on backend start): the
+first-time walkthrough is remembered per user.
 Pages: **Tenderët** (`/tenderet`, filters in the URL, CSV export), tender page, company
 profile, **Institucionet**. Details: [docs/explainers/platform.md](docs/explainers/platform.md).
 
@@ -226,4 +228,4 @@ python -m pytest synthetic/tests     # calibration fit, no real names, answer-ke
 | 2 | Data: synthetic dataset calibrated to real aggregates (real-data pipeline kept, unused) | ✅ done |
 | 3 | AI layer: risk model (red flags, Isolation Forest, SHAP, blind benchmark: [explainer](docs/explainers/risk-model.md), [results](docs/benchmark/risk-model-benchmark.md), [blind replication on v2](docs/benchmark/risk-model-v1-replication-v2.md), [v2 on v3](docs/benchmark/risk-model-v2-evaluation-v3.md)); company graph (communities, concentration, bid rotation: [explainer](docs/explainers/graph.md)); subsector classifier, tender documents, LLM analysis and "Ma shpjego" ([explainer](docs/explainers/classifier-llm.md), [classifier](docs/benchmark/subsector-classifier.md), [documents](docs/benchmark/document-extraction-v3.md)) | ✅ done |
 | 4a | Platform: tender search with filters and CSV export, tender page, company profile, institutions leaderboard and pages, links to the network, dashboard and methodology ([explainer](docs/explainers/platform.md)) | ⏳ in review |
-| 4b | Visual design | — |
+| 4b | Visual design: editorial "Letër" style (newsprint light, ink dark, red only for risk), welcoming home page, tender page as a story, network zoom/fullscreen/legend, visual Metodologjia, first-time walkthrough, "Rreth nesh", "Ma shpjego" guard fix | ⏳ in review |

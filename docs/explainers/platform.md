@@ -158,8 +158,9 @@ scroll at phone width (390 px).
 6. **No per-page permissions.** Every logged-in user (admin, analyst,
    viewer) can see every page and export the CSV. With synthetic data that's fine. With
    real data an export limit or role check would be needed.
-7. **Visual design is not final.** This is 4a: the pages follow the existing look. On a
-   phone the tender table scrolls sideways inside its card. A card layout belongs to 4b.
+7. **Visual design** came in 4b (editorial style, cards instead of tables on phones,
+   the tender page as a story, the walkthrough). The pages and the API described here
+   did not change; only how they look.
 
 ## How to change things
 
