@@ -149,8 +149,8 @@ Random ranking would give 4.9 % precision. Single-bid rigging is found almost pe
   templates it scored 99.9 %. That gap is the lesson: it had memorised the generator's
   phrasings. The app keeps the rules.
 - **Document extraction**: the LLM found tailored requirements with 100 % precision and
-  98.9 % recall; the regex rules got 63.5 % / 58.1 %, and dropped to 66 % on quantities
-  for phrasings they weren't written for ([report](docs/benchmark/document-extraction-v3.md)).
+  98.8 % recall; the regex rules got 61.9 % / 75.0 %, and dropped to 69 % on quantities
+  for phrasings they weren't written for ([report](docs/benchmark/document-extraction-v3.1.md)).
 
 **Limitations.** These numbers measure how well the models find *the anomalies we
 planted*, in data from *our own* generator. The people who chose v2's indicators knew

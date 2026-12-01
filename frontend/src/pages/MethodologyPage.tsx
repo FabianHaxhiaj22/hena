@@ -574,10 +574,10 @@ export function MethodologyPage() {
             a="Rregullat"
             b="Gemini"
             rows={[
-              { label: "Sasia dhe çmimi për njësi", a: 0.827, b: 0.993 },
-              { label: "… me formulime të reja", a: 0.662, b: 0.987 },
-              { label: <>Kërkesa për një markë: <Term t="saktësia" /></>, a: 0.635, b: 1 },
-              { label: <>Kërkesa për një markë: <Term t="recall" /></>, a: 0.581, b: 0.989 },
+              { label: "Sasia dhe çmimi për njësi", a: 0.83, b: 0.99 },
+              { label: "… me formulime të reja", a: 0.687, b: 0.994 },
+              { label: <>Kërkesa për një markë: <Term t="saktësia" /></>, a: 0.619, b: 1 },
+              { label: <>Kërkesa për një markë: <Term t="recall" /></>, a: 0.75, b: 0.988 },
             ]}
             note="Gemini lexon shumë më mirë; kur nuk ka çelës ose thirrja dështon, përdoren rregullat."
           />

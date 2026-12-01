@@ -89,6 +89,9 @@ Code: `synthetic/documents.py`. For 300 supply tenders of the v3 dataset, a shor
 criteria document: object, reference, fondi limit, the item and its **quantity**,
 specifications, delivery terms, qualification criteria.
 
+- The item is one the tender's **title** buys (`TITLE_ITEMS`: "Blerje karburanti" → fuel).
+  Service titles (cleaning, security, maintenance) get no document (documents v3.1,
+  see below).
 - The quantity fits the tender: quantity × a plausible unit price ≈ the fondi limit.
 - **Distractor numbers** everywhere: delivery days, warranty months, instalments, pack
   contents ("36 copë në kuti"), turnover in lekë.
@@ -99,7 +102,7 @@ specifications, delivery terms, qualification criteria.
 - **Two phrasing groups.** `dev` phrasings were written together with the rule-based
   extractor. `held_out` phrasings were written and committed **after the extractor was
   frozen** (git: `74b6833` extractor, then `1ecafbf` held-out phrasings).
-- **The truth is kept apart**, like an answer key: `data/benchmark/documents_truth_v3.json`,
+- **The truth is kept apart**, like an answer key: `data/benchmark/documents_truth_v3.1.json`,
   never mounted into the backend. Only `benchmark/evaluate_documents.py` reads it. The
   v3 documents use a new secret seed (`HENA_DOCS_SEED`).
 
@@ -150,43 +153,61 @@ mode the document then falls back to the rules, and the reason is stored
 **Unit price** = the tender's winning bid / the extracted quantity (lekë per unit), in
 both modes.
 
-### Result on the 300 v3 documents
+### Result on the 300 documents (v3.1)
 
-Frozen first, evaluated once by `benchmark/evaluate_documents.py` (freeze `7f715de`;
-report: [document-extraction-v3.md](../benchmark/document-extraction-v3.md)). Gemini
-(`gemini-3.1-flash-lite`) analysed 298 of 300 documents. The first pass lost 109 calls to
-rate limits (429) and timeouts (504). They were repeated twice with the same model and
-instructions before the freeze, and the last 2 failures count as wrong.
+Frozen first, evaluated once by `benchmark/evaluate_documents.py` (freeze `204b0d7`;
+report: [document-extraction-v3.1.md](../benchmark/document-extraction-v3.1.md)). Gemini
+(`gemini-3.1-flash-lite`) analysed 298 of 300 documents. The first pass lost 116 calls to
+rate limits (429) and timeouts (504). They were repeated twice, one at a time, with the
+same model and instructions before the freeze, and the last 2 failures count as wrong.
 
 | | Rules | Gemini |
 |---|---:|---:|
-| Quantity (and unit, unit price), all 300 | 82.7% | **99.3%** |
-| … dev phrasings (146) | 100% | 100% |
-| … **held-out** phrasings (154) | **66.2%** | 98.7% |
-| Tailored: precision | 63.5% | **100%** |
-| Tailored: recall | 58.1% | **98.9%** |
-| Tailored lines from held-out phrasings found | 10 / 49 | 48 / 49 |
-| Named brand right (correct detections) | 97.9% | 98.7% |
+| Quantity (and unit, unit price), all 300 | 83.0% | **99.0%** |
+| … dev phrasings (137) | 100% | 98.5% |
+| … **held-out** phrasings (163) | **68.7%** | 99.4% |
+| Tailored: precision | 61.9% | **100%** |
+| Tailored: recall | 75.0% | **98.8%** |
+| Tailored lines from held-out phrasings found | 9 / 29 | 28 / 29 |
+| Named brand right (correct detections) | 98.2% | 100% |
+
+Gemini's two dev misses are the two calls that never got an answer; on the 298 documents
+it analysed it got 99.7% of quantities right.
 
 What this says:
 
 - **The rules are perfect only on what they were written for.** 100% on dev phrasings,
-  66% of quantities on held-out ones. They miss "Nevoja vjetore: bidon 1200" (unit before
-  the number) and fall back to a number in the item name ("5 litra"). They find 10 of 49
+  69% of quantities on held-out ones. They miss "Nevoja vjetore: bidon 1200" (unit before
+  the number) and fall back to a number in the item name ("5 litra"). They find 9 of 29
   held-out tailored lines ("nuk pranohen marka të tjera përveç X", exact weight, training
   certificate from one maker). They flag "Si shembull, modeli X … pranohen produkte të
-  barasvlershme" every time (31 of 31): their "ose ekuivalent" check knows only that
+  barasvlershme" every time (37 of 37): their "ose ekuivalent" check knows only that
   wording.
+- **The rules' recall of 75% is not an improvement.** In the first v3 documents it was
+  58.1%. The rules are unchanged and do as before on every phrasing; this sample simply has
+  fewer tailored lines in held-out phrasings (29 instead of 49), which the rules mostly
+  miss. Read the per-phrasing table in the report, not the headline.
 - **Gemini generalises.** It never saw any of our phrasings, so for it dev and held-out
-  are the same: 98.7–100% on quantities, no false positive on 207 untailored documents,
+  are the same: 99–100% on quantities, no false positive on 220 untailored documents,
   one miss. The grounding check dropped nothing it needed.
 - **Unit price** = winning bid / quantity, so it is right exactly when the quantity is.
 - **These documents are clean, short and synthetic.** Real scanned PDFs with dozens of
   lots would be much harder for both modes. The gap between the modes is the finding,
   not the absolute numbers.
-- **Availability is the LLM's weak point.** Without retries a third of the calls failed.
-  In "auto" mode a failed call falls back to the rules, so the app's numbers then sit
-  between the two columns.
+- **Availability is the LLM's weak point.** Without retries over a third of the calls
+  failed. In "auto" mode a failed call falls back to the rules, so the app's numbers then
+  sit between the two columns.
+
+**Why v3.1.** The first v3 documents picked their item at random from the tender's
+subsector instead of its title. 244 of 300 didn't match: "Blerje karburanti" got
+disinfectant detergent, and security or cleaning *services* got fuel or paper. "Ma shpjego"
+then, quite reasonably, called the mismatch suspicious. v3.1 uses the same seed and the
+same phrasings, but each document now buys what its title says, and service tenders get
+no goods document. The extractors and the prompt didn't change, so the evaluation is still
+blind. The first v3 report stays in the repo for reference
+([document-extraction-v3.md](../benchmark/document-extraction-v3.md): rules 82.7% on
+quantities and 63.5% / 58.1% on tailored requirements, Gemini 99.3% and 100% / 98.9%).
+The two runs agree on every conclusion.
 
 ## 4. "Ma shpjego"
 
@@ -234,11 +255,13 @@ python -m synthetic.titles --out data/synthetic/title_corpus.json
     --report ../docs/benchmark/subsector-classifier.md)          # the report (host)
 docker compose exec backend python -m app.classifier.run          # label the app's tenders
 HENA_DOCS_SEED=<from .env> python -m synthetic.documents           # documents + truth
-docker compose exec backend python -m app.documents.run load /data/synthetic/documents_v3.json
+docker compose exec backend python -m app.documents.run load /data/synthetic/documents_v3.1.json
 docker compose exec backend python -m app.documents.run analyze --mode rules \
-    --export /data/scores/documents_rules_v3.json
-docker compose exec backend python -m app.documents.run analyze --mode llm \
-    --export /data/scores/documents_llm_v3.json
+    --export /data/scores/documents_rules_v3.1.json
+docker compose exec backend python -m app.documents.run analyze --mode llm --workers 2 \
+    --export /data/scores/documents_llm_v3.1.json
+docker compose exec backend python -m app.documents.run retry \
+    /data/scores/documents_llm_v3.1.json                          # repeat failed calls
 python benchmark/evaluate_documents.py freeze ...                  # then commit the freeze
 python benchmark/evaluate_documents.py evaluate ...                # once
 ```
@@ -261,11 +284,12 @@ Tests: `backend/tests/test_classifier.py`, `test_documents.py`, `test_explain.py
    price = winning bid / quantity" then needs the price of each lot.
 5. **The unit price is derived, not compared yet.** We store it per tender. Flagging
    prices above the item's median needs many documents of the same item; we have 300
-   documents over 26 catalogue items.
+   documents over 28 catalogue items.
 6. **The LLM is a black box with a guard, not a guarantee.** Grounding stops invented
    values, but the LLM can still miss a requirement or misread a clever one. Its results
    depend on the model version and the provider's load: the larger Gemini models answered
-   503 during development, and the first pass lost 109 of 300 calls to 429/504.
+   503 during development, and a first pass loses about a third of 300 calls to
+   429/504 (109 for v3, 116 for v3.1).
 7. **The held-out document phrasings have now been seen.** A change to the rules or the
    prompt needs new phrasings (written after the change) and a new secret seed.
 8. **The name check in "Ma shpjego" is heuristic.** It catches invented numbers reliably
