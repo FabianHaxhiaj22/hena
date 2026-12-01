@@ -7,6 +7,8 @@ import { ROLE_LABELS, type User } from "../lib/api";
 import { initials, NAV, type NavItem } from "../lib/nav";
 import { useLogout } from "../lib/auth";
 import { useTheme } from "../lib/theme";
+import { useTour } from "../lib/tour";
+import { HelpButton, Tour } from "./Tour";
 
 function MastButton({
   onClick,
@@ -110,6 +112,7 @@ export function AppShell({
   const logout = useLogout();
   const navigate = useNavigate();
   const location = useLocation();
+  const tour = useTour(user);
 
   // Close the phone menu whenever the page changes.
   const [lastPath, setLastPath] = useState(location.pathname);
@@ -157,6 +160,7 @@ export function AppShell({
           </nav>
           <div className="ml-auto flex items-center gap-2">
             {actions}
+            <HelpButton onClick={tour.start} />
             <MastButton onClick={toggle} label={themeLabel} className="hidden sm:inline-flex">
               {theme === "dark" ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
               <span className="hidden xl:inline">{theme === "dark" ? "E çelët" : "E errët"}</span>
@@ -169,6 +173,7 @@ export function AppShell({
               label="Hap menunë"
               aria-expanded={open}
               className="lg:hidden"
+              data-tour="menu"
             >
               <Menu className="size-5" aria-hidden="true" />
             </MastButton>
@@ -245,6 +250,7 @@ export function AppShell({
           <Outlet />
         </div>
       </main>
+      {tour.open && <Tour onClose={tour.close} />}
       <footer className="border-t border-border">
         <div className="container-page py-6">
           <FooterNotice />

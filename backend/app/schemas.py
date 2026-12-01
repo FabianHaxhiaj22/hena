@@ -16,6 +16,7 @@ class UserOut(BaseModel):
     must_change_password: bool
     created_at: datetime
     last_login_at: datetime | None
+    tour_seen_at: datetime | None = None
 
 
 class LoginIn(BaseModel):

@@ -115,6 +115,8 @@ class User(Base):
     created_at: Mapped[datetime] = _ts_created()
     created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When the user finished or skipped the first-time walkthrough (null: show it).
+    tour_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class AuditEvent(Base):

@@ -9,6 +9,8 @@ export interface User {
   must_change_password: boolean;
   created_at: string;
   last_login_at: string | null;
+  /** When the first-time walkthrough was finished or skipped; null shows it. */
+  tour_seen_at?: string | null;
 }
 
 /** Returned once, when an account is created or its password is reset. */

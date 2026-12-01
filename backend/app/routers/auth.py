@@ -69,6 +69,15 @@ def me(user: User = Depends(get_current_user)) -> User:
     return user
 
 
+@router.post("/tour-seen", response_model=UserOut)
+def tour_seen(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> User:
+    """Remember that this user finished or skipped the walkthrough (first time only)."""
+    if user.tour_seen_at is None:
+        user.tour_seen_at = datetime.now(UTC)
+        db.commit()
+    return user
+
+
 @router.post("/change-password", response_model=UserOut)
 def change_password(
     body: ChangePasswordIn,

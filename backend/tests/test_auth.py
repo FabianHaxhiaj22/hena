@@ -116,3 +116,25 @@ def test_bootstrap_password_never_logged(caplog):
         with caplog.at_level(logging.DEBUG):
             assert ensure_first_admin(db) is True
     assert ADMIN_PASSWORD not in caplog.text
+
+
+def test_walkthrough_is_remembered_per_user(admin_client: TestClient):
+    me = admin_client.get("/api/auth/me").json()
+    assert me["tour_seen_at"] is None  # first login: the app shows the walkthrough
+    r = admin_client.post("/api/auth/tour-seen")
+    assert r.status_code == 200
+    seen = r.json()["tour_seen_at"]
+    assert seen is not None
+    # Idempotent: a second call keeps the first time, and /me reports it. (SQLite reads
+    # the time back without its zone, so compare without the "Z".)
+    same = seen.removesuffix("Z")
+    assert admin_client.post("/api/auth/tour-seen").json()["tour_seen_at"].removesuffix("Z") == same
+    assert admin_client.get("/api/auth/me").json()["tour_seen_at"].removesuffix("Z") == same
+    # Another user still gets the walkthrough.
+    with session_factory()() as db:
+        others = db.scalars(select(User).where(User.username != "admin")).all()
+        assert all(u.tour_seen_at is None for u in others)
+
+
+def test_walkthrough_flag_needs_login(client: TestClient):
+    assert client.post("/api/auth/tour-seen").status_code == 401
