@@ -710,6 +710,49 @@ class TenderExplanation(Base):
     created_at: Mapped[datetime] = _ts_created()
 
 
+# ----------------------------------------------------------- analyst feedback (4c)
+#
+# Human-in-the-loop labels. They are collected for a future model only: nothing reads
+# them back into red_flags or risk_scores, so the frozen v2 scores never change.
+
+
+class FeedbackLabel(enum.StrEnum):
+    confirmed = "confirmed"  # "E konfirmuar si e dyshimtë"
+    false_alarm = "false_alarm"  # "Alarm i rremë"
+    unclear = "unclear"  # "E paqartë"
+
+
+NOTE_MAX = 280
+
+
+class TenderLabel(Base):
+    """One analyst's judgement of one tender. A user has at most one label per tender
+    and may change it; ``created_at`` is the first labelling, ``updated_at`` the last."""
+
+    __tablename__ = "tender_labels"
+    __table_args__ = (
+        UniqueConstraint("tender_id", "user_id", name="uq_tender_labels_tender_user"),
+        CheckConstraint(f"length(note) <= {NOTE_MAX}", name="ck_tender_labels_note_length"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tender_id: Mapped[int] = mapped_column(
+        ForeignKey("tenders.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    label: Mapped[FeedbackLabel] = mapped_column(
+        _enum(FeedbackLabel, "feedback_label"), nullable=False
+    )
+    note: Mapped[str | None] = mapped_column(String(NOTE_MAX))
+    # What the model said when the label was given (the analyst saw this score).
+    model_version: Mapped[str | None] = mapped_column(String(64))
+    score_at_label: Mapped[float | None] = mapped_column(Float)
+    created_at: Mapped[datetime] = _ts_created()
+    updated_at: Mapped[datetime] = _ts_created()
+
+
 SUBSECTORS: list[tuple[str, str]] = [
     ("imazheria", "Imazheria"),
     ("laboratori", "Laboratori"),

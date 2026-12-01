@@ -34,6 +34,7 @@ from app.models import (
     Tender,
     TenderDocument,
     TenderExplanation,
+    TenderLabel,
 )
 
 SYNTHETIC = Dataset.demo
@@ -62,7 +63,10 @@ def clear(db: Session) -> None:
     clear_graph(db)  # the graph results point at these rows
     tender_ids = select(Tender.id).where(Tender.dataset == SYNTHETIC)
     # Explicit deletes: SQLite (tests) does not enforce ON DELETE CASCADE here.
+    # Analysts' labels point at these tenders too: export them (Vlerësimet, CSV) before a
+    # reload, since a new dataset has new tenders.
     for model in (
+        TenderLabel,
         DocumentAnalysis,
         TenderExplanation,
         TenderDocument,

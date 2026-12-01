@@ -9,7 +9,7 @@ from app.config import get_settings
 from app.db import session_factory
 from app.observability import MetricsMiddleware, start_metrics_server
 from app.origins import NetworkCORSMiddleware, is_allowed_origin
-from app.routers import auth, classifier, explore, meta, network, tenders, users
+from app.routers import auth, classifier, explore, feedback, meta, network, tenders, users
 
 log = logging.getLogger("hena")
 
@@ -72,6 +72,7 @@ def create_app() -> FastAPI:
     app.include_router(classifier.router)
     app.include_router(tenders.router)
     app.include_router(explore.router)
+    app.include_router(feedback.router)
     return app
 
 

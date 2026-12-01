@@ -21,7 +21,7 @@ from sqlalchemy import delete  # noqa: E402
 
 from app.config import get_settings  # noqa: E402
 from app.db import reset_engine, session_factory  # noqa: E402
-from app.models import AuditEvent, User  # noqa: E402
+from app.models import AuditEvent, TenderLabel, User  # noqa: E402
 from app.security import login_throttle  # noqa: E402
 
 ADMIN_PASSWORD = os.environ["HENA_ADMIN_PASSWORD"]
@@ -42,6 +42,7 @@ def _migrated_db():
 @pytest.fixture(autouse=True)
 def _clean_users():
     with session_factory()() as db:
+        db.execute(delete(TenderLabel))
         db.execute(delete(AuditEvent))
         db.execute(delete(User))
         db.commit()
