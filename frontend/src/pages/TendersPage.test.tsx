@@ -1,0 +1,120 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { RiskLevel } from "../components/RiskLevel";
+import { makeQueryClient } from "../routes";
+import { TendersPage } from "./TendersPage";
+
+const META = {
+  model_version: "risk-2.0-test",
+  graph_version: "graph-test",
+  levels: [],
+  flags: [
+    { code: "single_bidder", label: "Vetëm një ofertues", group: "tender" },
+    { code: "bid_rotation", label: "Rotacion i mundshëm", group: "rrjeti" },
+  ],
+  subsectors: [{ code: "laboratori", name: "Laboratori" }],
+  weights: null,
+  disclaimer: "Rezultati tregon sinjale rreziku, jo provë korrupsioni.",
+};
+
+const ITEM = {
+  id: 7,
+  key: "SIN-T-000007",
+  reference: "SIN-REF-2020-000007",
+  title: "Blerje reagentësh",
+  announced_on: "2020-03-01",
+  procedure: "Procedurë e hapur",
+  institution: { id: 3, name: "Spitali Rajonal Testesh" },
+  winner: { id: 9, name: "Testfarma SHPK", nipt: "SIN0000009" },
+  ceiling: 1000,
+  value: 990,
+  num_bidders: 1,
+  subsector: { code: "laboratori", name: "Laboratori" },
+  score: 96.4,
+  level: "larte",
+  flags: ["single_bidder", "bid_rotation"],
+};
+
+let calls: string[] = [];
+
+function mockApi() {
+  calls = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      calls.push(url);
+      let body: unknown = { detail: "?" };
+      if (url === "/api/risk/meta") body = META;
+      else if (url.startsWith("/api/institutions")) body = { items: [] };
+      else if (url.startsWith("/api/tenders?"))
+        body = { total: 1, page: 1, page_size: 25, pages: 1, model_version: "x", items: [ITEM] };
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }),
+  );
+}
+
+function renderAt(url: string) {
+  const router = createMemoryRouter([{ path: "/tenderet", element: <TendersPage /> }], {
+    initialEntries: [url],
+  });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("Tenderët", () => {
+  it("sends the URL filters to the API and links each row to its pages", async () => {
+    mockApi();
+    renderAt("/tenderet?flag=bid_rotation&level=larte");
+    const link = await screen.findByRole("link", { name: "Blerje reagentësh" });
+    expect(link).toHaveAttribute("href", "/tenderet/7");
+    expect(screen.getByRole("link", { name: "Spitali Rajonal Testesh" })).toHaveAttribute(
+      "href",
+      "/institucionet/3",
+    );
+    expect(calls).toContain("/api/tenders?flag=bid_rotation&level=larte&page=1&page_size=25");
+    // The export uses the same filters.
+    expect(screen.getAllByRole("link", { name: /Eksporto CSV/ })[0]).toHaveAttribute(
+      "href",
+      "/api/tenders/export.csv?flag=bid_rotation&level=larte",
+    );
+    // The level comes first in words, the score smaller next to it.
+    const row = link.closest("tr")!;
+    expect(within(row).getByText("i lartë")).toBeInTheDocument();
+    expect(within(row).getByText("96")).toBeInTheDocument();
+  });
+
+  it("puts a ticked indicator into the URL and resets the page", async () => {
+    mockApi();
+    const router = renderAt("/tenderet?page=2");
+    await screen.findByRole("link", { name: "Blerje reagentësh" });
+    const boxes = screen.getAllByRole("checkbox", { name: "Një ofertues" });
+    await userEvent.click(boxes[0]!);
+    const sp = new URLSearchParams(router.state.location.search);
+    expect(sp.getAll("flag")).toEqual(["single_bidder"]);
+    expect(sp.get("page")).toBeNull();
+  });
+});
+
+describe("RiskLevel", () => {
+  it("shows a dash without a score", () => {
+    render(<RiskLevel level={null} score={null} />);
+    expect(screen.getByText("—")).toBeInTheDocument();
+  });
+
+  it("shows the level large on the tender page", () => {
+    render(<RiskLevel level="mesem" score={74.6} size="lg" />);
+    expect(screen.getByText("Rrezik i mesëm")).toBeInTheDocument();
+    expect(screen.getByText("75 / 100")).toBeInTheDocument();
+  });
+});

@@ -86,11 +86,13 @@ describe("app shell", () => {
     expect(screen.queryByText("I simuluar")).not.toBeInTheDocument();
     expect(screen.queryByText(/Sandbox/)).not.toBeInTheDocument();
     expect(await screen.findByText(/^4\s414$/)).toBeInTheDocument();
-    // Development plan: Phase 2 is done, Phase 3 in progress.
+    // Development plan: Phases 2 and 3 are done, Phase 4a in progress.
     const phase2 = screen.getByText("Të dhënat sintetike").closest("li")!;
     expect(within(phase2).getByText("Përfunduar")).toBeInTheDocument();
     const phase3 = screen.getByText("Shtresa analitike").closest("li")!;
-    expect(within(phase3).getByText("Në punë")).toBeInTheDocument();
+    expect(within(phase3).getByText("Përfunduar")).toBeInTheDocument();
+    const phase4 = screen.getByText("Platforma e plotë").closest("li")!;
+    expect(within(phase4).getByText("Në punë")).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/korrupsion(?!i\.)/i);
   });
 
