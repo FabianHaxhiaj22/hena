@@ -12,7 +12,7 @@ Everyone reviews everyone; the owner of an area has the final say on its PRs.
 
 ## Before your first commit
 
-Do the **Privacy setup** in the [README](README.md#1-privacy-setup-required-for-every-teammate-once-per-clone):
+Do the **Privacy setup** in [docs/development.md](docs/development.md#privacy-setup-once-per-clone):
 noreply git email, GitHub email-privacy settings, and `git config core.hooksPath .githooks`.
 Never bypass the hooks with `--no-verify`.
 

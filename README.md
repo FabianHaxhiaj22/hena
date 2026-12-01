@@ -1,231 +1,268 @@
 # Hëna
 
-**Tregues rreziku në prokurimet publike të shëndetësisë në Shqipëri.**
+[![CI](https://github.com/FabianHaxhiaj22/hena/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FabianHaxhiaj22/hena/actions/workflows/ci.yml)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
+[![Data: CC BY-NC-SA 4.0](https://img.shields.io/badge/data-CC%20BY--NC--SA%204.0-lightgrey.svg)](LICENSE-DATA.md)
 
-Hëna analyses public procurement tenders in Albania's health sector and ranks them by
-risk signals (single bidder, bids close to the ceiling, short
-deadlines, repeat winners, upheld KPP appeals, unit prices above the subsector
-median, …). It is a university AI course project.
+**Risk signals for public health procurement in Albania.** Hëna ranks health-sector
+tenders by red flags (a single bidder, a winning bid at 99.8 % of the ceiling, a two-day
+deadline, the same supplier winning again and again, companies taking turns) and explains
+each score in plain Albanian, so an auditor or journalist knows which tenders to read
+first.
 
-> **Rezultati tregon sinjale rreziku, jo provë korrupsioni.**
-> The platform shows *risk indicators* ("tregues rreziku"), never accusations.
+> **A risk signal is not proof of corruption.** The app says *tregues rreziku* (risk
+> indicator), never "fraud". All data is synthetic (see [below](#synthetic-data-only)).
 
-## Data: synthetic only
+A three-person university AI course project, built in four phases with a review after each.
 
-The platform runs **only on synthetic data**. All hospitals, institutions, companies,
-NIPTs, tenders and appeals are fictional. They are generated from a model calibrated to
-**aggregate statistics** of real Albanian health procurement (2013–2025): single-bid share,
-Small Value share, procedure mix, value and deadline distributions, KPP appeal rates.
-No real record is copied or loaded. The app shows one line in the footer,
-*"Të dhëna sintetike, të modeluara sipas statistikave reale të prokurimeve"*, and explains
-the method and the source attribution on the **Metodologjia** page.
+![Home page](docs/images/app/01-home.png)
 
-Anomalies are planted blindly for benchmarking: their positions depend on a secret seed, and
-the answer key lives in a separate file the scoring code never reads. The current dataset
-(v2) also gives every company anonymous owners (codes like `P-0047`, never names) and
-plants a seventh anomaly, "fake competition" between companies with a shared owner. Tests make sure no real
-institution, place or company name and no real NIPT appears in the data or the UI.
-Details: [docs/synthetic-data.md](docs/synthetic-data.md).
+| | |
+|---|---|
+| ![A high-risk tender, told as a story: verdict, reasons, evidence, the document and "Ma shpjego"](docs/images/app/03-tender.png) | ![Company graph: communities, possible bid rotation (red rings), shared owners (dashed)](docs/images/app/05-network.png) ![Company profile, dark mode](docs/images/app/04-company-dark.png) |
 
-Statistics source: Veljanov & Fazekas (2026), *Public Procurement, Companies, and Contracting
-Networks*, Mendeley Data, [doi:10.17632/nfhtfwn5nk.2](https://doi.org/10.17632/nfhtfwn5nk.2),
-CC BY-NC-SA 4.0; KPP complaints via the Open Contracting Data Registry (CC BY 4.0).
+<details>
+<summary>More screenshots</summary>
+
+| Tender search with filters | Methodology | Phone |
+|---|---|---|
+| ![Tenders](docs/images/app/02-tenders.png) | ![Methodology](docs/images/app/06-methodology.png) | ![Phone](docs/images/app/07-phone-tender.png) |
+
+</details>
+
+## Features
+
+- **Tender search**: full-text search, filters (risk level, subsector, red flag, buyer,
+  winner, value, dates) kept in the URL, sorting, CSV export with license attribution.
+- **Tender page as a story**: verdict, the reasons ranked by how much each one adds,
+  the evidence behind every flag, the bids, the criteria document and its analysis.
+- **"Ma shpjego"** ("explain it to me"): a short plain-language summary written by an LLM
+  from the tender's facts only, with a guard that rejects any number or name not in those facts.
+- **Company and institution profiles**: wins, risk mix, most frequent flags, wins per year,
+  supplier concentration (HHI) and a leaderboard of institutions.
+- **Company network**: who wins from whom, with communities, possible bid rotation and
+  companies with a shared owner. Zoom, pan, full screen.
+- **Visual methodology page**: the pipeline, an interactive example, benchmark charts.
+- **Accounts**: invite-only, roles (admin / analyst / viewer), forced password change,
+  login throttling. Albanian UI, light and dark mode, works on phones.
+- **Monitoring**: Prometheus, Grafana, synthetic checks and alert rules ([below](#monitoring)).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph browser[Browser]
+    ui[React + TypeScript<br/>Tailwind, Albanian UI]
+  end
+
+  subgraph docker[Docker Compose]
+    fe[frontend<br/>Vite :5173]
+    api[backend<br/>FastAPI :8000]
+    db[(PostgreSQL 16)]
+    subgraph ai[AI / ML inside the backend]
+      risk[Risk model v2<br/>indicators, Isolation Forest, SHAP]
+      graph[Company graph<br/>NetworkX: Louvain, HHI, rotation]
+      clf[Subsector classifier<br/>TF-IDF + logistic regression]
+      docs[Document analysis<br/>rules or LLM]
+      explain[Ma shpjego<br/>template or LLM + guard]
+    end
+    subgraph mon[Monitoring]
+      prom[Prometheus]
+      graf[Grafana]
+      pgx[postgres-exporter]
+      bb[blackbox-exporter]
+    end
+  end
+
+  gen[synthetic/<br/>calibrated generator] -->|dataset JSON| api
+  bench[benchmark/<br/>freeze + blind evaluation] -.->|reads answer keys,<br/>never the backend| gen
+  llm[(Gemini API,<br/>optional)]
+
+  ui -->|"/api/* (same origin)"| fe --> api --> db
+  api --- ai
+  docs -.-> llm
+  explain -.-> llm
+  prom -->|":9464/metrics, internal"| api
+  prom --> pgx --> db
+  prom --> bb -->|synthetic checks| fe
+  graf --> prom
+```
+
+Batch jobs (`python -m app.risk.run`, `app.graph.run`, `app.classifier.run`,
+`app.documents.run`) compute scores and signals and store them, versioned, in Postgres.
+The API only reads them, so pages are fast and every number shown is traceable to a model
+version.
+
+## AI and ML methods
+
+| Component | Method | Why |
+|---|---|---|
+| **Risk model v1** | 7 rule-based red flags from the procurement-integrity literature + an **Isolation Forest** per subsector and procedure; **SHAP** values turn the forest's output into readable reasons | Rules are explainable; the forest finds "unusual" without labelled corruption cases |
+| **Risk model v2** | 11 graded indicators combined as independent evidence (**noisy-OR**): v1's flags, a graded repeat-winner, "upheld appeal, same winner", and three **network signals**. Isolation Forest kept as a 10 % secondary signal. Score = percentile within the subsector | Fixes v1's weak spots found in the benchmark |
+| **Company graph** | Bipartite institution-company graph in **NetworkX**: **Louvain** communities, **HHI** supplier concentration, **bid rotation** test (pairs that take turns winning at one buyer, never genuinely compete, and are unlikely to look like that by chance), **shared owners** | Collusion is a pattern between companies, invisible tender by tender |
+| **Subsector classifier** | **TF-IDF** (word 1–2-grams + character 2–5-grams) + **logistic regression**, evaluated against the keyword rules on held-out title templates | To test whether ML beats keywords on unseen phrasings (it didn't, see below) |
+| **Document analysis** | Extract quantity, unit and tailored requirements ("brand X only") from criteria documents with an **LLM** (Gemini, JSON output), or with **regex rules** when there is no key | Unit prices and tailored specs are classic red flags |
+| **"Ma shpjego"** | Facts from the database → fixed template → optional LLM rewrite. The code **rejects** the LLM answer if it adds any number or capitalised name not in the facts; the disclaimer is always added by code | Plain language without hallucinated facts |
+
+Explainers written for the team: [risk model](docs/explainers/risk-model.md),
+[graph](docs/explainers/graph.md), [classifier and LLM](docs/explainers/classifier-llm.md),
+[platform](docs/explainers/platform.md), [monitoring](docs/explainers/monitoring.md).
+
+## Benchmark results (honest version)
+
+Every model was **frozen before its answer key was read**. Anomalies are planted in the
+synthetic data at positions chosen by a secret seed; the key lives in a separate file that
+only [`benchmark/`](benchmark/) reads, after a hash check proves the scores were frozen first.
+
+**Risk model, blind test on a fresh dataset (v3, 4 388 tenders, 214 planted anomalies,
+4.9 % base rate)** ([full report](docs/benchmark/risk-model-v2-evaluation-v3.md)):
+
+| Metric | v1 | v2 |
+|---|---:|---:|
+| AUC | 0.821 | **0.888** |
+| Precision@50 | **68 %** | 58 % |
+| Precision@200 | 35 % | **41 %** |
+| Recall in the top 10 % | 44 % | **53 %** |
+
+Random ranking would give 4.9 % precision. Single-bid rigging is found almost perfectly
+(AUC 0.98). Repeat winners and upheld appeals improved most from v1 to v2.
+
+**What didn't work:**
+
+- **Bid rotation was missed by v2** on the test set (0 % recall@k, AUC 0.60). The graph
+  test needs many repeated encounters, and small buyers don't have them.
+- **The Isolation Forest is close to random** on its own (AUC 0.56 in the first
+  benchmark) and slightly *lowered* v1's ranking. That's why v2 keeps it at 10 %.
+- **The ML classifier lost to the keyword rules**: on held-out title templates, 50.8 %
+  vs 67.0 % accuracy ([report](docs/benchmark/subsector-classifier.md)). On the training
+  templates it scored 99.9 %. That gap is the lesson: it had memorised the generator's
+  phrasings. The app keeps the rules.
+- **Document extraction**: the LLM found tailored requirements with 100 % precision and
+  98.9 % recall; the regex rules got 63.5 % / 58.1 %, and dropped to 66 % on quantities
+  for phrasings they weren't written for ([report](docs/benchmark/document-extraction-v3.md)).
+
+**Limitations.** These numbers measure how well the models find *the anomalies we
+planted*, in data from *our own* generator. The people who chose v2's indicators knew
+which anomaly types exist. Real procurement fraud is rarer, more varied and unlabelled.
+Weights are reasoned, not learned (there are no labelled real cases to learn from). Treat
+the results as evidence that the pipeline works end to end, not as a measured detection
+rate on real tenders.
+
+## Monitoring
+
+The Docker stack includes **Prometheus**, **Grafana**, **postgres-exporter** and a
+**blackbox exporter** that probes the app from outside, like a user. The API records request
+count, latency histograms, status codes and in-flight requests per route. It serves them on
+an internal port that is never published, so the LAN and Tailscale can't read them.
+
+A provisioned Grafana dashboard covers the four golden signals (latency p50/p95/p99,
+traffic, 4xx/5xx errors, saturation), plus database connections, uptime per service and the
+probe results. Alert rules watch **symptoms**: failing probes, a 5xx rate above 5 %, p95 above
+1 s, and scrape targets that are down. A [load test](scripts/loadtest.py) makes the
+dashboard move, and its `db-outage` mode stops Postgres on purpose to show the alerts firing.
+
+![Grafana dashboard during the load test](docs/images/monitoring/02-during-load.png)
+
+Explainer (architecture, RED/USE, SLIs and SLOs, PromQL, interview questions):
+[docs/explainers/monitoring.md](docs/explainers/monitoring.md).
+
+## Tech stack
+
+| Layer | |
+|---|---|
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, Vitest |
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic, Argon2, PyJWT |
+| Data and ML | pandas, NumPy, scikit-learn (Isolation Forest, TF-IDF, logistic regression), SHAP, NetworkX |
+| LLM | Google Gemini (`gemini-3.1-flash-lite`) through a provider-neutral client; optional |
+| Database | PostgreSQL 16 |
+| Monitoring | Prometheus, Grafana, postgres-exporter, blackbox-exporter, prometheus-client |
+| Tooling | Docker Compose, GitHub Actions (lint, tests, migrations up/down, compose smoke test), ruff, ESLint, a custom secret scanner in git hooks and CI |
+
+## Run it with Docker
+
+Requirements: Docker with Compose, and Python 3.12 for the data generator.
+
+```sh
+git clone https://github.com/FabianHaxhiaj22/hena.git && cd hena
+cp .env.example .env      # set the passwords, HENA_SECRET_KEY, the seeds, GRAFANA_ADMIN_PASSWORD
+docker compose up -d --build
+```
+
+Generate the synthetic data and run the models (the seed is your own secret from `.env`):
+
+```sh
+HENA_SYNTH_SEED=<your HENA_SYNTH_SEED_V2> python -m synthetic.generate
+docker compose exec backend python -m app.synthetic_load /data/synthetic/dataset_v2.json
+docker compose exec backend python -m app.graph.run        # company graph
+docker compose exec backend python -m app.risk.run         # risk scores (v2)
+python -m synthetic.titles --out data/synthetic/title_corpus.json
+docker compose exec backend python -m app.classifier.run   # subsector classifier
+HENA_DOCS_SEED=<your HENA_DOCS_SEED> python -m synthetic.documents
+docker compose exec backend python -m app.documents.run load /data/synthetic/documents_v3.json
+docker compose exec backend python -m app.documents.run analyze   # LLM if GEMINI_API_KEY is set, else rules
+```
+
+| | |
+|---|---|
+| App | <http://localhost:5173>. Log in with `HENA_ADMIN_USERNAME` / `HENA_ADMIN_PASSWORD`; you must change the password at first login, then create accounts under *Përdoruesit* |
+| Grafana | <http://127.0.0.1:3000> (`GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD`) |
+| Prometheus | <http://127.0.0.1:9090> |
+| Load test | `python scripts/loadtest.py` (`--mode spike`, `--mode db-outage`) |
+
+The LLM is optional: without `GEMINI_API_KEY`, document analysis uses rules and
+"Ma shpjego" uses the template.
+
+Teammates can open the app from the LAN or over Tailscale: only port 5173 listens on all
+interfaces, and everything else is bound to `127.0.0.1`. Setup, firewall script and
+troubleshooting: [docs/team-access.md](docs/team-access.md). Development setup (git hooks,
+running without Docker, tests and linting): [docs/development.md](docs/development.md).
+
+## Synthetic data only
+
+**Every hospital, institution, company, NIPT, tender, appeal and owner in Hëna is
+fictional.** The data comes from a generator calibrated to **aggregate statistics** of real
+Albanian health procurement 2013–2025: single-bid share, procedure mix, value and
+deadline distributions, appeal rates. No real record is copied, loaded or committed.
+Tests fail if a real institution, place or company name, or a real NIPT, appears in the
+data or the UI. The app says so in its footer. Method:
+[docs/synthetic-data.md](docs/synthetic-data.md).
+
+Statistics source: Veljanov & Fazekas (2026), *Public Procurement, Companies, and
+Contracting Networks*, Mendeley Data, [doi:10.17632/nfhtfwn5nk.2](https://doi.org/10.17632/nfhtfwn5nk.2),
+CC BY-NC-SA 4.0; KPP complaints via the Open Contracting Data Registry, CC BY 4.0. The
+files derived from them are listed in [LICENSE-DATA.md](LICENSE-DATA.md).
 
 ## Team
 
 | Member | GitHub | Role |
 |---|---|---|
-| Fabian Haxhiaj | [@FabianHaxhiaj22](https://github.com/FabianHaxhiaj22) | Data pipeline, cloud, graph analysis (repo owner) |
+| Fabian Haxhiaj | [@FabianHaxhiaj22](https://github.com/FabianHaxhiaj22) | Data pipeline, cloud and monitoring, graph analysis (repo owner) |
 | Avni Zeneli | [@Duke-sketch](https://github.com/Duke-sketch) | Risk model and validation |
 | Arbi Varvarica | [@A4bi](https://github.com/A4bi) | LLM and platform |
 
-Workflow, branches and reviews: [CONTRIBUTING.md](CONTRIBUTING.md).
+How we work (branches, reviews, commit authorship): [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Built with AI assistance
+
+Hëna was built with the help of AI tools: Claude Code for writing and reviewing code,
+tests and documentation, and Gemini inside the app for document analysis and "Ma shpjego".
+The team chose the scope, the methods and the design, and reviewed the work in a pull
+request after every phase.
 
 ## Repository layout
 
 ```
-synthetic/  Synthetic data generator, titles, tender documents, calibration aggregates, real-name blocklist
-pipeline/   Real-data pipeline (kept in the repo, unused) + calibration script
-backend/    FastAPI API, SQLAlchemy models, Alembic migrations, risk model, graph, classifier, LLM
-frontend/   React + Vite + TypeScript + Tailwind (Albanian UI)
-docs/       Data model, methodology, reports
-benchmark/  Freeze + blind evaluation scripts (the only readers of answer keys / truth)
-scripts/    Repo tooling (privacy/secret scanner)
-.githooks/  Shared git hooks (co-author trailers, privacy checks)
+backend/     FastAPI app, models, migrations, risk model, graph, classifier, LLM, metrics
+frontend/    React app (Albanian UI)
+synthetic/   Calibrated data generator, titles, documents, real-name blocklist
+benchmark/   Freeze + blind evaluation (the only code that reads answer keys)
+pipeline/    Real-data pipeline used to compute the calibration aggregates (kept, unused by the app)
+monitoring/  Prometheus, alert rules, blackbox and Grafana provisioning, dashboard
+scripts/     Secret scanner, author switcher, load test, Windows firewall helper
+docs/        Explainers, benchmark reports, data model, data source evaluation
 ```
 
-## 1. Privacy setup (required for every teammate, once per clone)
+## License
 
-We never commit personal emails, phones or addresses. Git identities use GitHub
-**noreply** addresses only.
-
-1. On GitHub → **Settings → Emails**, turn on
-   **"Keep my email addresses private"** and
-   **"Block command line pushes that expose my email"**.
-2. Find your noreply address (`<id>+<username>@users.noreply.github.com`):
-   ```sh
-   gh api users/<your-username> --jq .id      # prints your numeric id
-   ```
-3. In your clone, set the identity **locally** and enable the shared hooks:
-   ```sh
-   git config user.name  "Your Name"
-   git config user.email "<id>+<username>@users.noreply.github.com"
-   git config core.hooksPath .githooks
-   ```
-
-   Instead of the two `user.*` lines, team members can run `scripts/set-author <fabian|avni|arbi>`.
-   Each commit must be authored by the member who did the work. See
-   [CONTRIBUTING.md → Authorship](CONTRIBUTING.md#authorship-who-did-the-work-is-the-author).
-
-The hooks in [.githooks/](.githooks/) then:
-
-* **prepare-commit-msg** – adds `Co-authored-by:` trailers for every team member who
-  is not the commit's author (no duplicates), so every commit credits all three of us.
-* **pre-commit** – refuses a non-noreply author or committer and scans the staged changes for
-  email addresses, API keys, tokens, private keys, hard-coded passwords and `.env` files.
-* **pre-push** – scans all tracked files plus the author/committer/trailer emails of
-  the commits being pushed; the push is aborted on any finding.
-
-CI runs the same scanner ([scripts/scan_secrets.py](scripts/scan_secrets.py)) on every push.
-
-Secrets live only in `.env` (gitignored). Copy [.env.example](.env.example) and fill it in.
-
-## 2. Run locally with Docker (recommended)
-
-```sh
-cp .env.example .env        # set POSTGRES_PASSWORD, HENA_SECRET_KEY, HENA_ADMIN_*
-docker compose up --build
-```
-
-Then generate and load the synthetic data (see [docs/synthetic-data.md](docs/synthetic-data.md)):
-
-```sh
-HENA_SYNTH_SEED=<HENA_SYNTH_SEED_V2 from .env> python -m synthetic.generate   # v2: dataset_v2.json + answer_key_v2.json
-docker compose exec backend python -m app.synthetic_load /data/synthetic/dataset_v2.json
-docker compose exec backend python -m app.graph.run     # company graph (network signals)
-docker compose exec backend python -m app.risk.run      # risk model v2 scores (--model v1: the frozen v1)
-```
-
-Phase 3.3 (subsector classifier, tender documents, LLM analysis, "Ma shpjego"):
-
-```sh
-python -m synthetic.titles --out data/synthetic/title_corpus.json         # labelled title corpus (public seed)
-HENA_DOCS_SEED=<from .env> python -m synthetic.documents                   # documents_v3.json + truth (kept apart)
-docker compose exec backend python -m app.classifier.run                  # classifier: evaluate + label tenders
-docker compose exec backend python -m app.documents.run load /data/synthetic/documents_v3.json
-docker compose exec backend python -m app.documents.run analyze           # LLM if a key is set, else rules
-```
-
-The LLM is optional. Set `GEMINI_API_KEY` (or `HENA_LLM_PROVIDER` / `HENA_LLM_API_KEY` /
-`HENA_LLM_MODEL`) in `.env`; without a key everything uses rule-based extraction and
-template explanations. Details: [docs/explainers/classifier-llm.md](docs/explainers/classifier-llm.md).
-
-Phase 4a (platform) needs no extra step: the pages read what the commands above stored.
-Phase 4b adds one migration (`users.tour_seen_at`, applied on backend start): the
-first-time walkthrough is remembered per user.
-Pages: **Tenderët** (`/tenderet`, filters in the URL, CSV export), tender page, company
-profile, **Institucionet**. Details: [docs/explainers/platform.md](docs/explainers/platform.md).
-
-* App: <http://localhost:5173> — API: <http://localhost:8000/api/health>
-* The **first admin** is created from `HENA_ADMIN_USERNAME` / `HENA_ADMIN_PASSWORD` on the
-  first start (only while no users exist) and must change the password at first login.
-* The admin creates every other account under **Përdoruesit** (roles: admin / analyst /
-  viewer). The generated password is shown **once**; only its Argon2 hash is stored.
-
-## Team access: LAN and Tailscale
-
-The app runs on the host machine (usually Fabian's). Teammates open it in their browser.
-Nothing is installed on their side.
-
-**How it works.** Only the frontend dev server (port **5173**) listens on all network
-interfaces. The browser calls the API with a relative path (`/api/...`), and the dev
-server proxies it to the backend inside Docker. So the app works under any host name or
-IP. The API (8000) and Postgres (5432) stay bound to `127.0.0.1` and are not reachable
-from other machines. The backend accepts browser origins only from localhost, the LAN
-subnet and Tailscale (`HENA_CORS_NETWORKS`, default includes `100.64.0.0/10`), and
-rejects state-changing requests from any other `Origin`.
-
-### On the host (once)
-
-1. In `.env`, set your LAN subnet in `HENA_CORS_NETWORKS`, e.g.
-   `127.0.0.0/8,::1/128,192.168.1.0/24,100.64.0.0/10`. Run `ipconfig`: an address
-   `192.168.1.11` with mask `255.255.255.0` means `192.168.1.0/24`.
-2. Open the firewall for 5173 on **private networks and Tailscale only** (never public).
-   Run in an **Administrator** PowerShell:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\windows\firewall-5173.ps1
-   # If your home/office network shows as "Public", mark it Private at the same time:
-   powershell -ExecutionPolicy Bypass -File scripts\windows\firewall-5173.ps1 -MakePrivate Ethernet
-   ```
-   Re-run it after installing Tailscale; the Tailscale rule needs the Tailscale adapter.
-   `-Remove` deletes the rules.
-3. `docker compose up --build -d`
-4. Find your addresses: `ipconfig` (LAN, e.g. `192.168.1.11`) and `tailscale ip -4`
-   (e.g. `100.101.102.103`).
-
-### Teammates connect
-
-| Where they are | Open |
-|---|---|
-| Same Wi-Fi / LAN | `http://<host LAN IP>:5173`, e.g. `http://192.168.1.11:5173` |
-| Anywhere, via Tailscale | `http://<host Tailscale IP>:5173`, e.g. `http://100.101.102.103:5173` |
-
-For Tailscale: install it, sign in, and accept the invitation to the host's tailnet (or
-have the host share the machine with you). `tailscale status` should list the host.
-
-Log in with the account the admin created for you under **Përdoruesit**.
-
-**Using a MagicDNS name** (e.g. `http://hena-pc.tail1234.ts.net:5173`) instead of the IP:
-add it to `.env` on the host and restart (`docker compose up -d`):
-```
-HENA_ALLOWED_HOSTS=hena-pc.tail1234.ts.net     # dev server accepts this Host header
-HENA_CORS_HOSTS=localhost,.tail1234.ts.net      # API accepts this Origin
-```
-The dev server answers only to IPs, `localhost` and listed names (DNS-rebinding protection).
-
-**Troubleshooting.** Page doesn't load from another machine: check the network is
-*Private* (`Get-NetConnectionProfile`), the firewall rules exist
-(`Get-NetFirewallRule -Group "Hena dev server"`), and `docker compose ps` shows
-`0.0.0.0:5173->5173`. "Blocked request. This host is not allowed": add the name to
-`HENA_ALLOWED_HOSTS`. "Kërkesë e pavlefshme" on login: the browser's network is not in
-`HENA_CORS_NETWORKS`.
-
-This is a development setup over plain HTTP, meant for the team's private networks.
-Don't publish port 5173 to the internet, and don't use Tailscale Funnel for it.
-
-## 3. Run without Docker
-
-Requirements: Python 3.12, Node 24, PostgreSQL 16.
-
-```sh
-# backend
-python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r backend/requirements-dev.txt
-cd backend
-export DATABASE_URL=postgresql+psycopg://hena:<password>@localhost:5432/hena
-export HENA_SECRET_KEY=<long random string> HENA_ADMIN_USERNAME=admin HENA_ADMIN_PASSWORD=<initial password>
-alembic upgrade head
-uvicorn app.main:app --reload
-
-# frontend (another terminal)
-cd frontend && npm install && npm run dev            # proxies /api to localhost:8000
-```
-
-## 4. Tests and linting
-
-```sh
-cd backend  && ruff check . && ruff format --check . && pytest   # SQLite by default, Postgres via DATABASE_URL
-cd frontend && npm run lint && npm run typecheck && npm test
-python scripts/scan_secrets.py --all && pytest scripts/tests
-python -m pytest synthetic/tests     # calibration fit, no real names, answer-key isolation
-```
-
-## Status
-
-| Phase | Scope | Status |
-|---|---|---|
-| 1 | Skeleton, schema, invite-only auth, admin page, CI | ✅ done |
-| 2 | Data: synthetic dataset calibrated to real aggregates (real-data pipeline kept, unused) | ✅ done |
-| 3 | AI layer: risk model (red flags, Isolation Forest, SHAP, blind benchmark: [explainer](docs/explainers/risk-model.md), [results](docs/benchmark/risk-model-benchmark.md), [blind replication on v2](docs/benchmark/risk-model-v1-replication-v2.md), [v2 on v3](docs/benchmark/risk-model-v2-evaluation-v3.md)); company graph (communities, concentration, bid rotation: [explainer](docs/explainers/graph.md)); subsector classifier, tender documents, LLM analysis and "Ma shpjego" ([explainer](docs/explainers/classifier-llm.md), [classifier](docs/benchmark/subsector-classifier.md), [documents](docs/benchmark/document-extraction-v3.md)) | ✅ done |
-| 4a | Platform: tender search with filters and CSV export, tender page, company profile, institutions leaderboard and pages, links to the network, dashboard and methodology ([explainer](docs/explainers/platform.md)) | ⏳ in review |
-| 4b | Visual design: editorial "Letër" style (newsprint light, ink dark, red only for risk), welcoming home page, tender page as a story, network zoom/fullscreen/legend, visual Metodologjia, first-time walkthrough, "Rreth nesh", "Ma shpjego" guard fix | ⏳ in review |
+Code: [MIT](LICENSE). Data derived from the Mendeley dataset: [CC BY-NC-SA 4.0](LICENSE-DATA.md).
+Security issues: see [SECURITY.md](SECURITY.md).
