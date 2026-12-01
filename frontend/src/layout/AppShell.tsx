@@ -240,7 +240,10 @@ export function AppShell({
       )}
 
       <main id="main" className="container-page flex-1 py-8 lg:py-12">
-        <Outlet />
+        {/* Keyed by page, so each page fades in once when it is opened. */}
+        <div key={location.pathname} className="page-enter">
+          <Outlet />
+        </div>
       </main>
       <footer className="border-t border-border">
         <div className="container-page py-6">

@@ -2,11 +2,12 @@
  * Small, dependency-free charts in the app's tokens. Ink for counts, red only for the
  * high-risk part, a hover/focus tooltip, and a table view under every column chart.
  */
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { formatCompact, niceTicks } from "../lib/chart";
 import { formatNumber, formatPercent } from "../lib/format";
 import { LEVELS, type LevelCode } from "../lib/platform";
+import { CountUp } from "./CountUp";
 import { LevelMeter } from "./RiskLevel";
 import { cx } from "./ui/cx";
 
@@ -152,7 +153,7 @@ export function ColumnChart({
                       "flex w-full max-w-9 origin-bottom flex-col justify-end transition-opacity",
                       hover !== null && hover !== idx && "opacity-55",
                     )}
-                    style={{ height: `${(c.value / top) * 100}%` }}
+                    style={{ height: `${(c.value / top) * 100}%`, "--i": idx } as CSSProperties}
                   >
                     {stacked ? (
                       <>
@@ -269,13 +270,16 @@ export function StatTile({
   hint,
 }: {
   label: ReactNode;
+  /** A number counts up when it appears; anything else is shown as given. */
   value: ReactNode;
   hint?: ReactNode;
 }) {
   return (
     <div className="border-t-2 border-rule pt-3">
       <p className="text-sm font-semibold text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{value}</p>
+      <p className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
+        {typeof value === "number" ? <CountUp value={value} /> : value}
+      </p>
       {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
     </div>
   );
