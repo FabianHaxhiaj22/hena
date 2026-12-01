@@ -19,7 +19,7 @@ scrape_configs:
     static_configs:
       - targets: ["backend:9464"]
 
-  - job_name: postgres
+  - job_name: postgres-exporter
     # postgres-exporter turns pg_stat_* views into metrics (connections, size, ...).
     static_configs:
       - targets: ["postgres-exporter:9187"]

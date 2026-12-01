@@ -1,0 +1,3 @@
+# Intentionally empty: Grafana looks for this folder on start.
+# Alert rules live in Prometheus (monitoring/prometheus/alerts.yml).
+apiVersion: 1
