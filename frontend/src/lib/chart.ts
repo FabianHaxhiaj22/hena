@@ -1,4 +1,5 @@
 import { formatNumber } from "./format";
+import type { YearRow } from "./platform";
 
 /** Round axis ticks from 0 to just above max (about four steps of 1, 2, 2.5 or 5 × 10^n). */
 export function niceTicks(max: number): number[] {
@@ -16,4 +17,18 @@ export function formatCompact(v: number): string {
   if (v >= 1e6) return `${formatNumber(v / 1e6, v % 1e6 ? 1 : 0)} mln`;
   if (v >= 1e4) return `${formatNumber(v / 1e3, 0)} mijë`;
   return formatNumber(v);
+}
+
+/** Every year from the first to the last, with zeros for years without tenders. */
+export function fillYears(rows: YearRow[]): YearRow[] {
+  if (rows.length === 0) return rows;
+  const by = new Map(rows.map((r) => [r.year, r]));
+  const first = rows[0]!.year;
+  const last = rows[rows.length - 1]!.year;
+  const out: YearRow[] = [];
+  for (let y = first; y <= last; y++)
+    out.push(
+      by.get(y) ?? { year: y, tenders: 0, value: 0, avg_score: null, single_bid_share: null, high: 0 },
+    );
+  return out;
 }

@@ -15,13 +15,16 @@ export function TenderTable({
 }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[720px] text-left text-sm">
+      <table className="w-full min-w-[680px] text-left text-sm">
         <thead className="border-b border-border text-xs text-muted">
           <tr>
             <th className="px-4 py-2 font-medium">Rreziku</th>
             <th className="px-4 py-2 font-medium">Tenderi</th>
-            {!hideInstitution && <th className="px-4 py-2 font-medium">Institucioni</th>}
-            {!hideWinner && <th className="px-4 py-2 font-medium">Fituesi</th>}
+            {!(hideInstitution && hideWinner) && (
+              <th className="px-4 py-2 font-medium">
+                {hideInstitution ? "Fituesi" : hideWinner ? "Institucioni" : "Institucioni → fituesi"}
+              </th>
+            )}
             <th className="px-4 py-2 text-right font-medium">Oferta fituese</th>
             <th className="px-4 py-2 font-medium">Treguesit</th>
           </tr>
@@ -44,25 +47,26 @@ export function TenderTable({
                   {t.subsector ? ` · ${t.subsector.name}` : ""}
                 </p>
               </td>
-              {!hideInstitution && (
-                <td className="max-w-56 px-4 py-3">
-                  {t.institution && (
+              {!(hideInstitution && hideWinner) && (
+                <td className="max-w-64 px-4 py-3">
+                  {!hideInstitution && t.institution && (
                     <Link
                       to={`/institucionet/${t.institution.id}`}
-                      className="underline-offset-2 hover:text-primary hover:underline"
+                      className="block underline-offset-2 hover:text-primary hover:underline"
                     >
                       {t.institution.name}
                     </Link>
                   )}
-                </td>
-              )}
-              {!hideWinner && (
-                <td className="max-w-56 px-4 py-3">
-                  {t.winner && (
+                  {!hideWinner && t.winner && (
                     <Link
                       to={`/kompanite/${t.winner.id}`}
-                      className="underline-offset-2 hover:text-primary hover:underline"
+                      className={
+                        hideInstitution
+                          ? "block underline-offset-2 hover:text-primary hover:underline"
+                          : "block text-xs text-muted underline-offset-2 hover:text-primary hover:underline"
+                      }
                     >
+                      {hideInstitution ? "" : "→ "}
                       {t.winner.name}
                     </Link>
                   )}
@@ -75,7 +79,7 @@ export function TenderTable({
                 </p>
               </td>
               <td className="px-4 py-3">
-                <FlagChips codes={t.flags} />
+                <FlagChips codes={t.flags} max={2} />
               </td>
             </tr>
           ))}

@@ -333,18 +333,20 @@ export function TendersPage() {
               {result.isFetching && <Spinner className="ml-2 inline size-3.5" />}
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <Select
-                aria-label="Renditja"
-                className="h-8 w-auto py-1"
-                value={sp.get("sort") ?? "score_desc"}
-                onChange={(e) => setSort(e.target.value)}
-              >
-                {SORTS.map((s) => (
-                  <option key={s.code} value={s.code}>
-                    {s.label}
-                  </option>
-                ))}
-              </Select>
+              <div className="w-64">
+                <Select
+                  aria-label="Renditja"
+                  className="h-8 py-1"
+                  value={sp.get("sort") ?? "score_desc"}
+                  onChange={(e) => setSort(e.target.value)}
+                >
+                  {SORTS.map((s) => (
+                    <option key={s.code} value={s.code}>
+                      {s.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
               <a
                 href={exportPath(sp)}
                 download

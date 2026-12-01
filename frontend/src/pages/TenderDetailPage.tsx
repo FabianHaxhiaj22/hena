@@ -180,7 +180,7 @@ function NetworkCard({ d }: { d: TenderDetail }) {
                   `Pesha e ${n.concentration.top_k ?? 3} furnitorëve kryesorë`,
                   formatPercent(n.concentration.buyer_topk_share),
                 ],
-                ["Pesha e fituesit te institucioni", formatPercent(n.concentration.winner_share_value)],
+                ["Pesha e fituesit te institucioni", formatPercent(n.concentration.winner_share_value, 1)],
                 ["Furnitorë efektivë", formatNumber(n.concentration.effective_suppliers, 1)],
               ]}
             />

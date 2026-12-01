@@ -63,18 +63,20 @@ export function InstitutionsPage() {
         <label htmlFor="inst-min" className="text-muted">
           Vetëm me të paktën
         </label>
-        <Select
-          id="inst-min"
-          className="h-8 w-auto py-1"
-          value={String(min)}
-          onChange={(e) => set("min", e.target.value, "10")}
-        >
-          {MIN_OPTIONS.map((m) => (
-            <option key={m} value={m}>
-              {m} tenderë
-            </option>
-          ))}
-        </Select>
+        <div className="w-36">
+          <Select
+            id="inst-min"
+            className="h-8 py-1"
+            value={String(min)}
+            onChange={(e) => set("min", e.target.value, "10")}
+          >
+            {MIN_OPTIONS.map((m) => (
+              <option key={m} value={m}>
+                {m} tenderë
+              </option>
+            ))}
+          </Select>
+        </div>
         {q.data && <span className="text-muted">{formatNumber(q.data.items.length)} institucione</span>}
       </div>
 

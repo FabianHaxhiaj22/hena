@@ -1,5 +1,6 @@
 /** Pieces shared by the company and institution pages. */
 import { Link } from "react-router";
+import { fillYears } from "../lib/chart";
 import { formatLek, formatNumber, formatPercent } from "../lib/format";
 import type { RotationPair } from "../lib/network";
 import { FLAG_SHORT, searchLink, type RiskOverview, type YearRow } from "../lib/platform";
@@ -56,7 +57,8 @@ export function RiskOverviewCard({
   );
 }
 
-export function YearChart({ rows, noun }: { rows: YearRow[]; noun: string }) {
+export function YearChart({ rows: given, noun }: { rows: YearRow[]; noun: string }) {
+  const rows = fillYears(given);
   return (
     <ColumnChart
       label={`${noun} sipas vitit`}
