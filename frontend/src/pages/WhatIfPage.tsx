@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FlaskConical, RotateCcw } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
 import { StatTile } from "../components/charts";
 import { Alert, Note } from "../components/ui/Alert";
@@ -196,6 +196,29 @@ function IndicatorControl({
   );
 }
 
+/**
+ * The rendered size of an element, kept up to date. Returns a callback ref, so the element is
+ * observed whenever it appears (the sticky bar only renders once the model's settings load).
+ * 0 until measured (and in tests, where there is no ResizeObserver), so callers keep a default.
+ */
+function useSize<T extends HTMLElement>() {
+  const [el, setEl] = useState<T | null>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const read = () => {
+      const r = el.getBoundingClientRect();
+      const next = { width: Math.round(r.width), height: Math.round(r.height) };
+      setSize((s) => (s.width === next.width && s.height === next.height ? s : next));
+    };
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [el]);
+  return [setEl, size] as const;
+}
+
 const LINE: Record<RankRow["status"], { cls: string; width: number; dash?: string; label: string }> = {
   entered: { cls: "stroke-text", width: 2.25, label: "Hyri në 50 të parët" },
   left: { cls: "stroke-text", width: 2, dash: "5 4", label: "Doli nga 50 të parët" },
@@ -204,11 +227,16 @@ const LINE: Record<RankRow["status"], { cls: string; width: number; dash?: strin
   same: { cls: "stroke-chart-soft opacity-50", width: 1, label: "Pa ndryshim" },
 };
 
-/** Slope chart: the frozen model's rank on the left, the exploration's rank on the right. */
+/**
+ * Slope chart: the frozen model's rank on the left, the exploration's rank on the right. It is
+ * drawn at the width of its panel (one SVG unit = one pixel), so it fills the panel on a wide
+ * screen without growing taller, and its labels keep their size.
+ */
 function RankChart({ result }: { result: WhatIfResult }) {
   const [hover, setHover] = useState<number | null>(null);
+  const [box, size] = useSize<HTMLDivElement>();
   const n = result.top_n;
-  const W = 760;
+  const W = Math.max(size.width || 760, 280);
   const H = 380;
   const x0 = 70;
   const x1 = W - 70;
@@ -246,10 +274,10 @@ function RankChart({ result }: { result: WhatIfResult }) {
           </li>
         ))}
       </ul>
-      <div className="relative max-w-[46rem]">
+      <div ref={box} className="relative" data-testid="rank-chart">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="h-auto w-full"
+          className="block h-auto w-full"
           role="img"
           aria-label={`Ndryshimi i renditjes: ${counts.entered} tenderë hynë në ${n} të parët, ${counts.left} dolën, ${counts.up} u ngjitën dhe ${counts.down} zbritën.`}
           onMouseLeave={() => setHover(null)}
@@ -567,6 +595,7 @@ function Explorer({ model }: { model: WhatIfModel }) {
   const meta = useQuery({ queryKey: ["whatif", "meta", model], queryFn: () => api<WhatIfMeta>(metaPath(model)) });
   const frozen = useMemo(() => (meta.data ? frozenSettings(meta.data) : null), [meta.data]);
   const [edited, setEdited] = useState<Settings | null>(null);
+  const [barRef, bar] = useSize<HTMLDivElement>();
   const settings = edited ?? frozen;
   const debounced = useDebounced(settings, 120);
   const rank = useQuery({
@@ -587,10 +616,14 @@ function Explorer({ model }: { model: WhatIfModel }) {
   const preset = m.presets.find((p) => sameSettings(settings, presetSettings(p)));
   const reset = () => setEdited(null);
   const result = rank.data;
+  // The results panel sticks below the header (4rem) and this bar, with 1rem of air. The bar can
+  // wrap to two lines, so its height is measured rather than assumed.
+  const stick = { "--wi-bar": `${bar.height || 56}px` } as CSSProperties;
 
   return (
     <>
       <div
+        ref={barRef}
         className="sticky top-16 z-20 -mx-2 flex items-center justify-between gap-x-4 border-b border-rule bg-bg px-2 py-2"
         role="status"
       >
@@ -679,7 +712,12 @@ function Explorer({ model }: { model: WhatIfModel }) {
           </ul>
         </section>
 
-        <section aria-label="Rezultati i eksplorimit" className="lg:sticky lg:top-32 lg:max-h-[calc(100vh-9rem)] lg:self-start lg:overflow-y-auto">
+        <section
+          aria-label="Rezultati i eksplorimit"
+          data-testid="whatif-results"
+          style={stick}
+          className="lg:sticky lg:top-[calc(5rem+var(--wi-bar))] lg:max-h-[calc(100vh-6rem-var(--wi-bar))] lg:self-start lg:overflow-y-auto"
+        >
           {rank.isError && <Alert tone="danger">{rank.error.message}</Alert>}
           {!result && rank.isPending && <PageLoader />}
           {result && <Results result={result} fetching={rank.isFetching} />}

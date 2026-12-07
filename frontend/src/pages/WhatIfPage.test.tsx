@@ -290,6 +290,35 @@ describe("Eksploro modelin", () => {
     expect(screen.getByRole("radio", { name: /Modeli v2/ })).toBeChecked();
   });
 
+  it("keeps the results panel below the sticky bar and draws the rank chart at the panel's width", async () => {
+    // jsdom has no layout: the bar reports 90 px (it wrapped to two lines) and the chart's box
+    // 1200 px, as a browser would on a wide screen.
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private cb: () => void) {}
+        observe() {
+          this.cb();
+        }
+        disconnect() {}
+      },
+    );
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const height = this.getAttribute("role") === "status" ? 90 : 0;
+      const width = this.dataset.testid === "rank-chart" ? 1200 : 0;
+      return { x: 0, y: 0, top: 0, left: 0, right: width, bottom: height, width, height, toJSON: () => ({}) };
+    });
+    setup();
+    await screen.findByText("Njësoj si modeli v3");
+    const panel = screen.getByTestId("whatif-results");
+    await waitFor(() => expect(panel.style.getPropertyValue("--wi-bar")).toBe("90px"));
+    expect(panel).toHaveClass("lg:sticky", "lg:top-[calc(5rem+var(--wi-bar))]");
+    // One SVG unit per pixel: the chart fills the panel instead of stopping at a fixed width.
+    const chart = within(screen.getByTestId("rank-chart")).getByRole("img");
+    expect(chart).toHaveAttribute("viewBox", "0 0 1200 380");
+    rect.mockRestore();
+  });
+
   it("only reads: GET the settings, POST to compute, nothing else", async () => {
     const user = userEvent.setup();
     const { calls } = setup();
