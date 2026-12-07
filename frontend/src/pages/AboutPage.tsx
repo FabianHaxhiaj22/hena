@@ -61,9 +61,21 @@ function Moon() {
  *   (the four risk-model reports in the docs: risk-model-benchmark.md,
  *   risk-model-v1-replication-v2.md, risk-model-v2-evaluation-v3.md,
  *   risk-model-v3-evaluation-v4.md);
- * - 18 pull requests, each reviewed by the team before it was merged (#1–#18 on GitHub).
+ *
+ * The fifth figure, the years the data covers, comes from the database like the first two. It
+ * replaced a count of reviewed pull requests, which went stale with every merge and can't be
+ * read from git either (pull requests are merged by fast-forward, so they leave no merge commit).
  */
-const REPO_FACTS = { models: 3, blindTests: 4, reviews: 18 };
+const REPO_FACTS = { models: 3, blindTests: 4 };
+
+/** The span of years with tenders in the database, first to last (both counted). */
+function yearsCovered(rows: { year: number; tenders: number }[] | undefined) {
+  const years = (rows ?? []).filter((r) => r.tenders > 0).map((r) => r.year);
+  if (years.length === 0) return undefined;
+  const first = Math.min(...years);
+  const last = Math.max(...years);
+  return { count: last - first + 1, first, last };
+}
 
 interface Figure {
   value: number | undefined;
@@ -268,12 +280,17 @@ export function AboutPage() {
     staleTime: 5 * 60_000,
   });
 
+  const years = yearsCovered(dash.data?.by_year);
   const figures: Figure[] = [
     { value: dash.data?.scored, label: "tenderë të analizuar", note: "Çdo tender i shëndetësisë në bazë, me pikë dhe arsye" },
     { value: meta.data?.flags.length, label: "tregues rreziku", note: "Secili me pragun dhe arsyen e shkruar" },
     { value: REPO_FACTS.models, label: "modele rreziku", note: "v1, v2 dhe v3, secili i ngrirë para testit" },
     { value: REPO_FACTS.blindTests, label: "teste të verbëra", note: "Secili me të dhëna të reja dhe një farë sekrete" },
-    { value: REPO_FACTS.reviews, label: "rishikime", note: "Pull request-e, secili i rishikuar para bashkimit" },
+    {
+      value: years?.count,
+      label: "vite prokurimesh",
+      note: years ? `Tenderë sintetikë të shëndetësisë, ${years.first}–${years.last}` : "Tenderë sintetikë të shëndetësisë",
+    },
   ];
 
   return (

@@ -18,13 +18,17 @@ const viewer: User = {
 
 const flags = Array.from({ length: 11 }, (_, i) => ({ code: `f${i}`, label: `F${i}`, group: "tender" }));
 
+// 2013 to 2025 with an empty year between: the span counts both ends, 13 years.
+const year = (y: number, tenders: number) => ({ year: y, tenders, value: 0, avg_score: null, single_bid_share: null, high: 0 });
+const byYear = [year(2013, 340), year(2019, 0), year(2025, 280)];
+
 function setup() {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
       let body: unknown = null;
       if (url === "/api/auth/me") body = viewer;
-      if (url === "/api/stats/dashboard") body = { scored: 4416, levels: {}, flags: [], by_year: [], subsectors: [], top_tenders: [] };
+      if (url === "/api/stats/dashboard") body = { scored: 4416, levels: {}, flags: [], by_year: byYear, subsectors: [], top_tenders: [] };
       if (url === "/api/risk/meta") body = { flags, levels: [], subsectors: [], weights: null, disclaimer: "" };
       return new Response(JSON.stringify(body ?? { detail: "x" }), {
         status: body ? 200 : 404,
@@ -63,11 +67,15 @@ describe("Rreth nesh", () => {
       ["11", "tregues rreziku"],
       ["3", "modele rreziku"],
       ["4", "teste të verbëra"],
-      ["18", "rishikime"],
+      ["13", "vite prokurimesh"],
     ]) {
       expect(within(figures).getAllByText(label!).length).toBeGreaterThan(0);
       expect(within(figures).getAllByText(value!).length).toBeGreaterThan(0);
     }
+    // The years come from the data, not from a number typed in by hand; nothing counts pull
+    // requests any more (that figure went stale with every merge).
+    expect(within(figures).getByText(/Tenderë sintetikë të shëndetësisë, 2013–2025/)).toBeInTheDocument();
+    expect(within(figures).queryByText("rishikime")).not.toBeInTheDocument();
   });
 
   it("has the pipeline, the journey, the principles, the stack and a link to Metodologjia", async () => {

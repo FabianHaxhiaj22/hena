@@ -493,10 +493,13 @@ moon and one sentence, "Hëna në shifra", a six-step pipeline linking to Metodo
 journey from the idea (October 2026) to v3 (dates from the pull requests' merges),
 three principles, the team with what each member owns, the stack and the short notes on
 Universiteti Polis and on building with AI tools. Its figures are never typed in by hand
-where the app knows them: tenders analysed and risk indicators come from
-`/api/stats/dashboard` and `/api/risk/meta`; the models (3), blind test sets (4) and
-reviewed pull requests (18) come from the repository (`REPO_FACTS`, with their sources in
-a comment) and must be updated with it.
+where the app knows them: tenders analysed, risk indicators and the years the data covers
+(first to last year with tenders, 13 for 2013–2025) come from `/api/stats/dashboard` and
+`/api/risk/meta`. The models (3) and blind test sets (4) come from the repository
+(`REPO_FACTS`, with their sources in a comment) and change only with a new model or test.
+A count of reviewed pull requests used to stand there. It went stale with every merge, and
+it can't be computed at build time either: pull requests are merged by fast-forward, so git
+keeps no merge commit or PR number to count, and the frontend container has no `.git`.
 
 The classes are in the "Motion" block of `index.css`, and the hooks are in
 `frontend/src/lib/motion.ts`.
