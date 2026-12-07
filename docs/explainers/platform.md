@@ -451,10 +451,22 @@ first tender to review, not a row of zeros.
 | Tender list | When the order changes, rows slide to their place and new rows fade in; the old list dims while the new one loads | `useFlip`, `.row-in`, `.busy-fade` |
 | Loading | Grey skeleton blocks with a soft shimmer, not a spinner | `PageLoader`, `SkeletonLines` |
 | Logo | The moon grows from a thin crescent to its phase, on the first load only | `Logo` (SVG `animate`) |
+| Rreth nesh | The hero's moon changes phase very slowly (crescent to half and back, 24 s); the five figures count up; sections and cards rise in on scroll; team cards lift on hover | `Moon` in `AboutPage.tsx`, `CountUp`, `data-stagger`, `.lift` |
 | Network graph | Nodes settle in from nearer the centre, then the links fade in; hovering a node fades the rest | `.net-settle`, `.net-node` |
 
 Two loops are allowed because they only signal waiting: the skeleton shimmer (1.6 s) and
-the three breathing squares in a busy button (0.9 s).
+the three breathing squares in a busy button (0.9 s). The third is the moon on Rreth nesh:
+24 s a cycle, slow enough to read as stillness, and absent with reduce motion.
+
+**Rreth nesh** (`frontend/src/pages/AboutPage.tsx`) is the most visual page: a hero with the
+moon and one sentence, "Hëna në shifra", a six-step pipeline linking to Metodologjia, the
+journey from the idea (October 2026) to v3 (dates from the pull requests' merges),
+three principles, the team with what each member owns, the stack and the short notes on
+Universiteti Polis and on building with AI tools. Its figures are never typed in by hand
+where the app knows them: tenders analysed and risk indicators come from
+`/api/stats/dashboard` and `/api/risk/meta`; the models (3), blind test sets (4) and
+reviewed pull requests (18) come from the repository (`REPO_FACTS`, with their sources in
+a comment) and must be updated with it.
 
 The classes are in the "Motion" block of `index.css`, and the hooks are in
 `frontend/src/lib/motion.ts`.
