@@ -408,6 +408,19 @@ wider filter column), the leaderboards and profile tables, the chart grids and c
 Kreu and Metodologjia, and the network graph (taller) with its details panel (24rem → 28rem
 → 32rem). Below 1792 px nothing changed. Checked at 390, 1440, 1920 and 2560 px.
 
+**The top menu stays on one line from 1024 px up** (`frontend/src/layout/AppShell.tsx`,
+`frontend/src/lib/nav.ts`). Below 1024 px the phone menu opens from the ☰ button, as before.
+- **1024–1535 px:** Metodologjia and Rreth nesh sit under **Më shumë** (a small disclosure
+  menu; Escape or a click outside closes it, and it is underlined when one of its pages is
+  open). "Eksploro modelin" shows as **Eksploro**; the link keeps its full name for screen
+  readers and in its tooltip.
+- **1024–1279 px:** the links are 15 px with tighter spacing, and the help and theme buttons
+  show only their icons (as before).
+- **From 1536 px (`2xl`):** every page stands in the bar with its full label.
+
+Checked at 1024, 1280, 1366, 1440 and 1920 px: the links end at least 100 px before the
+buttons on the right.
+
 ## Quiet text and motion
 
 **Less text.** A page title is followed by at most one short line, and sections say only
