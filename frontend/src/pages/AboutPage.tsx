@@ -58,8 +58,9 @@ function Moon() {
  * - 3 risk models: v1, v2, v3, each frozen before its test (benchmark/freeze.json,
  *   freeze_v2.json, freeze_v3.json);
  * - 4 blind test sets, each generated with a new secret seed and read once after the freeze
- *   (docs/benchmark/risk-model-benchmark.md, risk-model-v1-replication-v2.md,
- *   risk-model-v2-evaluation-v3.md, risk-model-v3-evaluation-v4.md);
+ *   (the four risk-model reports in the docs: risk-model-benchmark.md,
+ *   risk-model-v1-replication-v2.md, risk-model-v2-evaluation-v3.md,
+ *   risk-model-v3-evaluation-v4.md);
  * - 18 pull requests, each reviewed by the team before it was merged (#1–#18 on GitHub).
  */
 const REPO_FACTS = { models: 3, blindTests: 4, reviews: 18 };
