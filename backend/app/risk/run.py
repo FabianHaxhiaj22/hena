@@ -1,16 +1,18 @@
 """Run the risk model on the tenders in the database and store the results.
 
-    python -m app.risk.run [--model v2|v1] [--export /data/scores/<file>.json]
+    python -m app.risk.run [--model v2|v1|v3] [--export /data/scores/<file>.json]
 
-v2 (the default) is the current model; v1 is kept unchanged so its frozen version can
-still be run for comparison. Writes, for every synthetic tender:
-* subsector_labels (label_source="rule")
+v2 (the default) is the app's model; v1 is kept unchanged so its frozen version can still
+be run for comparison; v3 is the new model, stored next to v2. Writes, for every synthetic
+tender:
+* subsector_labels (label_source="rule"; v1 and v2 only, v3 uses the same rules)
 * red_flags (every indicator of the model, triggered or not, with observed value,
-  threshold and, for v2, the evidence and strength)
-* risk_scores (score 0–100 within subsector, components, SHAP-based reasons)
+  threshold and, for v2 and v3, the evidence and strength)
+* risk_scores (score 0–100, components, SHAP-based reasons)
 
-Previous results are replaced. The optional export holds only tender keys and model
-outputs, for freezing and later blind evaluation.
+A v1 or v2 run replaces every earlier v1/v2 result and keeps v3's; a v3 run replaces only
+earlier v3 results. The optional export holds only tender keys and model outputs, for
+freezing and later blind evaluation.
 """
 
 import argparse
@@ -41,6 +43,9 @@ from app.risk.score import score
 from app.risk.subsector import classify
 from app.risk.v2.config import INDICATORS, RiskConfigV2
 from app.risk.v2.score import score as score_v2
+from app.risk.v3.config import MODEL_CODE_VERSION as V3_CODE
+from app.risk.v3.config import RiskConfigV3
+from app.risk.v3.score import score as score_v3
 
 DATASET = Dataset.demo  # the synthetic dataset
 
@@ -115,32 +120,40 @@ def _num(v) -> float | None:
     return None if v is None or pd.isna(v) else float(v)
 
 
-def _codes(cfg: RiskConfig | RiskConfigV2) -> list[str]:
-    return INDICATORS if isinstance(cfg, RiskConfigV2) else FLAGS
+Config = RiskConfig | RiskConfigV2 | RiskConfigV3
+V3_ROWS = f"{V3_CODE}-%"
 
 
-def store(db: Session, result: pd.DataFrame, cfg: RiskConfig | RiskConfigV2) -> None:
+def _codes(cfg: Config) -> list[str]:
+    return INDICATORS if isinstance(cfg, RiskConfigV2 | RiskConfigV3) else FLAGS
+
+
+def store(db: Session, result: pd.DataFrame, cfg: Config) -> None:
     version = cfg.version
-    graded = isinstance(cfg, RiskConfigV2)
+    graded = isinstance(cfg, RiskConfigV2 | RiskConfigV3)
+    v3 = isinstance(cfg, RiskConfigV3)
     codes = _codes(cfg)
     ids = select(Tender.id).where(Tender.dataset == DATASET)
-    db.execute(delete(RedFlag).where(RedFlag.tender_id.in_(ids)))
-    db.execute(delete(RiskScore).where(RiskScore.tender_id.in_(ids)))
-    db.execute(
-        delete(SubsectorLabel).where(
-            SubsectorLabel.tender_id.in_(ids), SubsectorLabel.label_source == LabelSource.rule
-        )
-    )
-    for r in result.itertuples(index=False):
-        tid = int(r.tender_id)
-        db.add(
-            SubsectorLabel(
-                tender_id=tid,
-                subsector_code=r.subsector,
-                label_source=LabelSource.rule,
-                model_version=version,
+    for table in (RedFlag, RiskScore):
+        own = table.model_version.like(V3_ROWS)
+        db.execute(delete(table).where(table.tender_id.in_(ids), own if v3 else ~own))
+    if not v3:
+        db.execute(
+            delete(SubsectorLabel).where(
+                SubsectorLabel.tender_id.in_(ids), SubsectorLabel.label_source == LabelSource.rule
             )
         )
+    for r in result.itertuples(index=False):
+        tid = int(r.tender_id)
+        if not v3:
+            db.add(
+                SubsectorLabel(
+                    tender_id=tid,
+                    subsector_code=r.subsector,
+                    label_source=LabelSource.rule,
+                    model_version=version,
+                )
+            )
         for f in codes:
             value = getattr(r, f)
             evidence = None
@@ -172,7 +185,7 @@ def store(db: Session, result: pd.DataFrame, cfg: RiskConfig | RiskConfigV2) -> 
     db.commit()
 
 
-def export(result: pd.DataFrame, cfg: RiskConfig | RiskConfigV2, path: Path) -> str:
+def export(result: pd.DataFrame, cfg: Config, path: Path) -> str:
     codes = _codes(cfg)
     payload = {
         "model_version": cfg.version,
@@ -197,12 +210,14 @@ def export(result: pd.DataFrame, cfg: RiskConfig | RiskConfigV2, path: Path) -> 
     return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
-def run(db: Session, cfg: RiskConfig | RiskConfigV2 | None = None) -> pd.DataFrame:
+def run(db: Session, cfg: Config | None = None) -> pd.DataFrame:
     cfg = cfg or RiskConfigV2()
     df, appeals = load_frames(db)
     if df.empty:
         raise SystemExit("No synthetic tenders in the database. Load them first.")
-    if isinstance(cfg, RiskConfigV2):
+    if isinstance(cfg, RiskConfigV3):
+        result = score_v3(df, appeals, load_bids(db), load_owners(db), cfg)
+    elif isinstance(cfg, RiskConfigV2):
         result = score_v2(df, appeals, load_bids(db), load_owners(db), cfg)
     else:
         result = score(df, appeals[["tender_id", "institution_id", "decided_on", "upheld"]], cfg)
@@ -212,10 +227,10 @@ def run(db: Session, cfg: RiskConfig | RiskConfigV2 | None = None) -> pd.DataFra
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Run the Hëna risk model.")
-    ap.add_argument("--model", choices=["v2", "v1"], default="v2", help="default: v2")
+    ap.add_argument("--model", choices=["v2", "v1", "v3"], default="v2", help="default: v2")
     ap.add_argument("--export", type=Path, help="write model outputs (JSON) for freezing")
     args = ap.parse_args()
-    cfg = RiskConfigV2() if args.model == "v2" else RiskConfig()
+    cfg = {"v1": RiskConfig, "v2": RiskConfigV2, "v3": RiskConfigV3}[args.model]()
     with session_factory()() as db:
         result = run(db, cfg)
     print(f"model {cfg.version}: scored {len(result)} tenders")

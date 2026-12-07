@@ -11,6 +11,7 @@ import json
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.explore.levels import risk_version
 from app.models import (
     SUBSECTORS,
     Appeal,
@@ -47,9 +48,10 @@ def gather(db: Session, tender: Tender) -> dict:
             "year": tender.announced_on.year if tender.announced_on else None,
         }
     }
+    # The app's model (v2), also when v3 scores are stored next to it.
     risk = db.scalars(
         select(RiskScore)
-        .where(RiskScore.tender_id == tender.id)
+        .where(RiskScore.tender_id == tender.id, RiskScore.model_version == risk_version(db))
         .order_by(RiskScore.computed_at.desc(), RiskScore.id.desc())
         .limit(1)
     ).first()
