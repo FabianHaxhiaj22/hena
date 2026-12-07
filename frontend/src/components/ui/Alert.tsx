@@ -5,9 +5,12 @@ import { cx } from "./cx";
 
 type Tone = "info" | "success" | "warning" | "danger";
 
-/** Errors are ink with a heavy rule (red means risk in Hëna, not "something broke"). */
+/**
+ * Errors are ink with a heavy rule (red means risk in Hëna, not "something broke"). Info is
+ * the quiet one: a thin rule and small muted text, since it is context, not a warning.
+ */
 const TONES: Record<Tone, { cls: string; Icon: typeof Info }> = {
-  info: { cls: "border-info bg-info-bg text-info", Icon: Info },
+  info: { cls: "border-l-2 border-border px-3 py-2 text-sm text-muted", Icon: Info },
   success: { cls: "border-success bg-success-bg text-success", Icon: CheckCircle2 },
   warning: { cls: "border-risk-mid bg-risk-mid-bg text-risk-mid", Icon: AlertTriangle },
   danger: { cls: "border-rule bg-surface-2 text-text", Icon: XCircle },
@@ -28,12 +31,17 @@ export function Alert({
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}
-      className={cx("flex gap-3 border-l-4 px-4 py-3 text-base", cls, className)}
+      className={cx(
+        "flex",
+        tone === "info" ? "gap-2" : "gap-3 border-l-4 px-4 py-3 text-base",
+        cls,
+        className,
+      )}
     >
-      <Icon className="mt-1 size-4 shrink-0" aria-hidden="true" />
+      <Icon className={cx("shrink-0", tone === "info" ? "mt-0.5 size-3.5" : "mt-1 size-4")} aria-hidden="true" />
       <div className="min-w-0 space-y-1">
         {title && <p className="font-semibold">{title}</p>}
-        {children && <div className="text-text">{children}</div>}
+        {children && <div className={tone === "info" ? undefined : "text-text"}>{children}</div>}
       </div>
     </div>
   );

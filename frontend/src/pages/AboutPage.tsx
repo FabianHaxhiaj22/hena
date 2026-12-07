@@ -28,8 +28,7 @@ export function AboutPage() {
   return (
     <div className="space-y-16">
       <PageHeader title="Rreth nesh" kicker="Projekti">
-        Hëna tregon si mund të ndihmojë inteligjenca artificiale në leximin e prokurimeve publike të shëndetësisë: ku
-        të shikosh më parë, dhe pse.
+        Ku të shikosh më parë te prokurimet e shëndetësisë, dhe pse.
       </PageHeader>
 
       <section className="grid gap-10 lg:grid-cols-2 lg:gap-16">

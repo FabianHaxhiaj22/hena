@@ -320,7 +320,7 @@ export function UsersPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Përdoruesit">Krijoni llogari, ndryshoni rolet dhe rivendosni fjalëkalimet.</PageHeader>
+      <PageHeader title="Përdoruesit" />
 
       <div className="grid items-start gap-8 lg:grid-cols-[24rem_minmax(0,1fr)]">
         <CreateUserCard onCreated={(c) => setCreds({ ...c, reason: "created" })} />

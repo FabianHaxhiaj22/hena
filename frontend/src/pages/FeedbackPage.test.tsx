@@ -141,7 +141,7 @@ interface Call {
   body: unknown;
 }
 
-function setup(role: Role, path: string) {
+function setup(role: Role, path: string, sum: unknown = summary) {
   const calls: Call[] = [];
   let mine: unknown = null;
   vi.stubGlobal(
@@ -163,7 +163,7 @@ function setup(role: Role, path: string) {
           };
         out = { ...labels, mine };
       } else if (url.startsWith("/api/feedback/next")) out = { model_version: "x", threshold: 90, items: [reviewItem] };
-      else if (url === "/api/feedback/summary") out = summary;
+      else if (url === "/api/feedback/summary") out = sum;
       return new Response(JSON.stringify(out ?? { detail: "x" }), {
         status: out ? 200 : 404,
         headers: { "Content-Type": "application/json" },
@@ -251,5 +251,22 @@ describe("Vlerësimet page", () => {
     const agreement = screen.getByRole("region", { name: "Pajtimi mes analistëve" });
     expect(within(agreement).getByText("Ana dhe Beni")).toBeInTheDocument();
     expect(within(agreement).getAllByText("pajtim i mirë").length).toBeGreaterThan(0);
+  });
+
+  it("with no labels yet, shows one calm empty state and a way to the first tender, not a row of zeros", async () => {
+    const empty = {
+      ...summary,
+      totals: { ...summary.totals, labels: 0, tenders: 0, labelers: 0, by_label: { confirmed: 0, false_alarm: 0, unclear: 0 } },
+      labelers: [],
+    };
+    setup("admin", "/vleresimet", empty);
+    expect(await screen.findByText("Ende pa vlerësime")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Shqyrto tenderin e parë" })).toHaveAttribute(
+      "href",
+      "/tenderet/9#vleresimi",
+    );
+    expect(screen.queryByLabelText("Numrat e vlerësimeve")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Analistët dhe modeli" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Shqyrto më pas" })).toBeInTheDocument();
   });
 });

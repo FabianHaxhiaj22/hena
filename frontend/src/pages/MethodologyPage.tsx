@@ -6,6 +6,7 @@ import { TableView } from "../components/charts";
 import { LevelMeter } from "../components/RiskLevel";
 import { Term } from "../components/Term";
 import { Button } from "../components/ui/Button";
+import { InfoTip } from "../components/ui/Alert";
 import { PageHeader, SectionHead } from "../components/ui/Card";
 import { cx } from "../components/ui/cx";
 import { Spinner } from "../components/ui/Spinner";
@@ -542,7 +543,7 @@ export function MethodologyPage() {
   return (
     <div className="space-y-16">
       <PageHeader title="Metodologjia" kicker="Si funksionon Hëna">
-        Nga të dhënat te rezultati, në katër hapa. Rezultati tregon sinjale rreziku, jo provë korrupsioni.
+        Sinjale rreziku, jo provë korrupsioni.
       </PageHeader>
 
       <Pipeline />
@@ -565,7 +566,7 @@ export function MethodologyPage() {
       <section id="shembulli" className="scroll-mt-24">
         <SectionHead
           title="Si ndërtohet një rezultat"
-          description="Një tender i vërtetë nga baza, hap pas hapi. Ndizni ose fikni treguesit te hapi 2."
+          description="Një tender i vërtetë, hap pas hapi."
         />
         <Example meta={meta.data} />
       </section>
@@ -573,7 +574,7 @@ export function MethodologyPage() {
       <section id="nivelet" className="scroll-mt-24">
         <SectionHead
           title="Tre nivele"
-          description="Faqet tregojnë së pari nivelin, pastaj numrin. Niveli thotë «më i rrezikshëm se të ngjashmit», jo «i korruptuar»."
+          description="Niveli thotë «më i rrezikshëm se të ngjashmit», jo «i korruptuar»."
         />
         <div className="max-w-4xl">
           <ScaleBands />
@@ -583,7 +584,12 @@ export function MethodologyPage() {
       <section id="matjet" className="scroll-mt-24">
         <SectionHead
           title="Sa mirë funksionon"
-          description="Modelet u ngrinë para testit. Testi i fundit (v4): 4 391 tenderë të rinj, 243 me anomali të fshehura. Çelësi u lexua një herë, në fund."
+          description={
+            <>
+              Testi i fundit (v4): 4 391 tenderë të rinj, 243 me anomali të fshehura.{" "}
+              <InfoTip text="Modelet u ngrinë para testit. Çelësi i anomalive u lexua një herë, në fund." />
+            </>
+          }
         />
         <div className="grid gap-12 lg:grid-cols-3">
           <SeriesChart
@@ -625,7 +631,7 @@ export function MethodologyPage() {
       </section>
 
       <section id="detajet" className="scroll-mt-24">
-        <SectionHead title="Detajet teknike" description="Për ata që duan formulat, pragjet dhe versionet." />
+        <SectionHead title="Detajet teknike" description="Formulat, pragjet dhe versionet." />
         <div>
           <More title="Modeli i rrezikut v3: formula dhe peshat" id="modeli">
             <p>

@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { StatTile } from "../components/charts";
 import { FlagChips, RiskLevel } from "../components/RiskLevel";
 import { Term } from "../components/Term";
-import { Alert, EmptyState } from "../components/ui/Alert";
+import { Alert, EmptyState, Note } from "../components/ui/Alert";
 import { PageHeader, SectionHead } from "../components/ui/Card";
 import { PageLoader } from "../components/ui/Spinner";
 import { RequireRole } from "../layout/guards";
@@ -25,16 +25,13 @@ const TH = "py-2.5 pr-4 font-semibold";
 const TD = "py-3 pr-4";
 
 function ReviewNext() {
-  const q = useQuery({
-    queryKey: ["feedback", "next", 15],
-    queryFn: () => api<ReviewQueue>("/api/feedback/next?limit=15"),
-  });
+  const q = useQuery(REVIEW_QUEUE);
   return (
     <section aria-labelledby="shqyrto">
       <SectionHead
         id="shqyrto"
         title="Shqyrto më pas"
-        description="Tenderët afër pragut të rrezikut të lartë (90) janë ata ku modeli është më pak i sigurt, prandaj një vlerësim njerëzor aty i mëson më shumë një modeli të ardhshëm."
+        description="Tenderët afër pragut (90), ku modeli është më pak i sigurt."
       />
       {q.isPending && <p className="text-base text-muted">Duke u ngarkuar…</p>}
       {q.isError && <Alert tone="danger">{q.error.message}</Alert>}
@@ -77,6 +74,29 @@ function ReviewNext() {
   );
 }
 
+const REVIEW_QUEUE = { queryKey: ["feedback", "next", 15], queryFn: () => api<ReviewQueue>("/api/feedback/next?limit=15") };
+
+/** No labels yet: one calm message and the way in, instead of a row of zeros. */
+function FirstReview() {
+  const q = useQuery(REVIEW_QUEUE);
+  const first = q.data?.items[0];
+  return (
+    <div className="border-y border-border">
+      <EmptyState title="Ende pa vlerësime">
+        <p>Vlerësimi bëhet në fund të faqes së tenderit.</p>
+        {first && (
+          <Link
+            to={`/tenderet/${first.id}#vleresimi`}
+            className="mt-4 inline-flex h-11 items-center gap-2 rounded-[3px] bg-primary px-4 font-sans text-base font-semibold text-primary-fg transition-colors hover:bg-primary-hover"
+          >
+            Shqyrto tenderin e parë
+          </Link>
+        )}
+      </EmptyState>
+    </div>
+  );
+}
+
 function CountCells({ b }: { b: CountBlock }) {
   const share = confirmedShare(b);
   return (
@@ -100,7 +120,6 @@ function ModelComparison({ s }: { s: FeedbackSummary }) {
       <SectionHead
         id="modeli"
         title="Analistët dhe modeli"
-        description="Për çdo tender vlen mendimi i shumicës së analistëve; kur ndahen në mënyrë të barabartë, tenderi numërohet si i paqartë."
       />
       {top && (
         <p className="mb-6 max-w-measure font-serif text-xl leading-relaxed">
@@ -143,9 +162,12 @@ function ModelComparison({ s }: { s: FeedbackSummary }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-sm text-muted">
-        «Konfirmuar» = e konfirmuar nga tenderët ku analistët vendosën (e konfirmuar ose alarm i rremë).
-      </p>
+      <Note
+        className="mt-2"
+        tip="Për çdo tender vlen mendimi i shumicës së analistëve; kur ndahen në mënyrë të barabartë, tenderi numërohet si i paqartë."
+      >
+        «Konfirmuar» = e konfirmuar / (e konfirmuar + alarm i rremë).
+      </Note>
       <div className="mt-8 grid gap-6 sm:grid-cols-3">
         <StatTile
           label="Rezultati mesatar, të konfirmuarit"
@@ -167,10 +189,12 @@ function ModelComparison({ s }: { s: FeedbackSummary }) {
           hint="Sa shpesh një tender i konfirmuar ka rezultat më të lartë se një alarm i rremë."
         />
       </div>
-      <Alert tone="info" className="mt-6">
-        Tenderët e vlerësuar nuk janë zgjedhur rastësisht (shumë vijnë nga «Shqyrto më pas»), prandaj këto shifra
-        tregojnë si pajtohen analistët me modelin, jo saktësinë e modelit.
-      </Alert>
+      <Note
+        className="mt-6"
+        tip="Tenderët e vlerësuar nuk janë zgjedhur rastësisht: shumë vijnë nga «Shqyrto më pas»."
+      >
+        Si pajtohen analistët me modelin, jo saktësinë e modelit.
+      </Note>
     </section>
   );
 }
@@ -182,7 +206,7 @@ function Agreement({ s }: { s: FeedbackSummary }) {
       <SectionHead
         id="pajtimi"
         title="Pajtimi mes analistëve"
-        description="Kur dy analistë vlerësojnë të njëjtin tender, sa shpesh pajtohen përtej asaj që do të jepte rastësia."
+        description="Sa pajtohen dy analistë përtej rastësisë."
       />
       {a.pairs.length === 0 ? (
         <EmptyState title="Ende asnjë tender me dy vlerësime">
@@ -257,21 +281,21 @@ function Summary() {
   const t = s.totals;
   return (
     <div className="space-y-14">
-      <Alert tone="info">{s.notice}</Alert>
-      <div className="grid grid-cols-2 gap-6 lg:grid-cols-6" aria-label="Numrat e vlerësimeve">
-        <StatTile label="Vlerësime" value={t.labels} />
-        <StatTile label="Tenderë të vlerësuar" value={t.tenders} hint={`nga ${formatNumber(t.scored_tenders)}`} />
-        <StatTile label="Analistë" value={t.labelers} />
-        {LABELS.map((l) => (
-          <StatTile key={l.code} label={l.label} value={t.by_label[l.code]} />
-        ))}
-      </div>
-      <ReviewNext />
+      <Note className="-mt-8">{s.notice}</Note>
       {t.labels === 0 ? (
-        <EmptyState title="Ende asnjë vlerësim">
-          Hapni një tender nga lista më sipër dhe vlerësojeni në fund të faqes.
-        </EmptyState>
+        <FirstReview />
       ) : (
+        <div className="grid grid-cols-2 gap-6 lg:grid-cols-6" aria-label="Numrat e vlerësimeve">
+          <StatTile label="Vlerësime" value={t.labels} />
+          <StatTile label="Tenderë të vlerësuar" value={t.tenders} hint={`nga ${formatNumber(t.scored_tenders)}`} />
+          <StatTile label="Analistë" value={t.labelers} />
+          {LABELS.map((l) => (
+            <StatTile key={l.code} label={l.label} value={t.by_label[l.code]} />
+          ))}
+        </div>
+      )}
+      <ReviewNext />
+      {t.labels > 0 && (
         <>
           <ModelComparison s={s} />
           <Agreement s={s} />
@@ -315,9 +339,7 @@ export function FeedbackPage() {
               Eksporto CSV
             </a>
           }
-        >
-          Çfarë thonë analistët për tenderët që shqyrtuan, krahasuar me modelin.
-        </PageHeader>
+        />
         <Summary />
       </div>
     </RequireRole>

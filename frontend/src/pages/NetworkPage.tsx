@@ -5,7 +5,7 @@ import { Link, useSearchParams } from "react-router";
 import { StatTile } from "../components/charts";
 import { NetworkGraph, NetworkLegend } from "../components/NetworkGraph";
 import { Term } from "../components/Term";
-import { Alert, EmptyState } from "../components/ui/Alert";
+import { Alert, EmptyState, InfoTip, Note } from "../components/ui/Alert";
 import { PageHeader, SectionHead } from "../components/ui/Card";
 import { cx } from "../components/ui/cx";
 import { PageLoader, Spinner } from "../components/ui/Spinner";
@@ -358,7 +358,12 @@ function GroupSection({ groups, onSelect }: { groups: RotationGroup[]; onSelect:
             <Term t="rotacion">Rotacion</Term> i mundshëm i ofertave
           </>
         }
-        description="Një grup i vogël kompanish fiton me radhë te i njëjti institucion, më rregullisht se rastësia."
+        description={
+          <>
+            Kompani që fitojnë me radhë te i njëjti institucion.{" "}
+            <InfoTip text="Një grup i vogël kompanish fiton me radhë te i njëjti institucion, më rregullisht se rastësia. Kolonat: radha e secilës, tenderët e grupit dhe p e korrigjuar." />
+          </>
+        }
       />
       {groups.length === 0 ? (
         <p className="text-base text-muted">Modeli v3 nuk gjeti asnjë grup me rotacion të mundshëm.</p>
@@ -469,9 +474,14 @@ function RotationSection({
           </>
         }
         description={
-          rotation
-            ? `Dy kompani fitojnë me radhë te i njëjti institucion (secila të paktën ${rotation.min_wins_each} herë) dhe atje nuk konkurrojnë vërtet. Rastësia nuk e shpjegon (p ≤ ${formatNumber(rotation.max_p_chance, 2)}).`
-            : undefined
+          rotation ? (
+            <>
+              Dy kompani që fitojnë me radhë te i njëjti institucion.{" "}
+              <InfoTip
+                text={`Secila fiton të paktën ${rotation.min_wins_each} herë, atje nuk konkurrojnë vërtet dhe rastësia nuk e shpjegon (p ≤ ${formatNumber(rotation.max_p_chance, 2)}).`}
+              />
+            </>
+          ) : undefined
         }
       />
       {flagged.isPending ? (
@@ -481,9 +491,9 @@ function RotationSection({
       ) : (
         <div className="space-y-4">
           {none && (
-            <Alert tone="info" title="Asnjë çift nuk i plotëson të gjitha kriteret">
-              Më poshtë janë kandidatët më të fortë dhe arsyeja pse nuk shënohen.
-            </Alert>
+            <Note tip="Më poshtë janë kandidatët më të fortë dhe arsyeja pse nuk shënohen.">
+              Asnjë çift nuk i plotëson të gjitha kriteret
+            </Note>
           )}
           {wide ? (
             <div className="overflow-x-auto border-t border-rule">
@@ -563,8 +573,7 @@ function ConcentrationSection({ onSelect }: { onSelect: (id: string) => void }) 
         title="Përqendrimi i shpenzimeve"
         description={
           <>
-            Institucionet që shpenzojnë më shumë te pak furnitorë, sipas <Term t="HHI" /> (1 = një
-            furnitor i vetëm).
+            Ku shpenzimet shkojnë te pak furnitorë, sipas <Term t="HHI" />.
           </>
         }
       />
@@ -742,11 +751,7 @@ export function NetworkPage() {
   const owner = s.owner_data;
   return (
     <div className="space-y-12">
-      <PageHeader title="Rrjeti" kicker="Kush fiton te kush">
-        Çdo vijë lidh një institucion me një kompani që ka fituar te ai. Ngjyrat janë grupe që punojnë
-        kryesisht me njëri-tjetrin (metoda <Term t="Louvain" />
-        ).
-      </PageHeader>
+      <PageHeader title="Rrjeti" kicker="Kush fiton te kush" />
 
       {!s.computed || !s.stats ? (
         <Alert tone="info" title="Rrjeti nuk është llogaritur ende">
@@ -756,9 +761,7 @@ export function NetworkPage() {
       ) : (
         <>
           {owner && !owner.available && (
-            <Alert tone="info" title="Pa të dhëna për pronarët">
-              {owner.note}
-            </Alert>
+            <Note tip={owner.note}>Pa të dhëna për pronarët</Note>
           )}
 
           <section
@@ -919,10 +922,6 @@ export function NetworkPage() {
                 <Details selectedId={selected} onSelect={select} />
               </aside>
             </div>
-            <p className="mt-3 text-sm text-muted">
-              Rrota e miut ose dy gishta për zmadhim, tërhiqni për ta lëvizur. Kalimi mbi një nyje ndez
-              lidhjet e saj.
-            </p>
           </section>
 
           {groups.isPending ? null : v3 ? (

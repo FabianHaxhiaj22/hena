@@ -155,7 +155,7 @@ describe("Eksploro modelin", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Eksploro modelin" })).toBeInTheDocument();
     expect(screen.getByText(/Eksplorim · nuk ndryshon modelin/)).toBeInTheDocument();
     expect(screen.getByText(/Kjo është një renditje provë, jo rezultati i modelit/)).toBeInTheDocument();
-    expect(screen.getByText(/asgjë nuk ruhet/)).toBeInTheDocument();
+    expect(screen.getByText(/Eksploron modelin e mëparshëm, v2/)).toBeInTheDocument();
     expect(await screen.findByText("Njësoj si modeli v2")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Kthehu te v2/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Modeli v2 \(i ngrirë\)/ })).toHaveAttribute("aria-pressed", "true");

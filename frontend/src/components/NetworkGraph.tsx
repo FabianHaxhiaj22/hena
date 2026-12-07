@@ -9,6 +9,7 @@ import {
 } from "../lib/network";
 import { boxToViewBox, fitBox, panBy, zoomAt, type Box } from "../lib/viewport";
 import { Term } from "./Term";
+import { InfoTip } from "./ui/Alert";
 import { cx } from "./ui/cx";
 
 const S = 1000; // layout coordinates are 0–1; the SVG uses 0–1000
@@ -498,13 +499,13 @@ export function NetworkLegend({
         <svg width="14" height="14" aria-hidden="true">
           <circle cx="7" cy="7" r="6" fill="var(--c-muted)" />
         </svg>
-        Kompani (madhësia = fitoret)
+        Kompani
       </span>
       <span className="inline-flex items-center gap-2">
         <svg width="16" height="16" aria-hidden="true">
           <circle cx="8" cy="8" r="6" fill="var(--c-muted)" stroke="var(--c-risk)" strokeWidth="2.5" />
         </svg>
-        Rreth i kuq: <Term t="rotacion">rotacion</Term> i mundshëm
+        <Term t="rotacion">Rotacion</Term> i mundshëm
       </span>
       <span className="inline-flex items-center gap-2">
         <svg width="28" height="8" aria-hidden="true">
@@ -516,7 +517,17 @@ export function NetworkLegend({
         <svg width="28" height="8" aria-hidden="true">
           <line x1="0" y1="4" x2="28" y2="4" stroke="var(--c-text)" strokeWidth="2" strokeOpacity="0.5" />
         </svg>
-        Vijë = fitore, më e trashë = më shumë
+        Fitore
+        <InfoTip
+          label="Si lexohet grafi"
+          text={
+            <>
+              Çdo vijë lidh një institucion me një kompani që ka fituar te ai; më e trashë = më shumë fitore.
+              Madhësia e kompanisë = fitoret. Ngjyrat janë grupe që punojnë kryesisht me njëri-tjetrin (metoda
+              Louvain). Rrota e miut ose dy gishta për zmadhim, tërhiqni për ta lëvizur.
+            </>
+          }
+        />
       </span>
       <button type="button" onClick={onToggleWeak} className="link font-semibold" aria-pressed={minWins <= 1}>
         {minWins > 1

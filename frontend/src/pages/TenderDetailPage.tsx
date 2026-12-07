@@ -543,7 +543,7 @@ export function TenderDetailPage() {
             <SectionHead
               id="provat"
               title="Provat"
-              description={`${fired} nga ${d.flags.length} treguesit u ndezën. Për secilin, çfarë tregojnë të dhënat.`}
+              description={`${fired} nga ${d.flags.length} treguesit u ndezën.`}
             />
             <Evidence flags={d.flags} />
             <div className="mt-12 space-y-12">
@@ -595,7 +595,7 @@ export function TenderDetailPage() {
             <SectionHead
               id="dokumenti"
               title="Dokumenti"
-              description="Çfarë kërkon dokumenti i kritereve, lexuar nga rregullat dhe nga modeli gjuhësor."
+              description="Çfarë kërkon dokumenti i kritereve."
             />
             {d.document.available ? (
               <DocumentSection id={t.id} />

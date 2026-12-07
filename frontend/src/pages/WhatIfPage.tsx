@@ -3,7 +3,7 @@ import { FlaskConical, RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { StatTile } from "../components/charts";
-import { Alert } from "../components/ui/Alert";
+import { Alert, Note } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
 import { PageHeader, SectionHead } from "../components/ui/Card";
 import { cx } from "../components/ui/cx";
@@ -424,22 +424,21 @@ export function WhatIfPage() {
         }
         title="Eksploro modelin"
       >
-        Çfarë ndodh me renditjen nëse një tregues peshon më shumë, një prag bëhet më i rreptë ose
-        Isolation Forest hiqet? Lëvizni rrëshqitësit dhe shikoni cilët tenderë hyjnë ose dalin nga{" "}
-        {m.top_n} të parët.
+        Lëvizni rrëshqitësit dhe shikoni cilët tenderë hyjnë ose dalin nga {m.top_n} të parët.
       </PageHeader>
 
-      <p className="-mt-6 text-sm text-muted" data-testid="previous-model-note">
-        Kjo faqe eksploron modelin e mëparshëm, v2. Faqet e tjera tregojnë modelin v3.
-      </p>
-
-      <Alert tone="warning" title="Kjo është një renditje provë, jo rezultati i modelit">
-        <p className="max-w-measure">
-          {m.notice} Faqet e tjera, eksporti CSV dhe dosjet PDF tregojnë modelin e aplikacionit (v3).
-          Pyjet (Isolation Forest) nuk stërviten përsëri: llogaritja përdor vlerat e ruajtura të
-          treguesve, prandaj përgjigjet menjëherë.
-        </p>
-      </Alert>
+      <div className="-mt-4" data-testid="previous-model-note">
+        <Note
+          tip={
+            <>
+              {m.notice} Faqet e tjera, eksporti CSV dhe dosjet PDF tregojnë modelin e aplikacionit (v3). Pyjet
+              (Isolation Forest) nuk stërviten përsëri: llogaritja përdor vlerat e ruajtura të treguesve.
+            </>
+          }
+        >
+          Kjo është një renditje provë, jo rezultati i modelit. Eksploron modelin e mëparshëm, v2.
+        </Note>
+      </div>
 
       <div
         className="sticky top-16 z-20 -mx-2 flex items-center justify-between gap-x-4 border-b border-rule bg-bg px-2 py-2"

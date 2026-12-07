@@ -62,10 +62,9 @@ export function CompanyPage() {
         <RiskOverviewCard
           risk={c.risk}
           title="Rreziku i tenderëve të fituar"
-          description="Nivelet dhe sinjalet e tenderëve që fitoi kjo kompani."
           filter={{ company: c.id }}
         />
-        <SectionCard title="Fitoret sipas vitit" description="Sa tenderë fitoi çdo vit.">
+        <SectionCard title="Fitoret sipas vitit">
           <YearChart rows={c.by_year} noun="Fitore" />
         </SectionCard>
       </div>

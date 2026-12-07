@@ -237,7 +237,7 @@ export function HomePage() {
           <section data-tour="top">
             <SectionHead
               title="Pesë tenderët për t’u parë së pari"
-              description="Ata me më shumë sinjale, secili krahasuar me tenderët e ngjashëm. Numri është renditja."
+              description="Secili krahasuar me tenderët e ngjashëm."
               action={
                 <Link to="/tenderet" className="link text-base font-semibold">
                   Të gjithë tenderët
@@ -254,7 +254,7 @@ export function HomePage() {
           </section>
 
           <section data-tour="stats">
-            <SectionHead title="Në shifra" description="Të gjithë tenderët, me një vështrim." />
+            <SectionHead title="Në shifra" />
             <Stats d={d} />
           </section>
         </>
