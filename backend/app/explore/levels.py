@@ -29,6 +29,10 @@ LEVELS: list[tuple[str, str, float]] = [
 ]
 LEVEL_LABELS = {code: label for code, label, _ in LEVELS}
 V2_PREFIX = "risk-2."
+# Risk models the tender search can show. v2 is the app's model everywhere; v3 is stored
+# next to it and only the tender search (and its CSV export) can switch to it.
+MODEL_PREFIXES = {"v2": V2_PREFIX, "v3": "risk-3."}
+DEFAULT_MODEL = "v2"
 
 
 def level(score: float | None) -> str | None:
@@ -57,14 +61,14 @@ def level_case(col):
     return case((col >= HIGH, "larte"), (col >= MEDIUM, "mesem"), else_="ulet")
 
 
-def risk_version(db: Session) -> str | None:
-    """The latest risk model v2 version stored in the database (the frozen v2).
+def risk_version(db: Session, model: str = DEFAULT_MODEL) -> str | None:
+    """The latest stored version of a risk model: v2 (the frozen v2, the default) or v3.
 
-    A later ``--model v1`` run adds v1 rows next to it; the platform keeps showing v2.
+    v3 rows are stored next to v2's; every page except the tender search keeps showing v2.
     """
     return db.scalar(
         select(RiskScore.model_version)
-        .where(RiskScore.model_version.like(f"{V2_PREFIX}%"))
+        .where(RiskScore.model_version.like(f"{MODEL_PREFIXES[model]}%"))
         .group_by(RiskScore.model_version)
         .order_by(func.max(RiskScore.computed_at).desc(), RiskScore.model_version.desc())
         .limit(1)

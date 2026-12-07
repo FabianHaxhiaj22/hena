@@ -307,3 +307,66 @@ def test_the_platform_only_reads(admin_client, data):
     ):
         assert admin_client.get(path).status_code == 200, path
     assert counts() == before
+
+
+def test_tender_search_can_switch_to_v3_and_everything_else_stays_on_v2(admin_client, data):
+    from dataclasses import replace
+
+    from app.explain.facts import gather
+    from app.risk.v3.config import RiskConfigV3
+
+    meta = admin_client.get("/api/risk/meta").json()
+    assert [m["code"] for m in meta["models"]] == ["v2", "v3"]
+    assert meta["models"][0]["version"] == V2 and meta["models"][1]["version"] is None
+    assert admin_client.get("/api/tenders?model=v3").json()["total"] == data["n"]
+
+    v3cfg = replace(RiskConfigV3(), iforest_trees=60)
+    with session_factory()() as db:
+        run_risk(db, v3cfg)
+        stored = dict(
+            db.execute(
+                select(RiskScore.tender_id, RiskScore.score).where(
+                    RiskScore.model_version == v3cfg.version
+                )
+            ).all()
+        )
+    V3 = v3cfg.version
+    assert V3.startswith("risk-3.0-")
+
+    meta = admin_client.get("/api/risk/meta").json()
+    assert meta["model_version"] == V2
+    assert {m["code"]: m["version"] for m in meta["models"]} == {"v2": V2, "v3": V3}
+
+    first = admin_client.get("/api/tenders?model=v3&page_size=5").json()
+    assert first["model"] == "v3" and first["model_version"] == V3
+    items = _all(admin_client, "&model=v3")
+    assert len(items) == data["n"]
+    assert [x["score"] for x in items] == sorted(stored.values(), reverse=True)
+    assert all(round(stored[x["id"]], 1) == x["score"] for x in items)
+    # The default is still v2, and so is every other page.
+    assert admin_client.get("/api/tenders?page_size=1").json()["model_version"] == V2
+    tid = items[0]["id"]
+    detail = admin_client.get(f"/api/tenders/{tid}").json()
+    with session_factory()() as db:
+        v2_score = db.scalar(
+            select(RiskScore.score).where(RiskScore.tender_id == tid, RiskScore.model_version == V2)
+        )
+        assert risk_version(db) == V2 and risk_version(db, "v3") == V3
+        assert gather(db, db.get(Tender, tid))["risk"]["model_version"] == V2
+    assert detail["risk"]["score"] == round(v2_score, 1)
+    # Filters use the chosen model's indicators; the CSV export follows the switch.
+    with session_factory()() as db:
+        fired_v3 = set(
+            db.scalars(
+                select(RedFlag.tender_id).where(
+                    RedFlag.flag_code == "single_bidder",
+                    RedFlag.triggered.is_(True),
+                    RedFlag.model_version == V3,
+                )
+            )
+        )
+    got = {x["id"] for x in _all(admin_client, "&model=v3&flag=single_bidder")}
+    assert got == fired_v3
+    csv_text = admin_client.get("/api/tenders/export.csv?model=v3").text
+    assert f"# Modeli i rrezikut: {V3}" in csv_text
+    assert admin_client.get("/api/tenders?model=v4").status_code == 422

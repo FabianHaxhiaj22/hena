@@ -18,7 +18,17 @@ from sqlalchemy.orm import Session, aliased
 from app.db import get_db
 from app.deps import get_active_user
 from app.explore import evidence, trends
-from app.explore.levels import HIGH, LEVEL_LABELS, LEVELS, MEDIUM, level, level_case, risk_version
+from app.explore.levels import (
+    DEFAULT_MODEL,
+    HIGH,
+    LEVEL_LABELS,
+    LEVELS,
+    MEDIUM,
+    MODEL_PREFIXES,
+    level,
+    level_case,
+    risk_version,
+)
 from app.explore.search import (
     SUBSECTOR_NAMES,
     VALUE,
@@ -90,6 +100,17 @@ def _version(db: Session) -> str | None:
     return risk_version(db)
 
 
+MODEL_LABELS = {
+    "v2": "v2 (i ngrirë, modeli i aplikacionit)",
+    "v3": "v3 (i ri, në provë)",
+}
+ModelParam = Query(
+    DEFAULT_MODEL,
+    pattern="^(" + "|".join(MODEL_PREFIXES) + ")$",
+    description="Risk model for the tender search: v2 (default) or v3",
+)
+
+
 def filters_dep(
     q: str | None = Query(None, max_length=200),
     date_from: date | None = None,
@@ -132,6 +153,10 @@ def risk_meta(db: Session = Depends(get_db), _: User = Depends(get_active_user))
     graph = latest_graph_run(db)
     return {
         "model_version": version,
+        "models": [
+            {"code": m, "label": MODEL_LABELS[m], "version": risk_version(db, m)}
+            for m in MODEL_PREFIXES
+        ],
         "graph_version": graph.model_version if graph else None,
         "levels": [
             {"code": c, "label": lbl, "min": lo, "max": hi}
@@ -155,10 +180,11 @@ def search(
     f: TenderFilters = Depends(filters_dep),
     page: int = Query(1, ge=1),
     page_size: int = Query(25, ge=1, le=100),
+    model: str = ModelParam,
     db: Session = Depends(get_db),
     _: User = Depends(get_active_user),
 ) -> dict:
-    version = _version(db)
+    version = risk_version(db, model)
     q = base_query(version, f)
     total = db.scalar(select(func.count()).select_from(q.order_by(None).subquery())) or 0
     rows = db.execute(ordered(q, f.sort).limit(page_size).offset((page - 1) * page_size)).all()
@@ -168,6 +194,7 @@ def search(
         "page": page,
         "page_size": page_size,
         "pages": max(1, -(-total // page_size)),
+        "model": model,
         "model_version": version,
         "items": [item(r, flags.get(r[0].id, [])) for r in rows],
     }
@@ -182,11 +209,12 @@ def _safe(v) -> str:
 @router.get("/tenders/export.csv")
 def export_csv(
     f: TenderFilters = Depends(filters_dep),
+    model: str = ModelParam,
     db: Session = Depends(get_db),
     _: User = Depends(get_active_user),
 ) -> Response:
     """Every tender matching the filters (same order as the list), with the data notice."""
-    version = _version(db)
+    version = risk_version(db, model)
     rows = db.execute(ordered(base_query(version, f), f.sort).limit(EXPORT_LIMIT)).all()
     flags = fired_flags(db, version, [r[0].id for r in rows])
     buf = io.StringIO()
