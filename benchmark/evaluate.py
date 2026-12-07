@@ -61,8 +61,12 @@ MATCHING_FLAGS_V2 = {
 }
 
 
+# Risk model v3 has the same indicator codes as v2 (bid_rotation comes from graph 1.3).
+GRADED_MODELS = ("risk-2", "risk-3")
+
+
 def matching_flags(model_version: str) -> dict[str, list[str]]:
-    return MATCHING_FLAGS_V2 if model_version.startswith("risk-2") else MATCHING_FLAGS
+    return MATCHING_FLAGS_V2 if model_version.startswith(GRADED_MODELS) else MATCHING_FLAGS
 
 
 SUBSECTOR_NAMES = {
@@ -464,7 +468,7 @@ def compare_report_md(runs: list[dict], title: str) -> str:
 
     lines += [
         "",
-        "Share of each type's tenders where its matching indicator fired (v2: strength > 0):",
+        "Share of each type's tenders where its matching indicator fired (v2, v3: strength > 0):",
         "",
         f"| Type | {head} |",
         f"|---{sep}|",
@@ -510,8 +514,8 @@ def compare_report_md(runs: list[dict], title: str) -> str:
             "Every tender where companies with a shared owner bid against each other is planted "
             "fake competition (legitimate holdings never compete, by assumption), so a rule that "
             "reads the ownership data finds them all. This checks the data chain, not a detection "
-            "method. Model columns: how each model ranks these tenders in the full list; v2 has "
-            "the shared-owner indicator as an input, v1 has no ownership input.",
+            "method. Model columns: how each model ranks these tenders in the full list; v2 and "
+            "v3 have the shared-owner indicator as an input, v1 has no ownership input.",
             "",
             "| Type | Tenders | Model | Recall top 10% | Median rank | AUC | Indicator fired "
             "| Rule: recall | Rule: precision |",

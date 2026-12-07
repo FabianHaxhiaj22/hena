@@ -302,3 +302,7 @@ def test_v2_uses_its_own_matching_indicators():
     assert v2["bid_rotation"] == ["bid_rotation"]
     assert v2["upheld_appeal_same_winner"] == ["upheld_appeal_same_winner"]
     assert v2["fake_competition"] == ["shared_owner_cobid"]
+
+
+def test_v3_uses_the_same_indicator_codes_as_v2():
+    assert evaluate.matching_flags("risk-3.0-abc") is evaluate.MATCHING_FLAGS_V2
