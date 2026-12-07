@@ -674,7 +674,8 @@ export function MethodologyPage() {
               Pragjet vijnë nga statistikat reale të kalibrimit (p.sh. fitues i përsëritur nga 21%, mediana reale,
               deri në 64%), nga standarde të botuara (<Term t="HHI" /> &gt; 0,25 «shumë i përqendruar», udhëzimet e
               OECD) ose nga arsyetimi i shkruar në kod. Asnjë prag nuk u zgjodh duke parë rezultatet e matjeve.
-              Faqja «Eksploro modelin» eksploron ende modelin e mëparshëm, v2.
+              Te faqja <Link to="/eksploro" className="link">Eksploro modelin</Link> mund t'i lëvizni këto pesha e
+              pragje, përforcimin dhe ekuilibrin e dy renditjeve, pa ndryshuar modelin.
             </p>
           </More>
           <More title="Kufizimet e modelit v3" id="kufizimet">

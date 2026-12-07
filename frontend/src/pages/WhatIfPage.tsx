@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FlaskConical, RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { StatTile } from "../components/charts";
 import { Alert, Note } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
@@ -10,32 +10,46 @@ import { cx } from "../components/ui/cx";
 import { PageLoader } from "../components/ui/Spinner";
 import { api, post } from "../lib/api";
 import { formatNumber, formatPercent } from "../lib/format";
+import { FAMILY_NAMES } from "../lib/method";
 import {
   changedFrom,
+  DEFAULT_WHATIF_MODEL,
+  formatBalance,
+  formatCorroboration,
   formatThreshold,
   formatWeight,
-  META_PATH,
+  frozenSettings,
+  metaPath,
   moveText,
+  presetSettings,
   RANK_PATH,
   requestBody,
   resetOne,
   sameSettings,
   slopeY,
   useDebounced,
-  v2Settings,
+  whatIfModelOf,
+  WHATIF_MODELS,
   type IndicatorSpec,
   type RankRow,
   type Settings,
   type WhatIfMeta,
+  type WhatIfModel,
   type WhatIfResult,
 } from "../lib/whatif";
 
-/** A labelled range input with the v2 value marked under the track. */
+const MODEL_NOTE: Record<WhatIfModel, string> = {
+  v3: "modeli i aplikacionit",
+  v2: "modeli i mëparshëm",
+};
+
+/** A labelled range input with the frozen model's value marked under the track. */
 function Slider({
   id,
   label,
   value,
-  v2,
+  frozen,
+  model,
   min,
   max,
   step,
@@ -45,15 +59,16 @@ function Slider({
   id: string;
   label: string;
   value: number;
-  v2: number;
+  frozen: number;
+  model: WhatIfModel;
   min: number;
   max: number;
   step: number;
   format: (v: number) => string;
   onChange: (v: number) => void;
 }) {
-  const changed = Math.abs(value - v2) > 1e-9;
-  const at = max > min ? ((v2 - min) / (max - min)) * 100 : 0;
+  const changed = Math.abs(value - frozen) > 1e-9;
+  const at = max > min ? ((frozen - min) / (max - min)) * 100 : 0;
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -62,7 +77,12 @@ function Slider({
         </label>
         <span className={cx("whitespace-nowrap", changed ? "font-bold text-text" : "text-muted")}>
           {format(value)}
-          {changed && <span className="font-normal text-muted"> (v2: {format(v2)})</span>}
+          {changed && (
+            <span className="font-normal text-muted">
+              {" "}
+              ({model}: {format(frozen)})
+            </span>
+          )}
         </span>
       </div>
       <div className="relative">
@@ -81,28 +101,43 @@ function Slider({
           className="pointer-events-none absolute -bottom-0.5 h-1.5 w-px bg-muted"
           style={{ left: `calc(${at}% + ${(0.5 - at / 100) * 16}px)` }}
           aria-hidden="true"
-          title="Vlera e v2"
+          title={`Vlera e ${model}`}
         />
       </div>
     </div>
   );
 }
 
+function ResetLink({ model, label, onClick }: { model: WhatIfModel; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="shrink-0 text-sm text-muted underline hover:text-text"
+      aria-label={`Kthe te ${model}: ${label}`}
+    >
+      si {model}
+    </button>
+  );
+}
+
 function IndicatorControl({
   spec,
   settings,
-  v2,
+  frozen,
+  model,
   fired,
   onChange,
 }: {
   spec: IndicatorSpec;
   settings: Settings;
-  v2: Settings;
+  frozen: Settings;
+  model: WhatIfModel;
   fired: number | undefined;
   onChange: (s: Settings) => void;
 }) {
   const t = spec.threshold;
-  const changed = changedFrom(settings, v2).includes(spec.code);
+  const changed = changedFrom(settings, frozen).includes(spec.code);
   const off = settings.weights[spec.code] === 0;
   return (
     <li className={cx("space-y-2 py-4", off && "opacity-70")}>
@@ -110,27 +145,26 @@ function IndicatorControl({
         <div className="min-w-0">
           <p className="font-semibold leading-snug">{spec.label}</p>
           <p className="text-sm text-muted">
+            {spec.family && (
+              <span className="mr-2 border border-border px-1.5 text-xs" title="Familja e provave">
+                {FAMILY_NAMES[spec.family] ?? spec.family}
+              </span>
+            )}
             {spec.network && <span className="mr-2 border border-border px-1.5 text-xs">rrjeti</span>}
-            {off ? "I fikur" : `Ndizet te ${formatNumber(fired ?? spec.fired_v2)} tenderë`}
-            {fired !== undefined && fired !== spec.fired_v2 && ` (v2: ${formatNumber(spec.fired_v2)})`}
+            {off ? "I fikur" : `Ndizet te ${formatNumber(fired ?? spec.fired_frozen)} tenderë`}
+            {fired !== undefined && fired !== spec.fired_frozen && ` (${model}: ${formatNumber(spec.fired_frozen)})`}
           </p>
         </div>
         {changed && (
-          <button
-            type="button"
-            onClick={() => onChange(resetOne(settings, v2, spec.code))}
-            className="shrink-0 text-sm text-muted underline hover:text-text"
-            aria-label={`Kthe te v2: ${spec.label}`}
-          >
-            si v2
-          </button>
+          <ResetLink model={model} label={spec.label} onClick={() => onChange(resetOne(settings, frozen, spec.code))} />
         )}
       </div>
       <Slider
         id={`w-${spec.code}`}
         label="Pesha"
         value={settings.weights[spec.code]!}
-        v2={v2.weights[spec.code]!}
+        frozen={frozen.weights[spec.code]!}
+        model={model}
         min={0}
         max={1}
         step={0.05}
@@ -143,11 +177,12 @@ function IndicatorControl({
             id={`t-${spec.code}`}
             label={`Pragu: ${t.name} ${t.op}`}
             value={settings.thresholds[spec.code]!}
-            v2={v2.thresholds[spec.code]!}
+            frozen={frozen.thresholds[spec.code]!}
+            model={model}
             min={t.min}
             max={t.max}
             step={t.step}
-            format={(v) => formatThreshold(v, t.unit)}
+            format={(v) => formatThreshold(v, t.unit, t.step)}
             onChange={(v) =>
               onChange({ ...settings, thresholds: { ...settings.thresholds, [spec.code]: v } })
             }
@@ -169,7 +204,7 @@ const LINE: Record<RankRow["status"], { cls: string; width: number; dash?: strin
   same: { cls: "stroke-chart-soft opacity-50", width: 1, label: "Pa ndryshim" },
 };
 
-/** Slope chart: v2 rank on the left, the exploration's rank on the right. */
+/** Slope chart: the frozen model's rank on the left, the exploration's rank on the right. */
 function RankChart({ result }: { result: WhatIfResult }) {
   const [hover, setHover] = useState<number | null>(null);
   const n = result.top_n;
@@ -246,7 +281,7 @@ function RankChart({ result }: { result: WhatIfResult }) {
               <g key={r.id} onMouseEnter={() => setHover(r.id)} onFocus={() => setHover(r.id)}>
                 <line
                   x1={x0}
-                  y1={y(r.rank_v2)}
+                  y1={y(r.rank_frozen)}
                   x2={x1}
                   y2={y(r.rank)}
                   className={active ? "stroke-text" : l.cls}
@@ -257,13 +292,13 @@ function RankChart({ result }: { result: WhatIfResult }) {
                 />
                 <line
                   x1={x0}
-                  y1={y(r.rank_v2)}
+                  y1={y(r.rank_frozen)}
                   x2={x1}
                   y2={y(r.rank)}
                   stroke="transparent"
                   strokeWidth={10}
                 >
-                  <title>{`${r.title ?? r.key}: #${r.rank_v2} → #${r.rank}`}</title>
+                  <title>{`${r.title ?? r.key}: #${r.rank_frozen} → #${r.rank}`}</title>
                 </line>
               </g>
             );
@@ -272,7 +307,7 @@ function RankChart({ result }: { result: WhatIfResult }) {
           <line x1={x1} x2={x1} y1={6} y2={H - 6} className="stroke-rule" strokeWidth={1.5} />
         </svg>
         <div className="mt-1 flex justify-between text-sm font-semibold">
-          <span>Modeli v2 (i ngrirë)</span>
+          <span>Modeli {result.model} (i ngrirë)</span>
           <span>Eksplorimi</span>
         </div>
         <p className="min-h-[3rem] pt-2 text-sm" aria-live="polite">
@@ -281,8 +316,8 @@ function RankChart({ result }: { result: WhatIfResult }) {
               <span className="font-semibold">{h.title ?? h.key}</span>
               <span className="text-muted">
                 {" "}
-                · #{formatNumber(h.rank_v2)} → #{formatNumber(h.rank)} · {moveText(h, n)} · pikët{" "}
-                {formatNumber(h.score_v2, 1)} → {formatNumber(h.score, 1)}
+                · #{formatNumber(h.rank_frozen)} → #{formatNumber(h.rank)} · {moveText(h, n)} · pikët{" "}
+                {formatNumber(h.score_frozen, 1)} → {formatNumber(h.score, 1)}
               </span>
             </>
           ) : (
@@ -309,7 +344,17 @@ function MoveCell({ r, n }: { r: RankRow; n: number }) {
   );
 }
 
-function RankTable({ rows, n, caption }: { rows: RankRow[]; n: number; caption: string }) {
+function RankTable({
+  rows,
+  n,
+  caption,
+  model,
+}: {
+  rows: RankRow[];
+  n: number;
+  caption: string;
+  model: WhatIfModel;
+}) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[40rem] text-left text-base">
@@ -317,17 +362,17 @@ function RankTable({ rows, n, caption }: { rows: RankRow[]; n: number; caption: 
         <thead className="border-b-2 border-rule text-sm text-muted">
           <tr>
             <th className="py-2.5 pr-4 font-semibold whitespace-nowrap">Renditja provë</th>
-            <th className="py-2.5 pr-4 font-semibold whitespace-nowrap">Në v2</th>
+            <th className="py-2.5 pr-4 font-semibold whitespace-nowrap">Në {model}</th>
             <th className="py-2.5 pr-4 font-semibold whitespace-nowrap">Lëvizja</th>
             <th className="py-2.5 pr-4 font-semibold whitespace-nowrap">Tenderi</th>
-            <th className="py-2.5 pr-4 text-right font-semibold">Pikët v2 → provë</th>
+            <th className="py-2.5 pr-4 text-right font-semibold">Pikët {model} → provë</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
           {rows.map((r) => (
             <tr key={r.id}>
               <td className="py-2.5 pr-4 font-bold">#{formatNumber(r.rank)}</td>
-              <td className="py-2.5 pr-4 text-muted">#{formatNumber(r.rank_v2)}</td>
+              <td className="py-2.5 pr-4 text-muted">#{formatNumber(r.rank_frozen)}</td>
               <td className="py-2.5 pr-4">
                 <MoveCell r={r} n={n} />
               </td>
@@ -341,7 +386,7 @@ function RankTable({ rows, n, caption }: { rows: RankRow[]; n: number; caption: 
                 </span>
               </td>
               <td className="py-2.5 pr-4 text-right whitespace-nowrap">
-                <span className="text-muted">{formatNumber(r.score_v2, 1)}</span> →{" "}
+                <span className="text-muted">{formatNumber(r.score_frozen, 1)}</span> →{" "}
                 <span className="font-semibold">{formatNumber(r.score, 1)}</span>
               </td>
             </tr>
@@ -359,7 +404,7 @@ function Results({ result, fetching }: { result: WhatIfResult; fetching: boolean
     <div className={cx("space-y-6 transition-opacity", fetching && "opacity-80")}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-xl font-extrabold tracking-tight">
-          {result.is_v2 ? "Njësoj si modeli v2" : `${n} të parët në renditjen provë`}
+          {result.is_frozen ? `Njësoj si modeli ${result.model}` : `${n} të parët në renditjen provë`}
         </h2>
         <span className="inline-flex items-center gap-1.5 border border-rule px-2 py-0.5 text-xs font-bold tracking-wide uppercase">
           <FlaskConical className="size-3.5" aria-hidden="true" /> Eksplorim, nuk ruhet
@@ -374,13 +419,13 @@ function Results({ result, fetching }: { result: WhatIfResult; fetching: boolean
           hint={`${formatNumber(s.up)} lart, ${formatNumber(s.down)} poshtë`}
         />
         <StatTile
-          label="Ngjashmëria me v2"
+          label={`Ngjashmëria me ${result.model}`}
           value={formatNumber(s.spearman, 2)}
           hint="Spearman, e gjithë renditja"
         />
       </div>
       <p className="text-sm text-muted">
-        Rrezik i lartë (≥ 90): {formatNumber(s.high)} tenderë (v2: {formatNumber(s.high_v2)});{" "}
+        Rrezik i lartë (≥ 90): {formatNumber(s.high)} tenderë ({result.model}: {formatNumber(s.high_frozen)});{" "}
         {formatNumber(s.high_entered)} hynë, {formatNumber(s.high_left)} dolën. Pikët ndryshuan te{" "}
         {formatNumber(s.scores_changed)} nga {formatNumber(result.n_tenders)} tenderë (
         {formatPercent(s.scores_changed / Math.max(1, result.n_tenders))}).
@@ -390,16 +435,144 @@ function Results({ result, fetching }: { result: WhatIfResult; fetching: boolean
   );
 }
 
-export function WhatIfPage() {
-  const meta = useQuery({ queryKey: ["whatif", "meta"], queryFn: () => api<WhatIfMeta>(META_PATH) });
-  const v2 = useMemo(() => (meta.data ? v2Settings(meta.data) : null), [meta.data]);
+/** v3 / v2: which frozen model the page explores. Kept in the URL (?model=v2). */
+function ModelSwitch({ model }: { model: WhatIfModel }) {
+  const [sp, setSp] = useSearchParams();
+  const choose = (m: WhatIfModel) => {
+    const next = new URLSearchParams(sp);
+    if (m === DEFAULT_WHATIF_MODEL) next.delete("model");
+    else next.set("model", m);
+    setSp(next);
+  };
+  return (
+    <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <legend className="sr-only">Modeli që eksplorohet</legend>
+      <span className="text-sm font-semibold text-muted" aria-hidden="true">
+        Modeli
+      </span>
+      <div className="inline-flex border border-rule">
+        {WHATIF_MODELS.map((m, k) => (
+          <label
+            key={m}
+            title={MODEL_NOTE[m]}
+            className={cx(
+              "relative flex h-9 cursor-pointer items-center px-3 text-sm transition-colors duration-200",
+              "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2",
+              k > 0 && "border-l border-rule",
+              model === m ? "bg-primary text-primary-fg" : "bg-surface hover:bg-surface-2",
+            )}
+          >
+            <input
+              type="radio"
+              name="whatif-model"
+              value={m}
+              checked={model === m}
+              onChange={() => choose(m)}
+              aria-label={`Modeli ${m} · ${MODEL_NOTE[m]}`}
+              className="sr-only"
+            />
+            <span className="font-bold" aria-hidden="true">
+              Modeli {m}
+            </span>
+          </label>
+        ))}
+      </div>
+      {model !== DEFAULT_WHATIF_MODEL && (
+        <Note tip="Faqet e tjera, eksporti CSV dhe dosjet PDF tregojnë modelin e aplikacionit (v3).">
+          Eksploron modelin e mëparshëm, v2.
+        </Note>
+      )}
+    </fieldset>
+  );
+}
+
+/** v3 only: how the families of evidence and the two ranks are combined. */
+function CombineControls({
+  meta,
+  settings,
+  frozen,
+  onChange,
+}: {
+  meta: WhatIfMeta;
+  settings: Settings;
+  frozen: Settings;
+  onChange: (s: Settings) => void;
+}) {
+  const c = meta.corroboration;
+  const o = meta.overall_weight;
+  if (!c || !o || settings.corroboration === undefined || settings.overall_weight === undefined) return null;
+  const changed = changedFrom(settings, frozen);
+  return (
+    <div className="space-y-4 border-b border-border py-4">
+      <div className="space-y-2">
+        <div className="flex items-start justify-between gap-3">
+          <p className="font-semibold leading-snug">Prova nga një familje tjetër</p>
+          {changed.includes("corroboration") && (
+            <ResetLink
+              model={meta.model}
+              label="Prova nga një familje tjetër"
+              onClick={() => onChange(resetOne(settings, frozen, "corroboration"))}
+            />
+          )}
+        </div>
+        <Slider
+          id="corroboration"
+          label="Sa vlen çdo familje pas më të fortës"
+          value={settings.corroboration}
+          frozen={frozen.corroboration!}
+          model={meta.model}
+          min={c.min}
+          max={c.max}
+          step={c.step}
+          format={formatCorroboration}
+          onChange={(v) => onChange({ ...settings, corroboration: v })}
+        />
+        <p className="text-xs text-muted">
+          Një mekanizëm i dytë i pavarur (p.sh. konkurrenca dhe copëzimi) vlen ×2 te v3. Me ×1 provat thjesht mblidhen,
+          si te v2. Konteksti i blerësit nuk përforcon kurrë.
+        </p>
+      </div>
+      <div className="space-y-2">
+        <div className="flex items-start justify-between gap-3">
+          <p className="font-semibold leading-snug">Renditja e përgjithshme dhe nënsektori</p>
+          {changed.includes("overall") && (
+            <ResetLink
+              model={meta.model}
+              label="Renditja e përgjithshme dhe nënsektori"
+              onClick={() => onChange(resetOne(settings, frozen, "overall"))}
+            />
+          )}
+        </div>
+        <Slider
+          id="overall"
+          label="E përgjithshme / brenda nënsektorit"
+          value={settings.overall_weight}
+          frozen={frozen.overall_weight!}
+          model={meta.model}
+          min={o.min}
+          max={o.max}
+          step={o.step}
+          format={formatBalance}
+          onChange={(v) => onChange({ ...settings, overall_weight: v })}
+        />
+        <p className="text-xs text-muted">
+          0% = tenderi krahasohet vetëm me nënsektorin e vet, si te v2. 100% = vetëm me gjithë listën.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Explorer({ model }: { model: WhatIfModel }) {
+  const meta = useQuery({ queryKey: ["whatif", "meta", model], queryFn: () => api<WhatIfMeta>(metaPath(model)) });
+  const frozen = useMemo(() => (meta.data ? frozenSettings(meta.data) : null), [meta.data]);
   const [edited, setEdited] = useState<Settings | null>(null);
-  const settings = edited ?? v2;
+  const settings = edited ?? frozen;
   const debounced = useDebounced(settings, 120);
   const rank = useQuery({
-    queryKey: ["whatif", "rank", debounced],
-    queryFn: () => post<WhatIfResult>(RANK_PATH, requestBody(debounced!)),
-    enabled: debounced !== null,
+    queryKey: ["whatif", "rank", model, debounced],
+    queryFn: () => post<WhatIfResult>(RANK_PATH, requestBody(debounced!, model)),
+    enabled: debounced !== null && !!meta.data?.base_version,
     placeholderData: keepPreviousData,
     staleTime: Infinity,
   });
@@ -407,39 +580,16 @@ export function WhatIfPage() {
   if (meta.isPending) return <PageLoader />;
   if (meta.isError) return <Alert tone="danger">{meta.error.message}</Alert>;
   const m = meta.data;
-  if (!v2 || !settings) return null;
-  const isV2 = sameSettings(settings, v2);
-  const changed = changedFrom(settings, v2);
-  const preset = m.presets.find((p) => sameSettings(settings, p));
+  if (!frozen || !settings) return null;
+  if (!m.base_version) return <Alert tone="info">Modeli {model} nuk është llogaritur ende.</Alert>;
+  const isFrozen = sameSettings(settings, frozen);
+  const changed = changedFrom(settings, frozen);
+  const preset = m.presets.find((p) => sameSettings(settings, presetSettings(p)));
   const reset = () => setEdited(null);
   const result = rank.data;
 
   return (
-    <div className="space-y-8">
-      <PageHeader
-        kicker={
-          <span className="inline-flex items-center gap-1.5">
-            <FlaskConical className="size-4" aria-hidden="true" /> Eksplorim · nuk ndryshon modelin
-          </span>
-        }
-        title="Eksploro modelin"
-      >
-        Lëvizni rrëshqitësit dhe shikoni cilët tenderë hyjnë ose dalin nga {m.top_n} të parët.
-      </PageHeader>
-
-      <div className="-mt-4" data-testid="previous-model-note">
-        <Note
-          tip={
-            <>
-              {m.notice} Faqet e tjera, eksporti CSV dhe dosjet PDF tregojnë modelin e aplikacionit (v3). Pyjet
-              (Isolation Forest) nuk stërviten përsëri: llogaritja përdor vlerat e ruajtura të treguesve.
-            </>
-          }
-        >
-          Kjo është një renditje provë, jo rezultati i modelit. Eksploron modelin e mëparshëm, v2.
-        </Note>
-      </div>
-
+    <>
       <div
         className="sticky top-16 z-20 -mx-2 flex items-center justify-between gap-x-4 border-b border-rule bg-bg px-2 py-2"
         role="status"
@@ -448,11 +598,11 @@ export function WhatIfPage() {
           <FlaskConical className="size-4 shrink-0" aria-hidden="true" />
           <span className="font-bold">Eksplorim, nuk ruhet.</span>
           <span className="hidden text-muted sm:inline">
-            {isV2
-              ? "Cilësimet janë ato të modelit v2."
-              : `${changed.length === 1 ? "1 ndryshim" : `${changed.length} ndryshime`} nga v2${preset ? ` (${preset.label})` : ""}.`}
+            {isFrozen
+              ? `Cilësimet janë ato të modelit ${model}.`
+              : `${changed.length === 1 ? "1 ndryshim" : `${changed.length} ndryshime`} nga ${model}${preset ? ` (${preset.label})` : ""}.`}
           </span>
-          {result && !result.is_v2 && (
+          {result && !result.is_frozen && (
             <span className="text-muted">
               {result.top_n} të parët: {formatNumber(result.summary.entered)} hynë,{" "}
               {formatNumber(result.summary.left)} dolën.
@@ -460,8 +610,8 @@ export function WhatIfPage() {
           )}
           {rank.isFetching && <span className="text-muted">Duke llogaritur…</span>}
         </p>
-        <Button variant="secondary" size="sm" onClick={reset} disabled={isV2} className="shrink-0">
-          <RotateCcw className="size-4" aria-hidden="true" /> Kthehu te v2
+        <Button variant="secondary" size="sm" onClick={reset} disabled={isFrozen} className="shrink-0">
+          <RotateCcw className="size-4" aria-hidden="true" /> Kthehu te {model}
         </Button>
       </div>
 
@@ -469,7 +619,7 @@ export function WhatIfPage() {
         <h2 id="shabllonet" className="text-lg font-bold">
           Krahasim i shpejtë
         </h2>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className={cx("grid gap-3 sm:grid-cols-2", m.presets.length === 4 ? "xl:grid-cols-4" : "lg:grid-cols-3")}>
           {m.presets.map((p) => {
             const on = preset?.code === p.code;
             return (
@@ -477,13 +627,7 @@ export function WhatIfPage() {
                 key={p.code}
                 type="button"
                 aria-pressed={on}
-                onClick={() =>
-                  setEdited(
-                    p.code === "v2"
-                      ? null
-                      : { weights: { ...p.weights }, thresholds: { ...p.thresholds }, anomaly_weight: p.anomaly_weight },
-                  )
-                }
+                onClick={() => setEdited(p.code === model ? null : presetSettings(p))}
                 className={cx(
                   "border px-4 py-3 text-left transition-colors",
                   on ? "border-rule bg-surface-2 shadow-[inset_0_-3px_0_var(--c-rule)]" : "border-border bg-surface hover:bg-surface-2",
@@ -505,7 +649,8 @@ export function WhatIfPage() {
               id="w-anomaly"
               label="Pesha e Isolation Forest"
               value={settings.anomaly_weight}
-              v2={v2.anomaly_weight}
+              frozen={frozen.anomaly_weight}
+              model={model}
               min={0}
               max={1}
               step={0.05}
@@ -518,13 +663,15 @@ export function WhatIfPage() {
               stërvitje të re).
             </p>
           </div>
+          <CombineControls meta={m} settings={settings} frozen={frozen} onChange={setEdited} />
           <ul className="divide-y divide-border">
             {m.indicators.map((spec) => (
               <IndicatorControl
                 key={spec.code}
                 spec={spec}
                 settings={settings}
-                v2={v2}
+                frozen={frozen}
+                model={model}
                 fired={result?.fired[spec.code]}
                 onChange={setEdited}
               />
@@ -559,11 +706,12 @@ export function WhatIfPage() {
                     rows={result.top.filter((r) => r.status === "entered")}
                     n={result.top_n}
                     caption="Tenderët që hynë"
+                    model={result.model}
                   />
                 </div>
                 <div>
                   <h3 className="mb-2 text-lg font-bold">Dolën ({formatNumber(result.left.length)})</h3>
-                  <RankTable rows={result.left} n={result.top_n} caption="Tenderët që dolën" />
+                  <RankTable rows={result.left} n={result.top_n} caption="Tenderët që dolën" model={result.model} />
                 </div>
               </div>
             )}
@@ -574,7 +722,7 @@ export function WhatIfPage() {
               title={`${result.top_n} të parët, renditja provë`}
               description="Renditja sipas pikëve provë; kur pikët janë të barabarta, sipas kodit të tenderit, si në listën e tenderëve."
             />
-            <RankTable rows={result.top} n={result.top_n} caption="Renditja provë" />
+            <RankTable rows={result.top} n={result.top_n} caption="Renditja provë" model={result.model} />
           </section>
           <p className="text-sm text-muted">
             Llogaritur nga vlerat e ruajtura të modelit {result.base_version}. Për mënyrën si llogaritet,
@@ -582,6 +730,43 @@ export function WhatIfPage() {
           </p>
         </>
       )}
+    </>
+  );
+}
+
+export function WhatIfPage() {
+  const [sp] = useSearchParams();
+  const model = whatIfModelOf(sp);
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        kicker={
+          <span className="inline-flex items-center gap-1.5">
+            <FlaskConical className="size-4" aria-hidden="true" /> Eksplorim · nuk ndryshon modelin
+          </span>
+        }
+        title="Eksploro modelin"
+      >
+        Lëvizni rrëshqitësit dhe shikoni cilët tenderë hyjnë ose dalin nga 50 të parët.
+      </PageHeader>
+
+      <div className="-mt-4 space-y-3">
+        <ModelSwitch model={model} />
+        <div data-testid="exploration-note">
+          <Note
+            tip={
+              <>
+                Pikët e modelit {model} (i ngrirë) nuk ndryshojnë dhe asgjë nuk ruhet. Pyjet (Isolation Forest) nuk
+                stërviten përsëri: llogaritja përdor vlerat e ruajtura të treguesve.
+              </>
+            }
+          >
+            Kjo është një renditje provë, jo rezultati i modelit.
+          </Note>
+        </div>
+      </div>
+
+      <Explorer key={model} model={model} />
     </div>
   );
 }

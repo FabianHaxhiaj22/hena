@@ -2,9 +2,12 @@ import { useEffect, useState } from "react";
 import { formatNumber } from "./format";
 
 /**
- * "Eksploro modelin": what-if exploration of risk model v2. The server re-ranks the
- * tenders from the stored v2 values; nothing is stored and the v2 scores never change.
+ * "Eksploro modelin": what-if exploration of risk model v3 (the app's model, default) or
+ * v2 (?model=v2). The server re-ranks the tenders from the frozen model's stored values;
+ * nothing is stored and the frozen scores never change.
  */
+
+export type WhatIfModel = "v3" | "v2";
 
 export type Unit = "count" | "percent" | "p" | "decimal";
 
@@ -24,8 +27,10 @@ export interface IndicatorSpec {
   code: string;
   label: string;
   weight: number;
-  fired_v2: number;
+  fired_frozen: number;
   network: boolean;
+  /** v3: the family of evidence the indicator belongs to. */
+  family: string | null;
   threshold: ThresholdSpec | null;
 }
 
@@ -33,6 +38,17 @@ export interface Settings {
   weights: Record<string, number>;
   thresholds: Record<string, number>;
   anomaly_weight: number;
+  /** v3 only: how much more each further family of evidence counts (1 = double). */
+  corroboration?: number;
+  /** v3 only: weight of the overall rank; the rest is the rank within the subsector. */
+  overall_weight?: number;
+}
+
+export interface RangeSpec {
+  default: number;
+  min: number;
+  max: number;
+  step: number;
 }
 
 export interface Preset extends Settings {
@@ -45,12 +61,15 @@ export interface WhatIfMeta {
   exploration: true;
   stored: false;
   notice: string;
+  model: WhatIfModel;
   base_version: string | null;
   n_tenders: number;
   top_n: number;
   anomaly_weight: number;
   indicators: IndicatorSpec[];
   presets: Preset[];
+  corroboration?: RangeSpec;
+  overall_weight?: RangeSpec;
 }
 
 export type Status = "entered" | "up" | "down" | "same" | "left";
@@ -60,11 +79,11 @@ export interface RankRow {
   key: string;
   title: string | null;
   subsector: string | null;
-  score_v2: number;
+  score_frozen: number;
   score: number;
-  rank_v2: number;
+  rank_frozen: number;
   rank: number;
-  /** rank_v2 − rank: positive moved up. */
+  /** rank_frozen − rank: positive moved up. */
   move: number;
   status: Status;
 }
@@ -73,8 +92,9 @@ export interface WhatIfResult {
   exploration: true;
   stored: false;
   notice: string;
+  model: WhatIfModel;
   base_version: string;
-  is_v2: boolean;
+  is_frozen: boolean;
   changed: string[];
   n_tenders: number;
   top_n: number;
@@ -85,32 +105,57 @@ export interface WhatIfResult {
     down: number;
     same: number;
     scores_changed: number;
-    high_v2: number;
+    high_frozen: number;
     high: number;
     high_entered: number;
     high_left: number;
     spearman: number;
   };
   fired: Record<string, number>;
-  fired_v2: Record<string, number>;
+  fired_frozen: Record<string, number>;
   top: RankRow[];
   left: RankRow[];
 }
 
-export const META_PATH = "/api/whatif/meta";
+export const WHATIF_MODELS: WhatIfModel[] = ["v3", "v2"];
+export const DEFAULT_WHATIF_MODEL: WhatIfModel = "v3";
 export const RANK_PATH = "/api/whatif/rank";
 
-/** The frozen v2 settings, read from the meta. */
-export function v2Settings(meta: WhatIfMeta): Settings {
-  const v2 = meta.presets.find((p) => p.code === "v2");
-  if (v2) return { weights: { ...v2.weights }, thresholds: { ...v2.thresholds }, anomaly_weight: v2.anomaly_weight };
-  return {
+export function metaPath(model: WhatIfModel): string {
+  return model === DEFAULT_WHATIF_MODEL ? "/api/whatif/meta" : `/api/whatif/meta?model=${model}`;
+}
+
+/** The model chosen in the URL: v3 unless ?model=v2. */
+export function whatIfModelOf(sp: URLSearchParams): WhatIfModel {
+  return sp.get("model") === "v2" ? "v2" : DEFAULT_WHATIF_MODEL;
+}
+
+/** Only the knobs a model has: the v3-only ones are dropped for v2. */
+function pick(s: Settings): Settings {
+  const out: Settings = { weights: { ...s.weights }, thresholds: { ...s.thresholds }, anomaly_weight: s.anomaly_weight };
+  if (s.corroboration !== undefined && s.corroboration !== null) out.corroboration = s.corroboration;
+  if (s.overall_weight !== undefined && s.overall_weight !== null) out.overall_weight = s.overall_weight;
+  return out;
+}
+
+/** The frozen model's settings, read from the meta. */
+export function frozenSettings(meta: WhatIfMeta): Settings {
+  const frozen = meta.presets.find((p) => p.code === meta.model);
+  if (frozen) return pick(frozen);
+  return pick({
     weights: Object.fromEntries(meta.indicators.map((i) => [i.code, i.weight])),
     thresholds: Object.fromEntries(
       meta.indicators.filter((i) => i.threshold).map((i) => [i.code, i.threshold!.default]),
     ),
     anomaly_weight: meta.anomaly_weight,
-  };
+    corroboration: meta.corroboration?.default,
+    overall_weight: meta.overall_weight?.default,
+  });
+}
+
+/** A preset's settings, without its code and labels. */
+export function presetSettings(p: Preset): Settings {
+  return pick(p);
 }
 
 const close = (a: number | undefined, b: number | undefined) =>
@@ -122,45 +167,76 @@ export function sameSettings(a: Settings, b: Settings): boolean {
   for (const k of keys(a.weights, b.weights)) if (!close(a.weights[k], b.weights[k])) return false;
   for (const k of keys(a.thresholds, b.thresholds))
     if (!close(a.thresholds[k], b.thresholds[k])) return false;
+  if (!sameOptional(a.corroboration, b.corroboration)) return false;
+  if (!sameOptional(a.overall_weight, b.overall_weight)) return false;
   return close(a.anomaly_weight, b.anomaly_weight);
 }
 
-/** Which knobs differ from the reference: indicator codes, plus "anomaly". */
+const sameOptional = (a: number | undefined, b: number | undefined) =>
+  (a === undefined && b === undefined) || close(a, b);
+
+/** Which knobs differ from the reference: indicator codes, plus "anomaly", and for v3
+ * "corroboration" and "overall". */
 export function changedFrom(s: Settings, ref: Settings): string[] {
   const out = new Set<string>();
   for (const k of Object.keys(ref.weights)) if (!close(s.weights[k], ref.weights[k])) out.add(k);
   for (const k of Object.keys(ref.thresholds))
     if (!close(s.thresholds[k], ref.thresholds[k])) out.add(k);
   if (!close(s.anomaly_weight, ref.anomaly_weight)) out.add("anomaly");
+  if (!sameOptional(s.corroboration, ref.corroboration)) out.add("corroboration");
+  if (!sameOptional(s.overall_weight, ref.overall_weight)) out.add("overall");
   return [...out];
 }
 
-/** The settings of one indicator put back to v2, the others kept. */
+/** The settings of one knob put back to the frozen model, the others kept. */
 export function resetOne(s: Settings, ref: Settings, code: string): Settings {
   if (code === "anomaly") return { ...s, anomaly_weight: ref.anomaly_weight };
+  if (code === "corroboration") return { ...s, corroboration: ref.corroboration };
+  if (code === "overall") return { ...s, overall_weight: ref.overall_weight };
   const thresholds = { ...s.thresholds };
   if (code in ref.thresholds) thresholds[code] = ref.thresholds[code]!;
   return { ...s, weights: { ...s.weights, [code]: ref.weights[code]! }, thresholds };
 }
 
+export interface RankBody extends Settings {
+  model: WhatIfModel;
+}
+
 /** Body for /api/whatif/rank, rounded so slider float noise never reaches the server. */
-export function requestBody(s: Settings): Settings {
+export function requestBody(s: Settings, model: WhatIfModel = DEFAULT_WHATIF_MODEL): RankBody {
   const r = (v: number) => Math.round(v * 1e6) / 1e6;
-  return {
+  const body: RankBody = {
+    model,
     weights: Object.fromEntries(Object.entries(s.weights).map(([k, v]) => [k, r(v)])),
     thresholds: Object.fromEntries(Object.entries(s.thresholds).map(([k, v]) => [k, r(v)])),
     anomaly_weight: r(s.anomaly_weight),
   };
+  if (model === "v3") {
+    if (s.corroboration !== undefined) body.corroboration = r(s.corroboration);
+    if (s.overall_weight !== undefined) body.overall_weight = r(s.overall_weight);
+  }
+  return body;
 }
 
-/** A threshold value in words: "98,5%", "3", "0,10". */
-export function formatThreshold(v: number, unit: Unit): string {
+/** A threshold value in words: "98,5%", "3", "0,10", "0,005". Small steps get 3 decimals. */
+export function formatThreshold(v: number, unit: Unit, step?: number): string {
   if (unit === "percent") {
     const pct = Math.round(v * 1000) / 10;
     return `${formatNumber(pct, Number.isInteger(pct) ? 0 : 1)}%`;
   }
   if (unit === "count") return formatNumber(v);
-  return formatNumber(v, 2);
+  return formatNumber(v, step !== undefined && step < 0.01 ? 3 : 2);
+}
+
+/** v3's corroboration as the factor a further family counts: 1 → "×2". */
+export function formatCorroboration(c: number): string {
+  return `×${formatNumber(1 + c, 1)}`;
+}
+
+/** v3's balance of the two ranks: 0.5 → "50% / 50%" (overall / within the subsector). */
+export function formatBalance(overall: number): string {
+  const o = Math.round(overall * 100);
+  return `${o}% / ${100 - o}%`;
 }
 
 export function formatWeight(v: number): string {
@@ -169,7 +245,7 @@ export function formatWeight(v: number): string {
 
 /** How a tender moved: "▲ 12", "▼ 3", "hyri nga #312", "doli në #75", "pa ndryshim". */
 export function moveText(r: RankRow, topN: number): string {
-  if (r.status === "entered") return `hyri nga #${formatNumber(r.rank_v2)}`;
+  if (r.status === "entered") return `hyri nga #${formatNumber(r.rank_frozen)}`;
   if (r.status === "left") return `doli në #${formatNumber(r.rank)}`;
   if (r.move > 0) return `▲ ${formatNumber(r.move)}`;
   if (r.move < 0) return `▼ ${formatNumber(-r.move)}`;
@@ -187,7 +263,7 @@ export function useDebounced<T>(value: T, ms: number): T {
 }
 
 /**
- * Geometry of the rank-change chart: one line per tender in either top N, from its v2
+ * Geometry of the rank-change chart: one line per tender in either top N, from its frozen
  * rank (left) to its new rank (right). Ranks past N sit on one "> N" row, a little below #N.
  */
 export function slopeY(rank: number, topN: number, height: number, pad = 10): number {
