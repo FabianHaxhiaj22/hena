@@ -14,6 +14,7 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { TenderDetailPage } from "./pages/TenderDetailPage";
 import { TendersPage } from "./pages/TendersPage";
 import { AdminUsersPage } from "./pages/UsersPage";
+import { WhatIfPage } from "./pages/WhatIfPage";
 
 export const routes: RouteObject[] = [
   { path: "/hyr", element: <LoginPage /> },
@@ -31,6 +32,7 @@ export const routes: RouteObject[] = [
       { path: "rrjeti", element: <NetworkPage /> },
       { path: "vleresimet", element: <FeedbackPage /> },
       { path: "admin/perdoruesit", element: <AdminUsersPage /> },
+      { path: "eksploro", element: <WhatIfPage /> },
       { path: "metodologjia", element: <MethodologyPage /> },
       { path: "rreth-nesh", element: <AboutPage /> },
       { path: "llogaria", element: <AccountPage /> },

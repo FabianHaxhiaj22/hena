@@ -10,6 +10,7 @@ export const NAV: NavItem[] = [
   { to: "/tenderet", label: "Tenderët" },
   { to: "/institucionet", label: "Institucionet" },
   { to: "/rrjeti", label: "Rrjeti" },
+  { to: "/eksploro", label: "Eksploro modelin" },
   { to: "/metodologjia", label: "Metodologjia" },
   { to: "/rreth-nesh", label: "Rreth nesh" },
 ];
