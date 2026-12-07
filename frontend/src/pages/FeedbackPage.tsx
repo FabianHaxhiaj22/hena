@@ -6,6 +6,7 @@ import { FlagChips, RiskLevel } from "../components/RiskLevel";
 import { Term } from "../components/Term";
 import { Alert, EmptyState, Note } from "../components/ui/Alert";
 import { PageHeader, SectionHead } from "../components/ui/Card";
+import { cx } from "../components/ui/cx";
 import { PageLoader, SkeletonLines } from "../components/ui/Spinner";
 import { RequireRole } from "../layout/guards";
 import { api } from "../lib/api";
@@ -121,13 +122,43 @@ function ModelComparison({ s }: { s: FeedbackSummary }) {
         id="modeli"
         title="Analistët dhe modeli"
       />
-      {top && (
-        <p className="mb-6 max-w-measure font-serif text-xl leading-relaxed">
-          Nga {top.k} tenderët me rezultatin më të lartë, analistët kanë vlerësuar {formatNumber(top.labelled)} dhe
-          kanë konfirmuar {formatNumber(top.confirmed)} si të dyshimtë
-          {top.false_alarm > 0 ? `; ${formatNumber(top.false_alarm)} ishin alarme të rreme` : ""}.
-        </p>
-      )}
+      {/* The headline sentence and the three figures share a row on wide screens; the table
+          with the breakdown runs under both. */}
+      <div className={cx("mb-8 grid gap-x-14 gap-y-8", top && "xl:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]")}>
+        {top && (
+          <p className="max-w-measure font-serif text-xl leading-relaxed">
+            Nga {top.k} tenderët me rezultatin më të lartë, analistët kanë vlerësuar {formatNumber(top.labelled)} dhe
+            kanë konfirmuar {formatNumber(top.confirmed)} si të dyshimtë
+            {top.false_alarm > 0 ? `; ${formatNumber(top.false_alarm)} ishin alarme të rreme` : ""}.
+          </p>
+        )}
+        <div className="space-y-4">
+          <div className="grid gap-6 sm:grid-cols-3">
+            <StatTile
+              label="Rezultati mesatar, të konfirmuarit"
+              value={sep.mean_confirmed === null ? MISSING : formatNumber(sep.mean_confirmed, 0)}
+              hint={`${formatNumber(sep.n_confirmed)} tenderë`}
+            />
+            <StatTile
+              label="Rezultati mesatar, alarmet e rreme"
+              value={sep.mean_false_alarm === null ? MISSING : formatNumber(sep.mean_false_alarm, 0)}
+              hint={`${formatNumber(sep.n_false_alarm)} tenderë`}
+            />
+            <StatTile
+              label={
+                <>
+                  <Term t="AUC" /> mbi tenderët e vlerësuar
+                </>
+              }
+              value={sep.auc === null ? MISSING : formatNumber(sep.auc, 2)}
+              hint="Sa shpesh një tender i konfirmuar ka rezultat më të lartë se një alarm i rremë."
+            />
+          </div>
+          <Note tip="Tenderët e vlerësuar nuk janë zgjedhur rastësisht: shumë vijnë nga «Shqyrto më pas».">
+            Si pajtohen analistët me modelin, jo saktësinë e modelit.
+          </Note>
+        </div>
+      </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[36rem] text-left text-base">
           <thead className="border-b-2 border-rule text-sm text-muted">
@@ -167,33 +198,6 @@ function ModelComparison({ s }: { s: FeedbackSummary }) {
         tip="Për çdo tender vlen mendimi i shumicës së analistëve; kur ndahen në mënyrë të barabartë, tenderi numërohet si i paqartë."
       >
         «Konfirmuar» = e konfirmuar / (e konfirmuar + alarm i rremë).
-      </Note>
-      <div className="mt-8 grid gap-6 sm:grid-cols-3">
-        <StatTile
-          label="Rezultati mesatar, të konfirmuarit"
-          value={sep.mean_confirmed === null ? MISSING : formatNumber(sep.mean_confirmed, 0)}
-          hint={`${formatNumber(sep.n_confirmed)} tenderë`}
-        />
-        <StatTile
-          label="Rezultati mesatar, alarmet e rreme"
-          value={sep.mean_false_alarm === null ? MISSING : formatNumber(sep.mean_false_alarm, 0)}
-          hint={`${formatNumber(sep.n_false_alarm)} tenderë`}
-        />
-        <StatTile
-          label={
-            <>
-              <Term t="AUC" /> mbi tenderët e vlerësuar
-            </>
-          }
-          value={sep.auc === null ? MISSING : formatNumber(sep.auc, 2)}
-          hint="Sa shpesh një tender i konfirmuar ka rezultat më të lartë se një alarm i rremë."
-        />
-      </div>
-      <Note
-        className="mt-6"
-        tip="Tenderët e vlerësuar nuk janë zgjedhur rastësisht: shumë vijnë nga «Shqyrto më pas»."
-      >
-        Si pajtohen analistët me modelin, jo saktësinë e modelit.
       </Note>
     </section>
   );
@@ -298,18 +302,21 @@ function Summary() {
       {t.labels > 0 && (
         <>
           <ModelComparison s={s} />
-          <Agreement s={s} />
-          <section aria-labelledby="kush">
-            <SectionHead id="kush" title="Kush ka vlerësuar" as="h3" thin />
-            <ul className="flex flex-wrap gap-x-8 gap-y-2 text-base">
-              {s.labelers.map((u) => (
-                <li key={u.id}>
-                  <span className="font-semibold">{u.name}</span>{" "}
-                  <span className="text-muted">· {formatNumber(u.labels)} vlerësime</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          {/* Agreement is the main story, who labelled is its sidebar: side by side from lg. */}
+          <div className="grid gap-14 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <Agreement s={s} />
+            <section aria-labelledby="kush">
+              <SectionHead id="kush" title="Kush ka vlerësuar" as="h3" thin />
+              <ul className="divide-y divide-border border-b border-border text-base">
+                {s.labelers.map((u) => (
+                  <li key={u.id} className="flex items-baseline justify-between gap-4 py-2">
+                    <span className="min-w-0 font-semibold">{u.name}</span>
+                    <span className="shrink-0 text-muted">{formatNumber(u.labels)} vlerësime</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
         </>
       )}
       {s.model_version && (

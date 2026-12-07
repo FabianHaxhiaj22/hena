@@ -28,19 +28,26 @@ export function BarList({
   max,
   empty = "Asnjë e dhënë.",
   tone = "ink",
+  columns = false,
 }: {
   items: BarItem[];
   max?: number;
   empty?: string;
   /** "risk" draws the bars red: only for counts of fired indicators or high-risk tenders. */
   tone?: "ink" | "risk";
+  /** A long list given the whole row: two columns from lg, read top to bottom (1–5, then 6–10). */
+  columns?: boolean;
 }) {
   if (items.length === 0) return <p className="text-base text-muted">{empty}</p>;
   const top = max ?? Math.max(...items.map((i) => i.value), 0);
+  const split = columns && items.length > 4;
   return (
-    <ul className="space-y-3.5">
+    <ul
+      className={cx("space-y-3.5", split && "lg:columns-2 lg:gap-x-12 lg:space-y-0")}
+      data-columns={split || undefined}
+    >
       {items.map((i, k) => (
-        <li key={i.key} className="group" title={i.title}>
+        <li key={i.key} className={cx("group", split && "lg:break-inside-avoid lg:pb-3.5")} title={i.title}>
           <div className="flex items-baseline justify-between gap-3 text-base">
             <span className="min-w-0">
               {i.to ? (
@@ -226,7 +233,9 @@ export function TableView({ head, rows }: { head: string[]; rows: ReactNode[][] 
       <summary className="inline-flex cursor-pointer items-center gap-1 font-semibold text-muted hover:text-text">
         <span aria-hidden="true">+</span> Shiko si tabelë
       </summary>
-      <div className="mt-2 max-h-72 overflow-auto border border-border">
+      {/* inline-size containment: an open table scrolls inside its box and never widens the
+          column (or the page) it sits in. */}
+      <div className="mt-2 max-h-72 overflow-auto border border-border [contain:inline-size]">
         <table className="w-full text-left">
           <thead className="sticky top-0 bg-surface-2 text-muted">
             <tr>

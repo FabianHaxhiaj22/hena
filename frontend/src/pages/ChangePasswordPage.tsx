@@ -5,7 +5,9 @@ import { Button } from "../components/ui/Button";
 import { Card, CardHeader, PageHeader } from "../components/ui/Card";
 import { Field, Input } from "../components/ui/Field";
 import { PageLoader } from "../components/ui/Spinner";
+import { ROLE_DESCRIPTIONS, ROLE_LABELS } from "../lib/api";
 import { useChangePassword, useLogout, useMe } from "../lib/auth";
+import { formatDate } from "../lib/format";
 import { AuthLayout } from "./LoginPage";
 
 const MIN = 12;
@@ -126,15 +128,44 @@ export function AccountPage() {
   return (
     <div className="space-y-8">
       <PageHeader title="Llogaria ime" kicker={`@${me.data?.username ?? ""}`} />
-      <Card className="max-w-lg">
-        <CardHeader
-          title="Ndrysho fjalëkalimin"
-          description="Pas ndryshimit, seancat e tjera mbyllen automatikisht."
-        />
-        <div className="p-5">
-          <PasswordChangeForm />
-        </div>
-      </Card>
+      {/* The form keeps a form's width; the account's details fill the rest of the row. */}
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
+        <Card>
+          <CardHeader
+            title="Ndrysho fjalëkalimin"
+            description="Pas ndryshimit, seancat e tjera mbyllen automatikisht."
+          />
+          <div className="p-5">
+            <PasswordChangeForm />
+          </div>
+        </Card>
+        {me.data && (
+          <Card>
+            <CardHeader title="Llogaria" description="Rolin dhe emrin i ndryshon një administrator." />
+            <dl className="grid gap-x-10 gap-y-5 p-5 sm:grid-cols-2 2xl:grid-cols-4">
+              <div className="border-t border-border pt-2">
+                <dt className="text-sm text-muted">Emri</dt>
+                <dd className="text-lg font-semibold">{me.data.display_name || "—"}</dd>
+              </div>
+              <div className="border-t border-border pt-2">
+                <dt className="text-sm text-muted">Përdoruesi</dt>
+                <dd className="font-mono text-base">{me.data.username}</dd>
+              </div>
+              <div className="border-t border-border pt-2">
+                <dt className="text-sm text-muted">Roli</dt>
+                <dd>
+                  <span className="text-lg font-semibold">{ROLE_LABELS[me.data.role]}</span>
+                  <span className="block text-sm text-muted">{ROLE_DESCRIPTIONS[me.data.role]}</span>
+                </dd>
+              </div>
+              <div className="border-t border-border pt-2">
+                <dt className="text-sm text-muted">Llogaria u krijua</dt>
+                <dd className="text-base">{formatDate(me.data.created_at)}</dd>
+              </div>
+            </dl>
+          </Card>
+        )}
+      </div>
     </div>
   );
 }

@@ -69,50 +69,51 @@ export function CompanyPage() {
         </SectionCard>
       </div>
 
+      {/* The long ranked list gets the whole row (two columns); the two short sections share the
+          row under it, so neither side is left half empty. */}
+      <SectionCard title="Ku fiton" description="Vlera e fituar dhe pjesa e saj në shpenzimet e secilit blerës.">
+        <BarList
+          columns
+          items={c.institutions.map((i) => ({
+            key: i.id,
+            label: i.name,
+            value: i.value,
+            display: formatLek(i.value),
+            sub: `${formatNumber(i.wins)} fitore · ${formatPercent(i.share, 1)} e shpenzimeve të blerësit`,
+            to: `/institucionet/${i.id}`,
+          }))}
+        />
+      </SectionCard>
       <div className="grid gap-12 lg:grid-cols-2">
-        <SectionCard title="Ku fiton" description="Vlera e fituar dhe pjesa e saj në shpenzimet e secilit blerës.">
-          <BarList
-            items={c.institutions.map((i) => ({
-              key: i.id,
-              label: i.name,
-              value: i.value,
-              display: formatLek(i.value),
-              sub: `${formatNumber(i.wins)} fitore · ${formatPercent(i.share, 1)} e shpenzimeve të blerësit`,
-              to: `/institucionet/${i.id}`,
-            }))}
-          />
+        <SectionCard
+          title="Kompani motra"
+          description="Me të paktën një pronar të përbashkët. Kodet e pronarëve nuk shfaqen."
+        >
+          {c.sisters.length === 0 ? (
+            <p className="text-base text-muted">Asnjë kompani me pronar të përbashkët.</p>
+          ) : (
+            <ul className="divide-y divide-border border-y border-border text-base">
+              {c.sisters.map((x) => (
+                <li key={x.id} className="flex flex-wrap justify-between gap-x-3 py-2.5">
+                  <EntityLink to={`/kompanite/${x.id}`}>{x.name}</EntityLink>
+                  <span className={x.cobids > 0 ? "text-sm font-semibold text-risk" : "text-sm text-muted"}>
+                    {x.cobids > 0 ? `ofertuan bashkë në ${x.cobids} tenderë` : "nuk ofertuan bashkë"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </SectionCard>
-        <div className="space-y-12">
-          <SectionCard
-            title="Kompani motra"
-            description="Me të paktën një pronar të përbashkët. Kodet e pronarëve nuk shfaqen."
-          >
-            {c.sisters.length === 0 ? (
-              <p className="text-base text-muted">Asnjë kompani me pronar të përbashkët.</p>
-            ) : (
-              <ul className="divide-y divide-border border-y border-border text-base">
-                {c.sisters.map((x) => (
-                  <li key={x.id} className="flex flex-wrap justify-between gap-x-3 py-2.5">
-                    <EntityLink to={`/kompanite/${x.id}`}>{x.name}</EntityLink>
-                    <span className={x.cobids > 0 ? "text-sm font-semibold text-risk" : "text-sm text-muted"}>
-                      {x.cobids > 0 ? `ofertuan bashkë në ${x.cobids} tenderë` : "nuk ofertuan bashkë"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </SectionCard>
-          <SectionCard
-            title="Rotacion i mundshëm"
-            description="Kompani që fitojnë me radhë te i njëjti institucion."
-          >
-            {c.rotation_groups ? (
-              <RotationGroupList groups={c.rotation_groups} self={c.id} />
-            ) : (
-              <RotationList pairs={c.rotation} self={c.id} />
-            )}
-          </SectionCard>
-        </div>
+        <SectionCard
+          title="Rotacion i mundshëm"
+          description="Kompani që fitojnë me radhë te i njëjti institucion."
+        >
+          {c.rotation_groups ? (
+            <RotationGroupList groups={c.rotation_groups} self={c.id} />
+          ) : (
+            <RotationList pairs={c.rotation} self={c.id} />
+          )}
+        </SectionCard>
       </div>
 
       <SectionCard

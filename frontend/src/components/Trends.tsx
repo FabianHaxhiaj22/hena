@@ -153,29 +153,35 @@ function TrendBody({ t }: { t: InstitutionTrends }) {
   const jumps = allJumps(t.years);
   return (
     <div className="space-y-8">
-      <div className="max-w-measure space-y-2 text-base">
-        <p>
-          {RULE.lead}{" "}
-          <Term t="vit i pazakontë" text={ruleDetail(t.rule)}>
-            {RULE.term}
-          </Term>{" "}
-          {RULE.rest}
-        </p>
-        <p className="text-sm text-muted">{greyNote(t.rule)} Një shenjë është arsye për të parë më nga afër, jo provë.</p>
-        <p className="text-sm font-semibold" data-testid="trend-summary">
-          {jumps.length ? (
-            <>
-              <span className="text-risk" aria-hidden="true">
-                ▲{" "}
-              </span>
-              Vite të pazakonta: {describeJumps(jumps)}
-            </>
-          ) : (
-            "Asnjë vit i pazakontë."
-          )}
-        </p>
+      {/* The rule on the left, what it found and how to read the charts on the right: the same
+          two columns as the charts below, so the intro never leaves half the row empty. */}
+      <div className="grid gap-x-12 gap-y-5 lg:grid-cols-2">
+        <div className="max-w-measure space-y-2 text-base">
+          <p>
+            {RULE.lead}{" "}
+            <Term t="vit i pazakontë" text={ruleDetail(t.rule)}>
+              {RULE.term}
+            </Term>{" "}
+            {RULE.rest}
+          </p>
+          <p className="text-sm text-muted">{greyNote(t.rule)} Një shenjë është arsye për të parë më nga afër, jo provë.</p>
+        </div>
+        <div className="space-y-3 self-start border-t border-border pt-3">
+          <p className="text-base font-semibold" data-testid="trend-summary">
+            {jumps.length ? (
+              <>
+                <span className="text-risk" aria-hidden="true">
+                  ▲{" "}
+                </span>
+                Vite të pazakonta: {describeJumps(jumps)}
+              </>
+            ) : (
+              "Asnjë vit i pazakontë."
+            )}
+          </p>
+          <Legend min={t.rule.min_tenders} />
+        </div>
       </div>
-      <Legend min={t.rule.min_tenders} />
       <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
         {METRICS.map((m) => (
           <MetricChart key={m.code} {...m} years={t.years} />

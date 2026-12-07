@@ -245,7 +245,18 @@ const TEAM: { name: string; initials: string; role: string; owns: string[] }[] =
   },
 ];
 
-const STACK = ["FastAPI", "PostgreSQL", "React", "scikit-learn", "NetworkX", "Gemini", "Docker", "Prometheus", "Grafana"];
+/** The stack, each with what it does in Hëna. */
+const STACK: { name: string; use: string }[] = [
+  { name: "FastAPI", use: "API-ja" },
+  { name: "PostgreSQL", use: "Baza e të dhënave" },
+  { name: "React", use: "Faqet" },
+  { name: "scikit-learn", use: "Anomalitë, klasifikuesi" },
+  { name: "NetworkX", use: "Rrjeti i kompanive" },
+  { name: "Gemini", use: "Leximi i dokumenteve" },
+  { name: "Docker", use: "Shërbimet" },
+  { name: "Prometheus", use: "Matjet" },
+  { name: "Grafana", use: "Monitorimi" },
+];
 
 /* ------------------------------------------------------------------ page */
 
@@ -352,10 +363,12 @@ export function AboutPage() {
 
       <section aria-labelledby="teknologjite">
         <SectionHead id="teknologjite" title="Teknologjitë" as="h3" thin />
-        <ul className="flex flex-wrap gap-2.5" aria-label="Teknologjitë">
+        {/* Spread across the row (one line from about 1500 px), not a cluster on the left. */}
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2.5" aria-label="Teknologjitë">
           {STACK.map((t) => (
-            <li key={t} className="border border-rule bg-surface px-3 py-1.5 text-sm font-semibold">
-              {t}
+            <li key={t.name} className="border border-rule bg-surface px-3 py-2">
+              <span className="block text-sm font-semibold">{t.name}</span>
+              <span className="block text-xs text-muted">{t.use}</span>
             </li>
           ))}
         </ul>

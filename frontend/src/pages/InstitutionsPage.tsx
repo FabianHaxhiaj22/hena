@@ -297,38 +297,39 @@ export function InstitutionDetailPage() {
 
       <TrendSection institutionId={i.id} />
 
+      {/* The long ranked list gets the whole row (two columns); the two short sections share the
+          row under it, so neither side is left half empty. */}
+      <SectionCard title="Furnitorët kryesorë" description="Pjesa e secilit në vlerën e tenderëve.">
+        <BarList
+          columns
+          max={1}
+          items={i.suppliers.map((s) => ({
+            key: s.id,
+            label: s.name,
+            value: s.share ?? 0,
+            display: formatPercent(s.share, 1),
+            sub: `${formatNumber(s.wins)} fitore · ${formatLek(s.value)}`,
+            to: `/kompanite/${s.id}`,
+          }))}
+        />
+      </SectionCard>
       <div className="grid gap-12 lg:grid-cols-2">
-        <SectionCard title="Furnitorët kryesorë" description="Pjesa e secilit në vlerën e tenderëve.">
-          <BarList
-            max={1}
-            items={i.suppliers.map((s) => ({
-              key: s.id,
-              label: s.name,
-              value: s.share ?? 0,
-              display: formatPercent(s.share, 1),
-              sub: `${formatNumber(s.wins)} fitore · ${formatLek(s.value)}`,
-              to: `/kompanite/${s.id}`,
-            }))}
-          />
+        <SectionCard
+          title="Rotacion i mundshëm"
+          description="Furnitorë që fitojnë me radhë te ky institucion."
+        >
+          {i.rotation_groups ? (
+            <RotationGroupList groups={i.rotation_groups} />
+          ) : (
+            <RotationList pairs={i.rotation} />
+          )}
         </SectionCard>
-        <div className="space-y-12">
-          <SectionCard
-            title="Rotacion i mundshëm"
-            description="Furnitorë që fitojnë me radhë te ky institucion."
-          >
-            {i.rotation_groups ? (
-              <RotationGroupList groups={i.rotation_groups} />
-            ) : (
-              <RotationList pairs={i.rotation} />
-            )}
-          </SectionCard>
-          <SectionCard title="Ankesat në KPP">
-            <p className="text-base">
-              {formatNumber(i.appeals.total)} ankesa, nga të cilat{" "}
-              <strong>{formatNumber(i.appeals.upheld)}</strong> të pranuara.
-            </p>
-          </SectionCard>
-        </div>
+        <SectionCard title="Ankesat në KPP">
+          <p className="text-base">
+            {formatNumber(i.appeals.total)} ankesa, nga të cilat{" "}
+            <strong>{formatNumber(i.appeals.upheld)}</strong> të pranuara.
+          </p>
+        </SectionCard>
       </div>
 
       <SectionCard
