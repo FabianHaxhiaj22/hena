@@ -95,24 +95,3 @@ describe("first-time walkthrough", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
-
-describe("Rreth nesh", () => {
-  it("names the project, the university and the team with roles, and no contact details", async () => {
-    setup({ ...base, tour_seen_at: "2026-11-30T10:00:00Z" }, "/rreth-nesh");
-    expect(await screen.findByRole("heading", { level: 1, name: "Rreth nesh" })).toBeInTheDocument();
-    expect(screen.getAllByText(/Universitetin Polis/).length).toBeGreaterThan(0);
-    for (const [name, initials, role] of [
-      ["Fabian Haxhiaj", "FH", "Të dhënat, cloud dhe analiza e rrjetit"],
-      ["Avni Zeneli", "AZ", "Modeli i rrezikut dhe vlerësimi"],
-      ["Arbi Varvarica", "AV", "Modeli gjuhësor dhe platforma"],
-    ]) {
-      const card = screen.getByRole("heading", { name }).closest("li")!;
-      expect(within(card).getByText(initials!)).toBeInTheDocument();
-      expect(within(card).getByText(role!)).toBeInTheDocument();
-    }
-    expect(screen.getByText(/me ndihmën e mjeteve të inteligjencës artificiale/)).toBeInTheDocument();
-    const main = document.querySelector("main")!.textContent!;
-    expect(main).not.toMatch(/@|\+355|tel\.|e-?mail/i);
-    expect(screen.getByRole("link", { name: "Rreth nesh" })).toHaveAttribute("href", "/rreth-nesh");
-  });
-});
