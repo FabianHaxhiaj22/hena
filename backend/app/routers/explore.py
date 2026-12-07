@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session, aliased
 
 from app.db import get_db
 from app.deps import get_active_user
-from app.explore import evidence
+from app.explore import evidence, trends
 from app.explore.levels import HIGH, LEVEL_LABELS, LEVELS, MEDIUM, level, level_case, risk_version
 from app.explore.search import (
     SUBSECTOR_NAMES,
@@ -693,20 +693,39 @@ def _institution(row) -> dict:
 def institutions(
     sort: str = "avg_score",
     min_tenders: int = Query(1, ge=1),
+    jump: bool = False,
     db: Session = Depends(get_db),
     _: User = Depends(get_active_user),
 ) -> dict:
-    """Leaderboard: average risk, share of high-risk and single-bid tenders, concentration."""
+    """Leaderboard: average risk, share of high-risk and single-bid tenders, concentration,
+    and average risk per year. ``jump=true`` keeps institutions with a marked year in the
+    last ``trends.RECENT_YEARS`` years of the data (see ``app/explore/trends.py``)."""
     if sort not in INSTITUTION_SORTS:
         raise HTTPException(422, f"Renditje e panjohur: {sort}")
     version = _version(db)
-    items = [_institution(r) for r in _institution_rows(db, version)]
+    by_year = trends.yearly(db, version)
+    since = trends.recent_from(trends.year_range(db))
+    items = []
+    for r in _institution_rows(db, version):
+        x = _institution(r)
+        rows = by_year.get(x["id"], [])
+        x["trend"] = trends.sparkline(rows)
+        x["recent_jumps"] = trends.recent_jumps(rows, since)
+        items.append(x)
     items = [x for x in items if x["tenders"] >= min_tenders]
+    if jump:
+        items = [x for x in items if x["recent_jumps"]]
     if sort == "name":
         items.sort(key=lambda x: x["name"])
     else:
         items.sort(key=lambda x: (x[sort] is None, -(x[sort] or 0), x["name"]))
-    return {"model_version": version, "sort": sort, "items": items}
+    return {
+        "model_version": version,
+        "sort": sort,
+        "recent_from": since,
+        "rule": trends.rule(),
+        "items": items,
+    }
 
 
 @router.get("/institutions/{institution_id:int}")
@@ -767,6 +786,31 @@ def institution_detail(
         "appeals": {"total": int(appeals_total), "upheld": int(appeals_upheld)},
         "model_version": version,
         "graph_version": run.model_version if run else None,
+        "disclaimer": DISCLAIMER,
+    }
+
+
+@router.get("/institutions/{institution_id:int}/trends")
+def institution_trends(
+    institution_id: int, db: Session = Depends(get_db), _: User = Depends(get_active_user)
+) -> dict:
+    """ "Si ka ndryshuar": four metrics per year and the years that stand out against the
+    institution's own earlier years. Computed on request, nothing stored."""
+    i = db.get(Institution, institution_id)
+    if i is None or i.dataset != Dataset.demo:
+        raise HTTPException(404, "Institucioni nuk u gjet.")
+    version = _version(db)
+    years = trends.year_range(db)
+    rows = trends.yearly(db, version, i.id).get(i.id, [])
+    since = trends.recent_from(years)
+    return {
+        "id": i.id,
+        "name": i.name,
+        "years": trends.detail_rows(db, rows),
+        "recent_from": since,
+        "recent_jumps": trends.recent_jumps(rows, since),
+        "rule": trends.rule(),
+        "model_version": version,
         "disclaimer": DISCLAIMER,
     }
 
