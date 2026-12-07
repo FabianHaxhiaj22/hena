@@ -1,9 +1,10 @@
 """What a tender dossier says, collected from the database.
 
 Everything comes from the same stored outputs as the tender page: the tender's facts, the
-frozen risk model v2 (level, score, SHAP reasons, the eleven indicators and their
-evidence), the latest company-graph run, the document analyses (rules and LLM) and the
-"Ma shpjego" explanation. Nothing is computed that the page does not already show.
+app's frozen risk model, v3 when stored, otherwise v2 (level, score, SHAP reasons, the
+eleven indicators and their evidence), the latest company-graph run, the document analyses
+(rules and LLM) and the "Ma shpjego" explanation. Nothing is computed that the page does
+not already show.
 
 TABLES is the complete list of tables the dossier may read. Internal tables (users,
 audit events, and analyst labels and notes) are not on it, and
@@ -187,8 +188,24 @@ def _network(d: dict) -> dict | None:
         return None
     rot = n["rotation"]
     pair = rot.get("pair")
+    group = rot.get("group")
     rotation = None
-    if rot["flag"]:
+    if rot["flag"] and group:
+        others = [
+            m["name"] or "—"
+            for m in group["members"]
+            if m["id"] != ((d["tender"]["winner"] or {}).get("id"))
+        ]
+        rotation = (
+            f"Rotacion i mundshëm me {' dhe '.join(others) or 'një kompani tjetër'}: "
+            f"radhë {' + '.join(str(m['turns']) for m in group['members'])} te ky institucion, "
+            f"{group['changes']} ndërrime fituesi, p e korrigjuar = "
+            f"{num(group['p_adjusted'], 3)}"
+        )
+        if group.get("cover_bids"):
+            rotation += f", {group['cover_bids']} oferta mbuluese"
+        rotation += "."
+    elif rot["flag"]:
         rotation = "Rotacion i mundshëm me " + (
             rot["partner"]["name"] if rot.get("partner") else "një kompani tjetër"
         )
@@ -431,6 +448,7 @@ def build(db: Session, tender_id: int, now: datetime | None = None) -> dict:
             ),
             "lede": _lede(d),
         },
+        "model": d.get("model", "v2"),
         "versions": {
             "risk": (d["risk"] or {}).get("model_version"),
             "graph": (d["network"] or {}).get("model_version"),

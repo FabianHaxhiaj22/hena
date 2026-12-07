@@ -262,7 +262,7 @@ def _rotation_strength(ev: dict | None, p: float) -> float:
 
 def load_base(db: Session) -> Base | None:
     """The stored v2 values, cached until a new v2 run is stored."""
-    version = risk_version(db)
+    version = risk_version(db, "v2")
     if version is None:
         return None
     stamp = _stamp(db, version)

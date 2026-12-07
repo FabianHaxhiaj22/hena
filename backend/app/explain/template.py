@@ -46,10 +46,15 @@ def paragraphs(f: dict) -> list[str]:
 
     risk = f.get("risk")
     if risk:
+        where = (
+            f"mes të gjithë tenderëve dhe brenda nënsektorit {risk['subsector']}"
+            if risk.get("ranking") == "overall_and_subsector"
+            else f"brenda nënsektorit {risk['subsector']}"
+        )
         text = (
-            f"Modeli i rrezikut i jep {risk['score']} pikë nga 100. Kjo është një renditje brenda "
-            f"nënsektorit {risk['subsector']}: sa më afër 100, aq më shumë sinjale rreziku ka "
-            f"tenderi krahasuar me të tjerët."
+            f"Modeli i rrezikut i jep {risk['score']} pikë nga 100. Kjo është një renditje "
+            f"{where}: sa më afër 100, aq më shumë sinjale rreziku ka tenderi krahasuar me "
+            f"të tjerët."
         )
         reasons = [r for r in risk["reasons"] if r["kind"] != "none"]
         if reasons:

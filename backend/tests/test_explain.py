@@ -71,7 +71,7 @@ def tender_id():
                 rule_component=0.4,
                 anomaly_component=0.2,
                 reasons=REASONS,
-                model_version="risk-test",
+                model_version="risk-2.0-test",
             )
         )
         db.commit()

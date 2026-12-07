@@ -1,7 +1,8 @@
 """Risk levels shown in the app, and the risk model version the platform reads.
 
-The v2 score is a percentile within the tender's subsector (0–100), so the levels are
-bands of that ranking:
+The app's model is the frozen v3 when its scores are stored, otherwise the frozen v2. Both
+scores are percentiles (v2 within the tender's subsector; v3 half overall, half within the
+subsector), 0–100, so the levels are bands of that ranking:
 
 * **i lartë**: score ≥ 90, the top 10% of its subsector. This is the operating point
   every benchmark report uses ("recall in the top 10%").
@@ -29,10 +30,13 @@ LEVELS: list[tuple[str, str, float]] = [
 ]
 LEVEL_LABELS = {code: label for code, label, _ in LEVELS}
 V2_PREFIX = "risk-2."
-# Risk models the tender search can show. v2 is the app's model everywhere; v3 is stored
-# next to it and only the tender search (and its CSV export) can switch to it.
-MODEL_PREFIXES = {"v2": V2_PREFIX, "v3": "risk-3."}
-DEFAULT_MODEL = "v2"
+V3_PREFIX = "risk-3."
+# Stored risk models. v3 is the app's model on every page when its scores are stored; v2
+# is stored next to it, the tender search (and its CSV export) can switch to it, and the
+# what-if page ("Eksploro modelin") explores it.
+MODEL_PREFIXES = {"v2": V2_PREFIX, "v3": V3_PREFIX}
+DEFAULT_MODEL = "v3"
+FALLBACK_MODEL = "v2"
 
 
 def level(score: float | None) -> str | None:
@@ -61,15 +65,26 @@ def level_case(col):
     return case((col >= HIGH, "larte"), (col >= MEDIUM, "mesem"), else_="ulet")
 
 
-def risk_version(db: Session, model: str = DEFAULT_MODEL) -> str | None:
-    """The latest stored version of a risk model: v2 (the frozen v2, the default) or v3.
-
-    v3 rows are stored next to v2's; every page except the tender search keeps showing v2.
-    """
+def _latest(db: Session, prefix: str) -> str | None:
     return db.scalar(
         select(RiskScore.model_version)
-        .where(RiskScore.model_version.like(f"{MODEL_PREFIXES[model]}%"))
+        .where(RiskScore.model_version.like(f"{prefix}%"))
         .group_by(RiskScore.model_version)
         .order_by(func.max(RiskScore.computed_at).desc(), RiskScore.model_version.desc())
         .limit(1)
     )
+
+
+def app_model(db: Session) -> str:
+    """The app's model: v3 when its scores are stored, otherwise v2."""
+    return DEFAULT_MODEL if _latest(db, MODEL_PREFIXES[DEFAULT_MODEL]) else FALLBACK_MODEL
+
+
+def risk_version(db: Session, model: str | None = None) -> str | None:
+    """The latest stored version of a risk model ("v2" or "v3"), or of the app's model
+    when none is named: v3 when stored, otherwise v2."""
+    if model is None:
+        return _latest(db, MODEL_PREFIXES[DEFAULT_MODEL]) or _latest(
+            db, MODEL_PREFIXES[FALLBACK_MODEL]
+        )
+    return _latest(db, MODEL_PREFIXES[model])

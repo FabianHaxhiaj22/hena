@@ -309,15 +309,20 @@ def test_the_platform_only_reads(admin_client, data):
     assert counts() == before
 
 
-def test_tender_search_can_switch_to_v3_and_everything_else_stays_on_v2(admin_client, data):
+def test_v3_becomes_the_app_model_once_stored_and_the_search_can_switch_to_v2(admin_client, data):
     from dataclasses import replace
 
     from app.explain.facts import gather
+    from app.explore.levels import app_model
     from app.risk.v3.config import RiskConfigV3
+    from app.whatif.engine import load_base
 
+    # Before a v3 run, the app falls back to v2 everywhere.
     meta = admin_client.get("/api/risk/meta").json()
-    assert [m["code"] for m in meta["models"]] == ["v2", "v3"]
-    assert meta["models"][0]["version"] == V2 and meta["models"][1]["version"] is None
+    assert [m["code"] for m in meta["models"]] == ["v3", "v2"]
+    assert meta["default_model"] == "v2" and meta["model_version"] == V2
+    assert meta["models"][0]["version"] is None and meta["models"][1]["version"] == V2
+    assert admin_client.get("/api/tenders?page_size=1").json()["model_version"] == V2
     assert admin_client.get("/api/tenders?model=v3").json()["total"] == data["n"]
 
     v3cfg = replace(RiskConfigV3(), iforest_trees=60)
@@ -334,26 +339,57 @@ def test_tender_search_can_switch_to_v3_and_everything_else_stays_on_v2(admin_cl
     assert V3.startswith("risk-3.0-")
 
     meta = admin_client.get("/api/risk/meta").json()
-    assert meta["model_version"] == V2
+    assert meta["default_model"] == "v3" and meta["model_version"] == V3
     assert {m["code"]: m["version"] for m in meta["models"]} == {"v2": V2, "v3": V3}
 
-    first = admin_client.get("/api/tenders?model=v3&page_size=5").json()
+    # The search ranks by v3 by default; v2 is one switch away.
+    first = admin_client.get("/api/tenders?page_size=5").json()
     assert first["model"] == "v3" and first["model_version"] == V3
-    items = _all(admin_client, "&model=v3")
+    items = _all(admin_client)
     assert len(items) == data["n"]
     assert [x["score"] for x in items] == sorted(stored.values(), reverse=True)
     assert all(round(stored[x["id"]], 1) == x["score"] for x in items)
-    # The default is still v2, and so is every other page.
-    assert admin_client.get("/api/tenders?page_size=1").json()["model_version"] == V2
+    v2 = admin_client.get("/api/tenders?model=v2&page_size=1").json()
+    assert v2["model"] == "v2" and v2["model_version"] == V2
+
+    # Every other page reads v3: tender page, "Ma shpjego", profiles, dashboard.
     tid = items[0]["id"]
     detail = admin_client.get(f"/api/tenders/{tid}").json()
+    assert detail["model"] == "v3" and detail["risk"]["model_version"] == V3
+    assert detail["risk"]["score"] == round(stored[tid], 1)
+    assert {f["code"] for f in detail["flags"]} == set(INDICATORS)
+    assert all(f["family"] for f in detail["flags"])
+    assert detail["network"]["rotation"]["method"] == "graph-1.3"
     with session_factory()() as db:
-        v2_score = db.scalar(
-            select(RiskScore.score).where(RiskScore.tender_id == tid, RiskScore.model_version == V2)
+        assert app_model(db) == "v3"
+        assert risk_version(db) == V3 and risk_version(db, "v2") == V2
+        assert gather(db, db.get(Tender, tid))["risk"]["model_version"] == V3
+        # The what-if page keeps exploring v2.
+        assert load_base(db).version == V2
+    assert admin_client.get("/api/stats/dashboard").json()["model_version"] == V3
+    company = admin_client.get(f"/api/companies/{items[0]['winner']['id']}").json()
+    assert company["model_version"] == V3
+    assert company["rotation"] == [] and isinstance(company["rotation_groups"], list)
+    inst = admin_client.get(f"/api/institutions/{items[0]['institution']['id']}").json()
+    assert inst["model_version"] == V3 and isinstance(inst["rotation_groups"], list)
+    assert admin_client.get("/api/institutions").json()["model_version"] == V3
+    groups = admin_client.get("/api/network/rotation-groups").json()
+    assert groups["model"] == "v3" and groups["method"] == "graph-1.3"
+
+    # Every flagged v3 rotation tender belongs to exactly one listed group.
+    with session_factory()() as db:
+        fired_rot = set(
+            db.scalars(
+                select(RedFlag.tender_id).where(
+                    RedFlag.flag_code == "bid_rotation",
+                    RedFlag.triggered.is_(True),
+                    RedFlag.model_version == V3,
+                )
+            )
         )
-        assert risk_version(db) == V2 and risk_version(db, "v3") == V3
-        assert gather(db, db.get(Tender, tid))["risk"]["model_version"] == V2
-    assert detail["risk"]["score"] == round(v2_score, 1)
+    listed = [t["id"] for g in groups["groups"] for t in g["tenders"]]
+    assert sorted(listed) == sorted(fired_rot)
+
     # Filters use the chosen model's indicators; the CSV export follows the switch.
     with session_factory()() as db:
         fired_v3 = set(
@@ -365,8 +401,27 @@ def test_tender_search_can_switch_to_v3_and_everything_else_stays_on_v2(admin_cl
                 )
             )
         )
-    got = {x["id"] for x in _all(admin_client, "&model=v3&flag=single_bidder")}
+    got = {x["id"] for x in _all(admin_client, "&flag=single_bidder")}
     assert got == fired_v3
-    csv_text = admin_client.get("/api/tenders/export.csv?model=v3").text
-    assert f"# Modeli i rrezikut: {V3}" in csv_text
+    assert f"# Modeli i rrezikut: {V3}" in admin_client.get("/api/tenders/export.csv").text
+    csv_v2 = admin_client.get("/api/tenders/export.csv?model=v2").text
+    assert f"# Modeli i rrezikut: {V2}" in csv_v2
     assert admin_client.get("/api/tenders?model=v4").status_code == 422
+
+
+def test_v3_rotation_evidence_describes_the_group():
+    from app.explore.evidence import describe, evidence_company_ids, flag_labels
+
+    ev = {
+        "members": [1, 2],
+        "partner_ids": [2],
+        "turns": [3, 4],
+        "changes": 5,
+        "p_adjusted": 0.0012,
+        "cover_bids": 2,
+    }
+    text = describe("bid_rotation", 0.0012, 0.01, ev, None, {2: "Beta SHPK"})
+    assert "Beta SHPK" in text and "3 + 4" in text and "5 ndërrime" in text
+    assert "0,001" in text and "2 oferta mbuluese" in text
+    assert evidence_company_ids([RedFlag(flag_code="bid_rotation", evidence=ev)]) == {2}
+    assert flag_labels("risk-3.0-x")["bid_rotation"] != flag_labels(V2)["bid_rotation"]

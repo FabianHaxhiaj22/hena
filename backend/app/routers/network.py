@@ -1,7 +1,10 @@
 """Company graph API: the buyer–supplier network and its network signals.
 
 All endpoints need a logged-in user and read the latest graph run of the synthetic
-dataset (``python -m app.graph.run``). Results are risk indicators, not proof.
+dataset (``python -m app.graph.run``). Possible bid rotation follows the app's risk model:
+with v3 (the default when stored) it is graph 1.3's turn-taking groups, read from v3's
+stored flags (``/rotation-groups``); with v2 it is graph 1.2's pairs (``/rotation``).
+Results are risk indicators, not proof.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -10,6 +13,8 @@ from sqlalchemy.orm import Session, aliased
 
 from app.db import get_db
 from app.deps import get_active_user
+from app.explore import rotation as rotation_groups
+from app.explore.levels import app_model, risk_version
 from app.models import (
     Bid,
     Company,
@@ -291,6 +296,26 @@ def rotation(
     return [_pair(r) for r in db.execute(q).all()]
 
 
+def _groups(db: Session, **where) -> list[dict] | None:
+    """v3's turn-taking groups when the app runs on v3, else None (graph 1.2 pairs apply)."""
+    if app_model(db) != "v3":
+        return None
+    return rotation_groups.groups(db, risk_version(db, "v3"), **where)
+
+
+@router.get("/rotation-groups")
+def rotation_group_list(db: Session = Depends(get_db), _: User = Depends(get_active_user)) -> dict:
+    """Possible bid rotation as the app's model judges it: with v3, graph 1.3's groups that
+    take turns at one buyer (read from v3's stored ``bid_rotation`` flags)."""
+    model = app_model(db)
+    return {
+        "model": model,
+        "model_version": risk_version(db, model),
+        "method": "graph-1.3" if model == "v3" else "graph-1.2",
+        "groups": _groups(db) or [],
+    }
+
+
 @router.get("/concentration")
 def concentration(
     limit: int = Query(20, ge=1, le=500),
@@ -431,6 +456,7 @@ def company_detail(
         "buyers": _counterparts(db, company_id=company_id),
         "shared_owner_with": _shared_owner_with(db, company_id),
         "rotation": [_pair(r) for r in pairs],
+        "rotation_groups": _groups(db, company_id=company_id),
         "owner_data": _owner(run),
         "model_version": run.model_version,
     }
@@ -485,6 +511,7 @@ def institution_detail(
         },
         "suppliers": _counterparts(db, institution_id=institution_id),
         "rotation": [_pair(r) for r in pairs],
+        "rotation_groups": _groups(db, institution_id=institution_id),
         "model_version": run.model_version,
     }
 

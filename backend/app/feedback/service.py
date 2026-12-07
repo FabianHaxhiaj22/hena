@@ -1,7 +1,8 @@
 """Analysts' labels: store them, compare them with the model, pick what to review next.
 
-Read-only towards the model: this module reads ``risk_scores`` of the frozen v2 version
-and never writes to ``risk_scores`` or ``red_flags``. Labels are kept for a future model.
+Read-only towards the model: this module reads ``risk_scores`` of the app's frozen model
+version (v3 when stored, otherwise v2) and never writes to ``risk_scores`` or
+``red_flags``. Labels are kept for a future model.
 """
 
 from datetime import UTC, datetime

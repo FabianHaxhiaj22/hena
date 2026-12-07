@@ -1,9 +1,10 @@
 """Platform pages: tender search and CSV export, tender detail, company profile,
 institutions (leaderboard and detail) and the dashboard summary.
 
-Read-only. Every number comes from the frozen risk model v2 run, the latest company-graph
-run, the classifier labels and the document analyses already in the database. All
-endpoints need a logged-in user. Results are risk indicators, not proof.
+Read-only. Every number comes from the app's frozen risk model run (v3 when stored,
+otherwise v2; the tender search can switch to v2), the latest company-graph run, the
+classifier labels and the document analyses already in the database. All endpoints need a
+logged-in user. Results are risk indicators, not proof.
 """
 
 import csv
@@ -18,13 +19,14 @@ from sqlalchemy.orm import Session, aliased
 from app.db import get_db
 from app.deps import get_active_user
 from app.explore import evidence, trends
+from app.explore import rotation as rotation_groups
 from app.explore.levels import (
-    DEFAULT_MODEL,
     HIGH,
     LEVEL_LABELS,
     LEVELS,
     MEDIUM,
     MODEL_PREFIXES,
+    app_model,
     level,
     level_case,
     risk_version,
@@ -101,13 +103,13 @@ def _version(db: Session) -> str | None:
 
 
 MODEL_LABELS = {
-    "v2": "v2 (i ngrirë, modeli i aplikacionit)",
-    "v3": "v3 (i ri, në provë)",
+    "v3": "v3 (modeli i aplikacionit)",
+    "v2": "v2 (modeli i mëparshëm)",
 }
 ModelParam = Query(
-    DEFAULT_MODEL,
+    None,
     pattern="^(" + "|".join(MODEL_PREFIXES) + ")$",
-    description="Risk model for the tender search: v2 (default) or v3",
+    description="Risk model for the tender search: v3 or v2 (default: the app's model)",
 )
 
 
@@ -153,9 +155,10 @@ def risk_meta(db: Session = Depends(get_db), _: User = Depends(get_active_user))
     graph = latest_graph_run(db)
     return {
         "model_version": version,
+        "default_model": app_model(db),
         "models": [
             {"code": m, "label": MODEL_LABELS[m], "version": risk_version(db, m)}
-            for m in MODEL_PREFIXES
+            for m in MODEL_LABELS
         ],
         "graph_version": graph.model_version if graph else None,
         "levels": [
@@ -164,7 +167,7 @@ def risk_meta(db: Session = Depends(get_db), _: User = Depends(get_active_user))
         ],
         "flags": [
             {"code": c, "label": lbl, "group": evidence.FLAG_GROUPS[c]}
-            for c, lbl in evidence.FLAG_LABELS.items()
+            for c, lbl in evidence.flag_labels(version).items()
         ],
         "subsectors": [{"code": c, "name": n} for c, n in SUBSECTOR_NAMES.items()],
         "weights": evidence.weights(version),
@@ -180,10 +183,11 @@ def search(
     f: TenderFilters = Depends(filters_dep),
     page: int = Query(1, ge=1),
     page_size: int = Query(25, ge=1, le=100),
-    model: str = ModelParam,
+    model: str | None = ModelParam,
     db: Session = Depends(get_db),
     _: User = Depends(get_active_user),
 ) -> dict:
+    model = model or app_model(db)
     version = risk_version(db, model)
     q = base_query(version, f)
     total = db.scalar(select(func.count()).select_from(q.order_by(None).subquery())) or 0
@@ -209,12 +213,12 @@ def _safe(v) -> str:
 @router.get("/tenders/export.csv")
 def export_csv(
     f: TenderFilters = Depends(filters_dep),
-    model: str = ModelParam,
+    model: str | None = ModelParam,
     db: Session = Depends(get_db),
     _: User = Depends(get_active_user),
 ) -> Response:
     """Every tender matching the filters (same order as the list), with the data notice."""
-    version = risk_version(db, model)
+    version = risk_version(db, model or app_model(db))
     rows = db.execute(ordered(base_query(version, f), f.sort).limit(EXPORT_LIMIT)).all()
     flags = fired_flags(db, version, [r[0].id for r in rows])
     buf = io.StringIO()
@@ -281,7 +285,22 @@ def _company_ref(db: Session, cid: int | None) -> dict | None:
     return None if c is None else {"id": c.id, "name": c.name, "nipt": c.nipt}
 
 
-def _network(db: Session, tender: Tender) -> dict | None:
+def _rotation_v3(db: Session, tender: Tender, version: str) -> dict:
+    """Bid rotation on the tender page when the app runs on v3: graph 1.3's group."""
+    found = rotation_groups.groups(db, version, tender_id=tender.id)
+    g = found[0] if found else None
+    partners = [m for m in (g["members"] if g else []) if m["id"] != tender.winner_company_id]
+    return {
+        "flag": g is not None,
+        "score": g["strength"] if g else None,
+        "partner": {"id": partners[0]["id"], "name": partners[0]["name"]} if partners else None,
+        "pair": None,
+        "group": g,
+        "method": "graph-1.3",
+    }
+
+
+def _network(db: Session, tender: Tender, version: str | None = None) -> dict | None:
     run = latest_graph_run(db)
     if run is None:
         return None
@@ -305,7 +324,12 @@ def _network(db: Session, tender: Tender) -> dict | None:
             [{"id": int(a), "name": names.get(int(a))}, {"id": int(b), "name": names.get(int(b))}]
         )
     pair_row = None
-    if s.rotation_flag and s.rotation_partner_id and tender.winner_company_id:
+    if (
+        not evidence.is_v3(version)
+        and s.rotation_flag
+        and s.rotation_partner_id
+        and tender.winner_company_id
+    ):
         lo, hi = sorted((tender.winner_company_id, s.rotation_partner_id))
         r = db.execute(
             _pair_query(run).where(
@@ -326,14 +350,21 @@ def _network(db: Session, tender: Tender) -> dict | None:
         if tender.institution_id
         else None
     )
-    return {
-        "model_version": run.model_version,
-        "rotation": {
+    rotation = (
+        _rotation_v3(db, tender, version)
+        if evidence.is_v3(version)
+        else {
             "flag": s.rotation_flag,
             "score": _r(s.rotation_score),
             "partner": _company_ref(db, s.rotation_partner_id),
             "pair": pair_row,
-        },
+            "group": None,
+            "method": "graph-1.2",
+        }
+    )
+    return {
+        "model_version": run.model_version,
+        "rotation": rotation,
         "shared_owner": {"flag": s.shared_owner_cobid, "pairs": pairs},
         "concentration": {
             "buyer_hhi": _r(s.buyer_hhi),
@@ -463,6 +494,7 @@ def tender_detail(
             }
             for a, name in appeals
         ],
+        "model": "v3" if evidence.is_v3(version) else "v2",
         "risk": None
         if risk is None
         else {
@@ -475,7 +507,7 @@ def tender_detail(
             "computed_at": risk.computed_at,
         },
         "flags": evidence.tender_flags(db, t, version) if version else [],
-        "network": _network(db, t),
+        "network": _network(db, t, version),
         "subsector": _subsector(db, t, risk.subsector_code if risk else None),
         "document": {"available": has_doc, "analyses": int(n_analyses or 0)},
         "disclaimer": DISCLAIMER,
@@ -521,7 +553,7 @@ def _risk_overview(db: Session, version: str | None, *where) -> dict:
             "count": int(counts.get(c, 0)),
             "share": _r(counts.get(c, 0) / scored) if scored else None,
         }
-        for c, lbl in evidence.FLAG_LABELS.items()
+        for c, lbl in evidence.flag_labels(version).items()
     ]
     flags.sort(key=lambda x: -x["count"])
     return {
@@ -602,21 +634,25 @@ def company_profile(
                 "shared_owner_companies": s.shared_owner_companies,
                 "shared_owner_cobids": s.shared_owner_cobids,
             }
-        rotation = [
-            _pair(r)
-            for r in db.execute(
-                _pair_query(run)
-                .where(
-                    or_(
-                        NetworkRotationPair.company_a_id == c.id,
-                        NetworkRotationPair.company_b_id == c.id,
-                    ),
-                    NetworkRotationPair.flagged.is_(True),
-                )
-                .order_by(NetworkRotationPair.score.desc())
-                .limit(10)
-            ).all()
-        ]
+        rotation = (
+            []
+            if evidence.is_v3(version)
+            else [
+                _pair(r)
+                for r in db.execute(
+                    _pair_query(run)
+                    .where(
+                        or_(
+                            NetworkRotationPair.company_a_id == c.id,
+                            NetworkRotationPair.company_b_id == c.id,
+                        ),
+                        NetworkRotationPair.flagged.is_(True),
+                    )
+                    .order_by(NetworkRotationPair.score.desc())
+                    .limit(10)
+                ).all()
+            ]
+        )
     return {
         "id": c.id,
         "name": c.name,
@@ -636,6 +672,9 @@ def company_profile(
         "institutions": _counterparts(db, company_id=c.id),
         "sisters": _shared_owner_with(db, c.id),
         "rotation": rotation,
+        "rotation_groups": rotation_groups.groups(db, version, company_id=c.id)
+        if evidence.is_v3(version)
+        else None,
         "network": signals,
         "model_version": version,
         "graph_version": run.model_version if run else None,
@@ -793,7 +832,7 @@ def institution_detail(
                 .limit(10)
             ).all()
         ]
-        if run
+        if run and not evidence.is_v3(version)
         else []
     )
     mine = Tender.institution_id == i.id
@@ -811,6 +850,9 @@ def institution_detail(
         "by_year": _by_year(db, version, mine),
         "suppliers": _counterparts(db, institution_id=i.id),
         "rotation": rotation,
+        "rotation_groups": rotation_groups.groups(db, version, institution_id=i.id)
+        if evidence.is_v3(version)
+        else None,
         "appeals": {"total": int(appeals_total), "upheld": int(appeals_upheld)},
         "model_version": version,
         "graph_version": run.model_version if run else None,

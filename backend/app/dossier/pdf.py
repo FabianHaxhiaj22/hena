@@ -1144,11 +1144,19 @@ def _method(content: dict, s) -> list:
         ),
         (
             "Rezultati",
-            "Modeli i rrezikut v2 bashkon 11 tregues rreziku si prova të pavarura (noisy-OR) "
-            "dhe një model anomalish (Isolation Forest) me peshë 10%. Rezultati 0–100 është "
-            "renditja e tenderit brenda nënsektorit të tij. Nivelet: i lartë ≥ 90 (10% më të "
-            "rrezikshmit), i mesëm 70–89,9, i ulët < 70. Nivelet janë relative: rreth 10% e çdo "
-            "nënsektori është «i lartë» nga ndërtimi.",
+            "Modeli i rrezikut v3 bashkon 11 tregues rreziku të grupuar në familje mekanizmash: "
+            "brenda një familjeje si prova të pavarura (noisy-OR), dhe kur dy familje të "
+            "pavarura tregojnë të njëjtin tender, prova e dytë vlen dyfish. Një model anomalish "
+            "(Isolation Forest) ka peshë 10%. Rezultati 0–100 është gjysma renditja mes të "
+            "gjithë tenderëve dhe gjysma renditja brenda nënsektorit. Nivelet: i lartë ≥ 90 "
+            "(10% më të rrezikshmit), i mesëm 70–89,9, i ulët < 70. Nivelet janë relative: "
+            "rreth 10% e tenderëve janë «i lartë» nga ndërtimi."
+            if content.get("model") == "v3"
+            else "Modeli i rrezikut v2 bashkon 11 tregues rreziku si prova të pavarura "
+            "(noisy-OR) dhe një model anomalish (Isolation Forest) me peshë 10%. Rezultati "
+            "0–100 është renditja e tenderit brenda nënsektorit të tij. Nivelet: i lartë ≥ 90 "
+            "(10% më të rrezikshmit), i mesëm 70–89,9, i ulët < 70. Nivelet janë relative: "
+            "rreth 10% e çdo nënsektori është «i lartë» nga ndërtimi.",
         ),
         (
             "Arsyet dhe provat",
@@ -1159,9 +1167,16 @@ def _method(content: dict, s) -> list:
         (
             "Rrjeti",
             "Graf institucion–kompani në NetworkX: komunitete (Louvain), përqendrimi i "
-            "furnitorëve (HHI), testi i rotacionit (kompani që fitojnë me radhë te i njëjti "
-            "blerës dhe nuk konkurrojnë vërtet) dhe kompani me pronar të përbashkët. Rotacioni "
-            "ka një dobësi të njohur: në testin e verbër nuk gjeti rastet e mbjella.",
+            "furnitorëve (HHI), testi i rotacionit dhe kompani me pronar të përbashkët. "
+            + (
+                "Rotacioni (graf 1.3): një grup i vogël kompanish që fitojnë me radhë te i "
+                "njëjti blerës më rregullisht se rastësia. Është i rreptë: në testin e verbër "
+                "gjeti 6 nga 26 rastet e mbjella, pa asnjë alarm të rremë."
+                if content.get("model") == "v3"
+                else "Rotacioni (kompani që fitojnë me radhë te i njëjti blerës dhe nuk "
+                "konkurrojnë vërtet) ka një dobësi të njohur: në testin e verbër nuk gjeti "
+                "rastet e mbjella."
+            ),
         ),
         (
             "Dokumenti",

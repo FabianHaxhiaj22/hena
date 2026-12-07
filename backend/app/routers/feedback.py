@@ -2,7 +2,7 @@
 compare with the model, and the app suggests which tenders to review next.
 
 Only analysts and admins can read or write labels; viewers never see a label or a note.
-Labels are collected for a future model only and never change the frozen v2 scores.
+Labels are collected for a future model only and never change the frozen model scores.
 """
 
 import csv
@@ -24,7 +24,7 @@ router = APIRouter(prefix="/api", tags=["feedback"])
 
 NOTICE = (
     "Vlerësimet mblidhen vetëm për një model të ardhshëm. Ato nuk e ndryshojnë rezultatin "
-    "e modelit v2."
+    "e modelit."
 )
 
 

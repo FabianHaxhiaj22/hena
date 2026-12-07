@@ -1,6 +1,8 @@
-"""The eleven v2 indicators of one tender, with their evidence in plain Albanian.
+"""The eleven indicators of one tender, with their evidence in plain Albanian.
 
-Everything comes from the stored ``red_flags`` rows of the v2 run (observed value,
+Risk models v2 and v3 use the same eleven indicator codes; v3 judges bid rotation with
+graph 1.3 (a small group taking turns) and groups the indicators into families.
+Everything comes from the stored ``red_flags`` rows of the run shown (observed value,
 threshold, evidence dict). Company ids in the evidence are turned into names; owner keys
 are never part of the evidence and never shown.
 """
@@ -8,11 +10,25 @@ are never part of the evidence and never shown.
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.explore.levels import V3_PREFIX
 from app.models import Company, RedFlag, Tender
 from app.risk.v2.config import INDICATORS, RiskConfigV2
 from app.risk.v2.indicators import LABELS_SQ
+from app.risk.v3.config import FAMILY_OF, RiskConfigV3
+from app.risk.v3.indicators import LABELS_SQ as LABELS_SQ_V3
 
 FLAG_LABELS: dict[str, str] = {code: LABELS_SQ[code] for code in INDICATORS}
+FLAG_LABELS_V3: dict[str, str] = {code: LABELS_SQ_V3[code] for code in INDICATORS}
+
+
+def is_v3(version: str | None) -> bool:
+    return bool(version) and version.startswith(V3_PREFIX)
+
+
+def flag_labels(version: str | None) -> dict[str, str]:
+    """The indicator labels of the model that stored ``version``."""
+    return FLAG_LABELS_V3 if is_v3(version) else FLAG_LABELS
+
 
 # Which part of the data each indicator looks at, for grouping on the page.
 FLAG_GROUPS: dict[str, str] = {
@@ -44,7 +60,7 @@ def pct(x: float | None, decimals: int = 0) -> str:
 
 def weights(version: str | None) -> dict[str, float] | None:
     """Indicator weights, only when the stored version is the one in the code."""
-    cfg = RiskConfigV2()
+    cfg = RiskConfigV3() if is_v3(version) else RiskConfigV2()
     return dict(cfg.weights) if version == cfg.version else None
 
 
@@ -93,6 +109,19 @@ def describe(
             f"{num(observed)} ankesë e pranuar nga KPP për këtë tender, por kontrata nuk "
             "shkoi te ankuesi."
         )
+    if code == "bid_rotation" and ev and "members" in ev:
+        # v3, graph 1.3: a small group taking turns at this buyer in this market.
+        others = [names.get(c, "një kompani tjetër") for c in ev.get("partner_ids") or []]
+        turns = ev.get("turns") or []
+        text = (
+            f"Fituesi dhe {' dhe '.join(others) or 'një kompani tjetër'} fitojnë me radhë te "
+            f"ky institucion (radhë: {' + '.join(str(x) for x in turns)}, "
+            f"{ev.get('changes')} ndërrime fituesi, p e korrigjuar = "
+            f"{num(ev.get('p_adjusted'), 3)}"
+        )
+        if ev.get("cover_bids"):
+            text += f", {ev['cover_bids']} oferta mbuluese"
+        return text + ")."
     if code == "bid_rotation" and ev:
         partner = names.get(ev.get("partner_id"), "një kompani tjetër")
         wins = ev.get("wins") or []
@@ -124,6 +153,8 @@ def evidence_company_ids(rows: list[RedFlag]) -> set[int]:
         ev = r.evidence or {}
         if r.flag_code == "bid_rotation" and ev.get("partner_id") is not None:
             ids.add(int(ev["partner_id"]))
+        if r.flag_code == "bid_rotation":
+            ids.update(int(x) for x in ev.get("partner_ids") or [])
         if r.flag_code == "shared_owner_cobid":
             for pair in ev.get("pairs") or []:
                 ids.update(int(x) for x in pair)
@@ -142,6 +173,8 @@ def tender_flags(db: Session, tender: Tender, version: str) -> list[dict]:
         else {}
     )
     w = weights(version) or {}
+    labels = flag_labels(version)
+    v3 = is_v3(version)
     out = []
     for code in INDICATORS:
         r = by_code.get(code)
@@ -152,8 +185,9 @@ def tender_flags(db: Session, tender: Tender, version: str) -> list[dict]:
         out.append(
             {
                 "code": code,
-                "label": FLAG_LABELS[code],
+                "label": labels[code],
                 "group": FLAG_GROUPS[code],
+                "family": FAMILY_OF[code] if v3 else None,
                 "triggered": bool(r.triggered),
                 "strength": round(strength, 4),
                 "weight": w.get(code),
