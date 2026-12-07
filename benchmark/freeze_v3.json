@@ -1,0 +1,98 @@
+{
+  "frozen_at": "2026-12-07 15:06 UTC",
+  "model_version": "risk-3.0-a86e9cab8d",
+  "model_code_commit": "5c9adf9c7a6deca57f6cce4adb7509577bf5b626",
+  "scores_file": "data/scores/scores_v3.json",
+  "scores_sha256": "90317133bc447764826dcf316b622690a0505f7c512ea483967a4e3324f3f8d1",
+  "tenders_scored": 4416,
+  "config": {
+    "anomaly_weight": 0.1,
+    "concentration": {
+      "hhi_floor": 0.25,
+      "min_tenders": 10,
+      "top_k": 3
+    },
+    "corroboration": 1.0,
+    "families": {
+      "appeal": [
+        "upheld_appeal_same_winner"
+      ],
+      "collusion": [
+        "bid_rotation",
+        "shared_owner_cobid"
+      ],
+      "competition": [
+        "single_bidder",
+        "high_bid_ratio",
+        "short_deadline",
+        "non_open_procedure"
+      ],
+      "context": [
+        "upheld_appeal_institution",
+        "buyer_concentration"
+      ],
+      "splitting": [
+        "split_purchase"
+      ],
+      "supplier": [
+        "repeat_winner"
+      ]
+    },
+    "flags": {
+      "appeal_min_upheld": 1,
+      "appeal_window_days": 365,
+      "high_bid_ratio": 0.98,
+      "non_open_procedures": [
+        "negotiated_without_notice",
+        "request_for_proposals"
+      ],
+      "repeat_winner_min_tenders": 5,
+      "repeat_winner_min_wins": 4,
+      "repeat_winner_share": 0.5,
+      "short_deadline_fraction": 0.5,
+      "single_bidder_max_bids": 1,
+      "small_value_threshold": 800000.0,
+      "split_lower_fraction": 0.8,
+      "split_min_count": 3,
+      "split_window_days": 30
+    },
+    "graph_code": "graph-1.2",
+    "iforest_min_group": 60,
+    "iforest_trees": 300,
+    "max_reasons": 4,
+    "overall_weight": 0.5,
+    "random_state": 42,
+    "repeat_winner": {
+      "count_scale": 2.0,
+      "min_wins": 2,
+      "share_floor": 0.21,
+      "share_full": 0.64
+    },
+    "rotation": {
+      "alpha": 0.01,
+      "max_group_size": 3,
+      "max_p_turns": 0.1,
+      "min_group_share": 0.5,
+      "min_outside_tenders": 5,
+      "min_turns_each": 3
+    },
+    "rotation_code": "graph-1.3",
+    "rule_weight": 0.9,
+    "weights": {
+      "bid_rotation": 0.5,
+      "buyer_concentration": 0.15,
+      "high_bid_ratio": 0.25,
+      "non_open_procedure": 0.2,
+      "repeat_winner": 0.5,
+      "shared_owner_cobid": 0.4,
+      "short_deadline": 0.2,
+      "single_bidder": 0.3,
+      "split_purchase": 0.35,
+      "upheld_appeal_institution": 0.2,
+      "upheld_appeal_same_winner": 0.4
+    }
+  },
+  "note": "Frozen before the answer key was read. benchmark/evaluate.py checks this.",
+  "dataset_file": "data/synthetic/dataset_v3.json",
+  "dataset_seed_fingerprint": "ebaa6cbeee94"
+}
