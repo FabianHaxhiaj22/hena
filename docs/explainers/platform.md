@@ -408,6 +408,36 @@ wider filter column), the leaderboards and profile tables, the chart grids and c
 Kreu and Metodologjia, and the network graph (taller) with its details panel (24rem → 28rem
 → 32rem). Below 1792 px nothing changed. Checked at 390, 1440, 1920 and 2560 px.
 
+**No section leaves half the row empty.** The reading width keeps paragraphs comfortable,
+but on its own it put text on the left of a full-width section and left the right half bare.
+So a section whose content is narrower than the row does one of three things:
+- **pairs** the text with something on the right: a table, a list or a note;
+- **spreads** short items across the row;
+- or **centres** the block (empty states, the 404 page).
+
+The paragraphs keep `max-w-measure`; only the layout around them changed.
+
+| Page | Section | Now |
+|---|---|---|
+| Metodologjia | *Detajet teknike* | From 1280 px the explanation is on the left and the table or list on the right: the weights table, the three network indicators, the three parts of document reading. The text column is 38rem up to 1535 px and the measure (68ch) above it. From 1792 px the points on the right sit as three columns, so no line runs past the measure. The four limits of v3 are a grid of their own (two columns, four from 2400 px). Stacked below 1280 px (`More` with `aside` or `wide`, `Points`) |
+| Metodologjia | *Burimet dhe licenca* | Three cards side by side: the calibration data (Mendeley), the KPP appeals (Open Contracting) and Hëna's own data and CSV exports, each with its title, licence and link |
+| Metodologjia | *Tre nivele* | The scale uses the whole row; each level's label sits under its band |
+| Eksploro modelin | Results | The summary and the rank chart stick below the *Eksplorim, nuk ruhet* bar. The bar's height is measured (`useSize`), so the panel never slides under it when the bar wraps. The chart is drawn at the panel's width (one SVG unit per pixel), so it fills the panel without getting taller. Stacked on phones as before |
+| Institucioni | *Si ka ndryshuar* | The rule on the left, the verdict and the legend on the right, in the charts' two columns |
+| Institucioni, Kompania | Top suppliers / *Ku fiton* | The ranked list has the whole row in two columns (1–5, then 6–10; `BarList columns`); the two short sections share the row under it |
+| Vlerësimet | *Analistët dhe modeli* | The headline sentence beside the three figures; *Pajtimi* and *Kush ka vlerësuar* side by side (main story and sidebar) |
+| Llogaria ime | | The password form beside the account's details (name, user, role, created) |
+| Rreth nesh | *Teknologjitë* | The stack spread across the row, each with what it does in Hëna |
+
+Also fixed: an opened *Shiko si tabelë* table widened its column and caused a horizontal
+scroll on phones (Kreu, Kompania, Institucioni). The table's box now has `contain:
+inline-size`, so it scrolls inside its box instead.
+
+Checked at 390, 1280, 1440, 1920 and 2560 px, light and dark, with every `<details>`
+open: no horizontal scroll, no console errors. Already balanced, unchanged: Kreu, Tenderët,
+the tender page, Institucionet, Rrjeti, the login page, 404, and the admin users page (a form
+beside a table).
+
 **The top menu stays on one line from 1024 px up** (`frontend/src/layout/AppShell.tsx`,
 `frontend/src/lib/nav.ts`). Below 1024 px the phone menu opens from the ☰ button, as before.
 - **1024–1535 px:** Metodologjia and Rreth nesh sit under **Më shumë** (a small disclosure
