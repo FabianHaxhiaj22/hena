@@ -5,6 +5,7 @@ import { BarList, StatTile } from "../components/charts";
 import { RiskOverviewCard, RotationList, SectionCard, YearChart } from "../components/Profile";
 import { TenderTable } from "../components/TenderTable";
 import { Term } from "../components/Term";
+import { Sparkline, TrendSection } from "../components/Trends";
 import { Alert } from "../components/ui/Alert";
 import { PageHeader } from "../components/ui/Card";
 import { cx } from "../components/ui/cx";
@@ -19,6 +20,7 @@ import {
   type InstitutionRow,
   type SearchResult,
 } from "../lib/platform";
+import { describeJumps, ruleDetail, type TrendRule } from "../lib/trends";
 import { useWide } from "../lib/useMediaQuery";
 
 /** Sortable columns. A technical term gets its tooltip next to the sort button, never
@@ -49,11 +51,12 @@ export function InstitutionsPage() {
   const wide = useWide();
   const sort = sp.get("rendit") ?? "avg_score";
   const min = Number(sp.get("min") ?? "10") || 10;
+  const rising = sp.get("rritje") === "1";
   const q = useQuery({
-    queryKey: ["institutions", sort, min],
+    queryKey: ["institutions", sort, min, rising],
     queryFn: () =>
-      api<{ items: InstitutionRow[]; model_version: string | null }>(
-        `/api/institutions?sort=${sort}&min_tenders=${min}`,
+      api<{ items: InstitutionRow[]; model_version: string | null; recent_from: number | null; rule: TrendRule }>(
+        `/api/institutions?sort=${sort}&min_tenders=${min}${rising ? "&jump=true" : ""}`,
       ),
   });
   const set = (k: string, v: string, dflt: string) => {
@@ -99,9 +102,28 @@ export function InstitutionsPage() {
             </div>
           </>
         )}
+        <label className="inline-flex items-center gap-2 font-semibold">
+          <input
+            type="checkbox"
+            className="size-4 accent-current"
+            checked={rising}
+            onChange={(e) => set("rritje", e.target.checked ? "1" : "", "")}
+          />
+          Me rritje të dukshme
+        </label>
         {q.data && <span className="text-muted">{formatNumber(q.data.items.length)} institucione</span>}
       </div>
 
+      {rising && q.data && (
+        <p className="max-w-[80ch] text-sm text-muted" data-testid="rising-note">
+          Vetëm institucionet me një vit të{" "}
+          <Term t="vit i pazakontë" text={ruleDetail(q.data.rule)}>
+            pazakontë
+          </Term>{" "}
+          që nga {q.data.recent_from ?? "—"}: një tregues (rreziku, një ofertues, furnitori kryesor ose numri i
+          tenderëve) doli qartë mbi nivelin e zakonshëm të vetë institucionit.
+        </p>
+      )}
       {q.isError && <Alert tone="danger">{q.error.message}</Alert>}
       {q.isPending ? (
         <PageLoader />
@@ -117,6 +139,9 @@ export function InstitutionsPage() {
                     <button type="button" onClick={() => set("rendit", "name", "avg_score")} className="hover:text-text">
                       Institucioni
                     </button>
+                  </th>
+                  <th className="px-3 py-2.5 font-semibold" title="Rreziku mesatar për çdo vit, shkalla 0–100">
+                    Rreziku sipas vitit
                   </th>
                   {COLUMNS.map((c) => (
                     <th key={c.key} className="px-3 py-2.5 text-right font-semibold" title={c.title}>
@@ -146,6 +171,10 @@ export function InstitutionsPage() {
                       <Link to={`/institucionet/${r.id}`} className="font-semibold hover:underline">
                         {r.name}
                       </Link>
+                      <JumpNote r={r} />
+                    </td>
+                    <td className="px-3 py-3">
+                      <Sparkline points={r.trend ?? []} />
                     </td>
                     <td className="px-3 py-3 text-right">{formatNumber(r.tenders)}</td>
                     <td className="px-3 py-3 text-right font-bold">{formatNumber(r.avg_score, 1)}</td>
@@ -173,6 +202,10 @@ export function InstitutionsPage() {
                   {formatNumber(r.tenders)} tenderë · {formatPercent(r.high_share)} rrezik i lartë ·{" "}
                   {formatPercent(r.single_bid_share)} një ofertues · HHI {formatNumber(r.hhi, 2)}
                 </p>
+                <div className="col-start-2 col-end-4 mt-1.5">
+                  <Sparkline points={r.trend ?? []} />
+                  <JumpNote r={r} />
+                </div>
               </li>
             ))}
           </ol>
@@ -180,9 +213,22 @@ export function InstitutionsPage() {
       )}
       <p className="max-w-[80ch] text-sm text-muted">
         Rreziku mesatar: rezultati është renditje brenda nënsektorit, prandaj mesatarja e të gjithëve është rreth 50.
-        Institucionet me pak tenderë kanë mesatare të paqëndrueshme.
+        Institucionet me pak tenderë kanë mesatare të paqëndrueshme. Vija e vogël: rreziku mesatar për çdo vit
+        (vija me pika = 50); pikat gri janë vite me pak tenderë, pikat e kuqe vite të pazakonta.
       </p>
     </div>
+  );
+}
+
+/** "▲ 2024: rreziku" under a name, when the institution has a recent unusual year. */
+function JumpNote({ r }: { r: InstitutionRow }) {
+  if (!r.recent_jumps?.length) return null;
+  return (
+    <p className="mt-0.5 text-sm text-risk">
+      <span aria-hidden="true">▲ </span>
+      <span className="sr-only">Vit i pazakontë: </span>
+      {describeJumps(r.recent_jumps)}
+    </p>
   );
 }
 
@@ -253,6 +299,8 @@ export function InstitutionDetailPage() {
           <YearChart rows={i.by_year} noun="Tenderë" />
         </SectionCard>
       </div>
+
+      <TrendSection institutionId={i.id} />
 
       <div className="grid gap-12 lg:grid-cols-2">
         <SectionCard title="Furnitorët kryesorë" description="Pjesa e secilit në vlerën e tenderëve.">

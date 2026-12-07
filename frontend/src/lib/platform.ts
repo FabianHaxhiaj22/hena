@@ -1,6 +1,7 @@
 /** Types and helpers of the platform API: search, tender, company, institutions, dashboard. */
 
 import type { RotationPair, Counterpart } from "./network";
+import type { Jump, SparkPoint } from "./trends";
 
 export type LevelCode = "ulet" | "mesem" | "larte";
 
@@ -237,6 +238,10 @@ export interface InstitutionRow {
   effective_suppliers: number | null;
   rotation_pairs: number | null;
   community: number | null;
+  /** Average risk per year (the leaderboard's sparkline); not on the detail page. */
+  trend?: SparkPoint[];
+  /** Unusual years in the last years of the data (the "Me rritje të dukshme" filter). */
+  recent_jumps?: Jump[];
 }
 
 export interface InstitutionDetail extends InstitutionRow {

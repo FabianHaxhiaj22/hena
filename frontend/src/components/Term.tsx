@@ -6,8 +6,8 @@ import { GLOSSARY } from "../lib/glossary";
  * A technical term with its plain meaning on hover, focus or tap. The tooltip is placed
  * in the viewport (never off-screen on a phone) and announced with aria-describedby.
  */
-export function Term({ t, children }: { t: string; children?: ReactNode }) {
-  const text = GLOSSARY[t] ?? t;
+export function Term({ t, text: given, children }: { t: string; text?: string; children?: ReactNode }) {
+  const text = given ?? GLOSSARY[t] ?? t;
   const id = useId();
   const ref = useRef<HTMLButtonElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number; below: boolean } | null>(null);

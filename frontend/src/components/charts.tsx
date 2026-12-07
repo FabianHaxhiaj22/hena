@@ -75,6 +75,10 @@ export interface Column {
   value: number;
   /** Part of the value drawn in red at the foot of the column (e.g. high-risk tenders). */
   highlight?: number;
+  /** Too little data to judge: drawn grey, still shown (never hidden). */
+  muted?: boolean;
+  /** Stands out (e.g. an unusual year): drawn red with a ▲ above, and said in its label. */
+  marked?: boolean;
   tooltip: ReactNode;
 }
 
@@ -85,16 +89,24 @@ export function ColumnChart({
   table,
   highlightLabel,
   height = "h-44",
+  scaleTop,
+  tick = formatCompact,
+  markedLabel = "i pazakontë",
 }: {
   columns: Column[];
   label: string;
   table: { head: string[]; rows: ReactNode[][] };
   highlightLabel?: string;
   height?: string;
+  /** A fixed top of the scale (e.g. 1 for shares, 100 for scores) instead of the data's. */
+  scaleTop?: number;
+  tick?: (v: number) => string;
+  /** Words added to a marked column's label for screen readers. */
+  markedLabel?: string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   if (columns.length === 0) return <p className="text-base text-muted">Asnjë e dhënë.</p>;
-  const max = Math.max(...columns.map((c) => c.value), 0);
+  const max = Math.max(...columns.map((c) => c.value), scaleTop ?? 0, 0);
   const ticks = niceTicks(max);
   const top = ticks[ticks.length - 1] || 1;
   const h = hover === null ? null : columns[hover];
@@ -120,7 +132,7 @@ export function ColumnChart({
                 className="absolute right-0 -translate-y-1/2"
                 style={{ top: `${(1 - t / top) * 100}%` }}
               >
-                {formatCompact(t)}
+                {tick(t)}
               </span>
             ))}
             <div className={height} />
@@ -143,18 +155,26 @@ export function ColumnChart({
                   onFocus={() => setHover(idx)}
                   onBlur={() => setHover(null)}
                   tabIndex={0}
-                  aria-label={`${c.label}: ${formatNumber(c.value)}${
+                  aria-label={`${c.label}: ${tick === formatCompact ? formatNumber(c.value) : tick(c.value)}${
                     stacked ? `, ${highlightLabel?.toLowerCase()} ${formatNumber(c.highlight ?? 0)}` : ""
-                  }`}
+                  }${c.marked ? `, ${markedLabel}` : ""}`}
                 >
                   <div
                     data-reveal="y"
                     className={cx(
-                      "flex w-full max-w-9 origin-bottom flex-col justify-end transition-opacity",
+                      "relative flex w-full max-w-9 origin-bottom flex-col justify-end transition-opacity",
                       hover !== null && hover !== idx && "opacity-55",
                     )}
                     style={{ height: `${(c.value / top) * 100}%`, "--i": idx } as CSSProperties}
                   >
+                    {c.marked && (
+                      <span
+                        className="absolute -top-4 left-1/2 -translate-x-1/2 text-[0.7rem] leading-none text-risk"
+                        aria-hidden="true"
+                      >
+                        ▲
+                      </span>
+                    )}
                     {stacked ? (
                       <>
                         <div className="w-full flex-1 bg-chart-soft" />
@@ -164,7 +184,11 @@ export function ColumnChart({
                         />
                       </>
                     ) : (
-                      <div className="h-full w-full bg-chart" />
+                      <div
+                        className={cx("h-full w-full", c.marked ? "bg-risk" : c.muted ? "bg-border" : "bg-chart")}
+                        data-muted={c.muted || undefined}
+                        data-marked={c.marked || undefined}
+                      />
                     )}
                   </div>
                 </div>
