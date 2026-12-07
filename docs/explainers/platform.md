@@ -12,7 +12,7 @@ Phase 4a turns the analysis of Phase 3 into pages an analyst can work with:
 - links between all of them and the network page
 
 It **computes nothing new**. Every number on these pages was already stored by the frozen
-risk model v2, the company graph, the classifier and the document analysis. The platform
+risk model (v3, the app's model; v2 before it), the company graph, the classifier and the document analysis. The platform
 reads those tables and puts them side by side. Like everything in Hëna: *Rezultati tregon
 sinjale rreziku, jo provë korrupsioni.*
 
@@ -21,14 +21,14 @@ sinjale rreziku, jo provë korrupsioni.*
 | Page | Address | What it shows |
 |---|---|---|
 | Paneli | `/` | Phase status, risk levels, tenders per year, how often each indicator fires, subsectors, the riskiest tenders and institutions, "Ma shpjego" by key |
-| Tenderët | `/tenderet` | Search with filters, sorted by the v2 score, 25 per page, CSV export |
+| Tenderët | `/tenderet` | Search with filters, sorted by the v3 score (switch to v2), 25 per page, CSV export |
 | Tenderi | `/tenderet/:id` | Level and score, SHAP reasons, the 11 indicators with evidence, "Ma shpjego", network signals, document analysis (Gemini and rules), subsector (rules and classifier), bids, appeals |
 | Kompania | `/kompanite/:id` | Wins, win rate, value, buyers, wins per year, sister companies, rotation pairs, risk of its won tenders |
 | Institucionet | `/institucionet` | Leaderboard: average risk, share of high-risk tenders, single-bid share, HHI, top supplier's share, a sparkline of average risk per year, the filter *Me rritje të dukshme* ([trends](#institution-trends-si-ka-ndryshuar)) |
 | Institucioni | `/institucionet/:id` | Rank, risk overview, tenders per year, *Si ka ndryshuar* (four yearly charts with unusual years marked), top suppliers, rotation pairs, KPP appeals |
 | Rrjeti | `/rrjeti?nyje=c:12` | The existing network page. The selected node is now in the URL, and the side panel links to the profile pages |
 | Vlerësimet | `/vleresimet` | Analysts and admins only: labels on tenders, how they compare with the model, Cohen's kappa, *Shqyrto më pas* (Phase 4c, [feedback.md](feedback.md)) |
-| Metodologjia | `/metodologjia` | Synthetic data, risk model v2 and its weights, levels, benchmarks, graph, LLM and its fallback, sources |
+| Metodologjia | `/metodologjia` | Synthetic data, risk model v3 (worked example, families and weights, limitations), levels, v1/v2/v3 on the v4 test, graph, LLM and its fallback, sources |
 
 **Everything links together.** A tender links to its institution, winner, bidders,
 rotation partner and sister companies, and to both nodes on the network page. A company
@@ -43,11 +43,13 @@ Code: `backend/app/explore/` (levels, evidence, search) and
 TenderDetailPage, CompanyPage, InstitutionsPage), `components/` (TenderTable, RiskLevel,
 charts, Profile, ExplainPanel), `lib/platform.ts`.
 
-1. **Which model.** The platform shows the latest `risk-2.*` version in `risk_scores`
-   (`levels.py: risk_version`), today `risk-2.0-a238e5f66b`. A later `--model v1` run adds
+1. **Which model.** The platform shows the app's model (`levels.py: risk_version`): the
+   latest `risk-3.*` version in `risk_scores` when there is one (today
+   `risk-3.0-a86e9cab8d`), otherwise the latest `risk-2.*`. A later `--model v1` run adds
    v1 rows but doesn't change what the pages show.
-2. **Levels.** The v2 score is a percentile within the subsector, so the levels are bands
-   of that ranking (`levels.py`):
+2. **Levels.** The score is a percentile (v3: half the rank among all tenders, half within
+   the subsector; v2: within the subsector), so the levels are bands of that ranking
+   (`levels.py`):
 
    | Level | Score | Share of the subsector |
    |---|---|---|
@@ -68,10 +70,10 @@ charts, Profile, ExplainPanel), `lib/platform.ts`.
    - **Indicators**: a tender stays only if **every** selected indicator fired in the v2 run
      (AND, one `IN (…)` subquery per indicator). "Fired" means `red_flags.triggered`: strength above 0 for the graded ones.
    - **Sort**: by score (default, highest first), date or value; the tender key breaks ties.
-   - **Model** (`model=v2|v3`, default v2): which stored risk model's score, levels and
-     indicators the list and its CSV export use. The page shows it as a labelled switch,
-     *v2 (i ngrirë, modeli i aplikacionit)* / *v3 (i ri, në provë)*, keeps it in the URL
-     and does not count it as a filter. Every other page reads v2
+   - **Model** (`model=v3|v2`, default: the app's model, v3 when stored): which stored
+     risk model's score, levels and indicators the list and its CSV export use. The page
+     shows it as a switch, *v3 (modeli i aplikacionit)* / *v2 (modeli i mëparshëm)*, keeps
+     `?model=v2` in the URL and does not count it as a filter. Every other page reads v3
      ([risk-model explainer](risk-model.md#v3-in-the-app)).
 4. **Filters live in the URL.** The page's URL parameters are the API's own
    (`/tenderet?flag=bid_rotation&level=larte` calls
@@ -396,9 +398,9 @@ would be the next step with real data.
 2. **The average score of an institution or company is a rough summary.** It mixes
    subsectors (each ranked separately), and with few tenders it is unstable. That's why the
    leaderboard defaults to institutions with ≥ 10 tenders and shows the count next to it.
-3. **"Rotation" on a tender page has a known weakness.** In the blind evaluation, v2's rotation indicator found none of the planted
-   rotation tenders. The page shows the evidence it has. It doesn't claim more. (v3's
-   redesigned test is stricter; it is only visible through the tender search's v3 switch.)
+3. **"Rotation" has a known weakness.** v3's test (graph 1.3) is strict: in the blind
+   evaluation it flagged 6 tenders, all planted rotations, but missed 20 of 26. v2's test
+   found none. The pages show the evidence the model has and don't claim more.
 4. **The classifier is shown, not used.** When it disagrees with the rules, the page says
    so and says the rules were more accurate on unseen templates (67% vs 51%).
 5. **Document analysis exists for 300 of 4,416 tenders.** The other tender pages say so.

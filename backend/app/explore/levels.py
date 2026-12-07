@@ -4,7 +4,7 @@ The app's model is the frozen v3 when its scores are stored, otherwise the froze
 scores are percentiles (v2 within the tender's subsector; v3 half overall, half within the
 subsector), 0–100, so the levels are bands of that ranking:
 
-* **i lartë**: score ≥ 90, the top 10% of its subsector. This is the operating point
+* **i lartë**: score ≥ 90, the top 10% of the ranking. This is the operating point
   every benchmark report uses ("recall in the top 10%").
 * **i mesëm**: 70 ≤ score < 90, the next 20%.
 * **i ulët**: score < 70.

@@ -34,8 +34,8 @@ A three-person university AI course project, built in four phases with a review 
 
 - **Tender search**: full-text search, filters (risk level, subsector, red flag, buyer,
   winner, value, dates) kept in the URL, sorting, CSV export with license attribution. A
-  clearly labelled switch ranks the list with **risk model v2** (the app's model, default) or
-  **v3** (new, on trial); every other page shows v2
+  switch ranks the list with **risk model v3** (the app's model, default) or **v2** (the
+  previous model); every other page shows v3 and the what-if page explores v2
   ([explainer](docs/explainers/risk-model.md#v3-in-the-app)).
 - **Tender page as a story**: verdict, the reasons ranked by how much each one adds,
   the evidence behind every flag, the bids, the criteria document and its analysis.
@@ -121,8 +121,8 @@ version.
 | Component | Method | Why |
 |---|---|---|
 | **Risk model v1** | 7 rule-based red flags from the procurement-integrity literature + an **Isolation Forest** per subsector and procedure; **SHAP** values turn the forest's output into readable reasons | Rules are explainable; the forest finds "unusual" without labelled corruption cases |
-| **Risk model v2** (app) | 11 graded indicators combined as independent evidence (**noisy-OR**): v1's flags, a graded repeat-winner, "upheld appeal, same winner", and three **network signals**. Isolation Forest kept as a 10 % secondary signal. Score = percentile within the subsector | Fixes v1's weak spots found in the benchmark |
-| **Risk model v3** (on trial) | v2's indicators with **bid rotation as turn-taking** (graph 1.3), indicators grouped into **families of evidence** where a second independent family counts double (**corroboration**), and a score that blends the **overall rank with the subsector rank** | Fixes v2's weak spots: rotation not found, accuracy lost to the subsector rank, a weaker top of the list |
+| **Risk model v2** (previous) | 11 graded indicators combined as independent evidence (**noisy-OR**): v1's flags, a graded repeat-winner, "upheld appeal, same winner", and three **network signals**. Isolation Forest kept as a 10 % secondary signal. Score = percentile within the subsector | Fixes v1's weak spots found in the benchmark |
+| **Risk model v3** (app) | v2's indicators with **bid rotation as turn-taking** (graph 1.3), indicators grouped into **families of evidence** where a second independent family counts double (**corroboration**), and a score that blends the **overall rank with the subsector rank** | Fixes v2's weak spots: rotation not found, accuracy lost to the subsector rank, a weaker top of the list |
 | **Company graph** | Bipartite institution-company graph in **NetworkX**: **Louvain** communities, **HHI** supplier concentration, **bid rotation** test (graph 1.2: pairs that take turns at one buyer and never genuinely compete; graph 1.3, for v3: a small group whose winner changes more regularly than chance, with cover bids as support, an **exact permutation test**, **Fisher's method** and **Bonferroni** correction), **shared owners** | Collusion is a pattern between companies, invisible tender by tender |
 | **Subsector classifier** | **TF-IDF** (word 1–2-grams + character 2–5-grams) + **logistic regression**, evaluated against the keyword rules on held-out title templates | To test whether ML beats keywords on unseen phrasings (it didn't, see below) |
 | **Document analysis** | Extract quantity, unit and tailored requirements ("brand X only") from criteria documents with an **LLM** (Gemini, JSON output), or with **regex rules** when there is no key | Unit prices and tailored specs are classic red flags |
@@ -139,12 +139,13 @@ Every model was **frozen before its answer key was read**. Anomalies are planted
 synthetic data at positions chosen by a secret seed; the key lives in a separate file that
 only [`benchmark/`](benchmark/) reads, after a hash check proves the scores were frozen first.
 
-**Risk models, blind test on a fresh dataset (v4, 4 391 tenders, 243 planted anomalies,
-5.5 % base rate)**. v3 was frozen first, then the v4 test set was generated with a new
+**Risk model v3, the app's model, on a fresh blind test set (v4, 4 391 tenders, 243
+planted anomalies, 5.5 % base rate)**: AUC **0.914**, precision@50 **82 %**, recall in the
+top 10 % **64 %**. v3 was frozen first, then the v4 test set was generated with a new
 secret seed, and all three models were evaluated once
 ([full report](docs/benchmark/risk-model-v3-evaluation-v4.md)):
 
-| Metric | v1 | v2 (app) | v3 (on trial) |
+| Metric | v1 | v2 (previous) | v3 (app) |
 |---|---:|---:|---:|
 | AUC | 0.791 | 0.873 | **0.914** |
 | Precision@50 | 66 % | 64 % | **82 %** |

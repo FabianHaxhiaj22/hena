@@ -15,13 +15,13 @@ The 0–100 is a **rank within the tender's subsector**. A score of 95 means "ri
 95% of tenders in the same subsector".
 
 **Three versions.** The step-by-step below is **v1**, the first model, frozen and evaluated
-twice. **v2** (the app's model now) builds on it with graded repeat-winner evidence, a
+twice. **v2** (the previous app model) builds on it with graded repeat-winner evidence, a
 tender-level appeal flag and three network signals, and uses the Isolation Forest only as
-a small secondary signal: see [Risk model v2](#risk-model-v2). **v3** (new, on trial)
-redesigns bid rotation, lets independent kinds of evidence corroborate each other and
+a small secondary signal: see [Risk model v2](#risk-model-v2). **v3** (the app's model
+since the v4 evaluation) redesigns bid rotation, lets independent kinds of evidence corroborate each other and
 combines the overall rank with the subsector rank: see [Risk model v3](#risk-model-v3).
 v1 and v2 stay in the code unchanged and still reproduce their frozen outputs, so all three
-can be compared on the same fresh data. The tender search can switch between v2 and v3;
+can be compared on the same fresh data. The tender search can switch between v3 and v2;
 every other page shows v2.
 
 ## How it works, step by step
@@ -536,18 +536,27 @@ set.
 - **Stored next to v2.** `python -m app.risk.run --model v3` writes its own `risk_scores`
   and `red_flags` rows (version `risk-3.0-…`). A v1 or v2 run keeps them, a v3 run
   replaces only them, and v3 does not touch `subsector_labels`.
-- **v2 stays the app's default.** Only the tender search has a switch, *Modeli i rrezikut
-  që rendit listën*: **v2 (i ngrirë, modeli i aplikacionit)** or **v3 (i ri, në provë)**.
-  It is kept in the URL (`/tenderet?model=v3`), the CSV export follows it, and it is not
-  counted as a filter. When v3 is chosen, a notice says that every other page still shows
-  v2.
-- **Everything else reads v2:** the tender page and its reasons, profiles, institutions and
-  trends, the dashboard, the dossier PDF, "Ma shpjego", analyst feedback and
-  **"Eksploro modelin"**. The what-if page recomputes v2 from v2's stored values; doing the
-  same for v3 would need graph 1.3's groups and the family rule in the engine, and it is
-  not done.
-- API: `GET /api/tenders?model=v3`, `GET /api/tenders/export.csv?model=v3`, and
-  `GET /api/risk/meta` lists both models with their stored versions.
+- **v3 is the app's default** (since the blind evaluation on v4). `risk_version(db)` in
+  `backend/app/explore/levels.py` returns the latest v3 version when v3 scores are stored,
+  otherwise the latest v2: a database without a v3 run keeps working on v2.
+- **Every page that shows risk reads v3:** the dashboard, the tender search, the tender
+  page and its reasons, "Ma shpjego", profiles, institutions and trends, the network
+  signals, the dossier PDF and analyst feedback (including *near the threshold*). The
+  tender page and the dossier say which model the score is from.
+- **Bid rotation follows the model.** With v3 it is graph 1.3's turn-taking groups, read
+  back from v3's stored `bid_rotation` flags (`backend/app/explore/rotation.py`, nothing new
+  is computed): on the tender page, the company and institution pages, and the network page
+  (its rotation table, the red rings and the side panel; `GET /api/network/rotation-groups`).
+  On the dev data that is one group of two companies at one hospital, 11 tenders. Graph
+  1.2's pairs (fired on 479 tenders with v2) are shown only when the app runs on v2.
+- **The tender search can switch to v2**, *Modeli i rrezikut që rendit listën*:
+  **v3 (modeli i aplikacionit)** or **v2 (modeli i mëparshëm)**. It is kept in the URL
+  (`/tenderet?model=v2`), the CSV export follows it, and it is not counted as a filter.
+- **"Eksploro modelin" still explores v2.** It recomputes v2 from v2's stored values;
+  doing the same for v3 would need graph 1.3's groups and the family rule in the engine,
+  and it is not done. The page says so in one line.
+- API: `GET /api/tenders?model=v2`, `GET /api/tenders/export.csv?model=v2`, and
+  `GET /api/risk/meta` lists both models with their stored versions and `default_model`.
 
 ### v3 limitations
 
@@ -615,13 +624,13 @@ standard robust choice when there is no criterion to fit (Dawes 1979). The resul
 score now loses little against the rule component alone (AUC 0.914 vs 0.934), where v2
 lost more (0.873 vs 0.918).
 
-**5. "v3 is better on the benchmark. Why is v2 still the app's default?"**
-Because one blind test on our own generator is not enough to replace the model analysts
-already use, and v3 has a known cost (rigged single bids). v3 is stored next to v2 and the
-tender search can show it, clearly labelled "në provë", so analysts can compare the
-rankings on the same tenders. Their labels (the *Vlerësimet* page) are the evidence we
-would want before a switch. Making v3 the default is a decision for the team, not something
-a benchmark on synthetic data should decide on its own.
+**5. "v3 is better on the benchmark. Why wasn't it the app's default right away?"**
+Because one blind test on our own generator is not enough on its own to replace the model
+analysts already use, and v3 has a known cost (rigged single bids). So v3 was first stored
+next to v2 and shown only through the tender search's switch, labelled "në provë". Making
+it the default was then a team decision, taken after reviewing the v4 results and the
+per-type costs, not something the benchmark decided by itself. v2 stays one click away on
+the tender search, and the methodology page lists v3's limitations next to its results.
 
 ## What-if exploration ("Eksploro modelin")
 
