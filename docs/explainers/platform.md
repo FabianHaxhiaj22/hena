@@ -68,6 +68,11 @@ charts, Profile, ExplainPanel), `lib/platform.ts`.
    - **Indicators**: a tender stays only if **every** selected indicator fired in the v2 run
      (AND, one `IN (…)` subquery per indicator). "Fired" means `red_flags.triggered`: strength above 0 for the graded ones.
    - **Sort**: by score (default, highest first), date or value; the tender key breaks ties.
+   - **Model** (`model=v2|v3`, default v2): which stored risk model's score, levels and
+     indicators the list and its CSV export use. The page shows it as a labelled switch,
+     *v2 (i ngrirë, modeli i aplikacionit)* / *v3 (i ri, në provë)*, keeps it in the URL
+     and does not count it as a filter. Every other page reads v2
+     ([risk-model explainer](risk-model.md#v3-in-the-app)).
 4. **Filters live in the URL.** The page's URL parameters are the API's own
    (`/tenderet?flag=bid_rotation&level=larte` calls
    `/api/tenders?flag=bid_rotation&level=larte&page=1&page_size=25`). A search can be
@@ -392,7 +397,8 @@ would be the next step with real data.
    subsectors (each ranked separately), and with few tenders it is unstable. That's why the
    leaderboard defaults to institutions with ≥ 10 tenders and shows the count next to it.
 3. **"Rotation" on a tender page has a known weakness.** In the blind evaluation, v2's rotation indicator found none of the planted
-   rotation tenders. The page shows the evidence it has. It doesn't claim more.
+   rotation tenders. The page shows the evidence it has. It doesn't claim more. (v3's
+   redesigned test is stricter; it is only visible through the tender search's v3 switch.)
 4. **The classifier is shown, not used.** When it disagrees with the rules, the page says
    so and says the rules were more accurate on unseen templates (67% vs 51%).
 5. **Document analysis exists for 300 of 4,416 tenders.** The other tender pages say so.

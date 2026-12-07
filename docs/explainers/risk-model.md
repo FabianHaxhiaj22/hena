@@ -14,11 +14,15 @@ korrupsioni*). The score comes from two sources:
 The 0–100 is a **rank within the tender's subsector**. A score of 95 means "riskier than
 95% of tenders in the same subsector".
 
-**Two versions.** The step-by-step below is **v1**, the first model, frozen and evaluated
+**Three versions.** The step-by-step below is **v1**, the first model, frozen and evaluated
 twice. **v2** (the app's model now) builds on it with graded repeat-winner evidence, a
 tender-level appeal flag and three network signals, and uses the Isolation Forest only as
-a small secondary signal: see [Risk model v2](#risk-model-v2). v1 stays in the code
-unchanged, so the two can be compared on the same fresh data.
+a small secondary signal: see [Risk model v2](#risk-model-v2). **v3** (new, on trial)
+redesigns bid rotation, lets independent kinds of evidence corroborate each other and
+combines the overall rank with the subsector rank: see [Risk model v3](#risk-model-v3).
+v1 and v2 stay in the code unchanged and still reproduce their frozen outputs, so all three
+can be compared on the same fresh data. The tender search can switch between v2 and v3;
+every other page shows v2.
 
 ## How it works, step by step
 
@@ -481,9 +485,148 @@ The order is fixed, and the git history shows it:
 
 **v1 and v2 still reproduce their frozen outputs.** Before the freeze, v1 and v2 were run
 again on the v3 test set in a fresh database. `benchmark/reproduce.py` checks that every
-tender's score and components equal the frozen exports.
+tender's score and components equal the frozen exports. Result: **reproduced exactly**
+for both (4,416 tenders, every field equal). On v4, `freeze.py --expect-model` confirmed
+that v1's and v2's versions and configurations equal their first freezes.
+
+### Result on v4 (07.12.2026)
+
+Done in that order: v3 frozen (`2ced18d`), seed and v4 created after it, all three outputs
+frozen (`351001e`), key read once by `evaluate.py`. No model was changed afterwards.
+Report: [docs/benchmark/risk-model-v3-evaluation-v4.md](../benchmark/risk-model-v3-evaluation-v4.md).
+4,391 headline tenders, 243 planted (5.5%); fake competition (26) outside the headline.
+
+| | v1 | v2 | v3 |
+|---|---:|---:|---:|
+| AUC | 0.791 | 0.873 | **0.914** |
+| Precision@50 | 66% | 64% | **82%** |
+| Precision@100 | 51% | 56% | **71%** |
+| Precision@243 | 31% | 35% | **51%** |
+| Recall in the top 10% | 44% | 47% | **64%** |
+
+Per anomaly type (recall in the top 10%, AUC):
+
+| Type | Tenders | v1 | v2 | v3 |
+|---|---:|---|---|---|
+| bid rotation | 26 | 15%, 0.59 | 4%, 0.57 | **27%, 0.66** |
+| negotiated procedure abuse | 20 | 75%, 0.92 | 70%, 0.92 | **80%, 0.96** |
+| repeat winner | 95 | 30%, 0.73 | 35%, 0.85 | **51%, 0.89** |
+| rigged single bid | 39 | **100%, 0.99** | 92%, 0.97 | 87%, 0.96 |
+| split purchase | 53 | 32%, 0.77 | 51%, 0.90 | **87%, 0.96** |
+| upheld appeal, same winner | 10 | 40%, 0.69 | 40%, 0.89 | **50%, 0.90** |
+| *fake competition (separate)* | 26 | 8%, 0.44 | 42%, 0.87 | 42%, 0.88 |
+
+- **All three fixes worked in the direction intended**, and the top of the list is the
+  clearest gain (precision@50 82%).
+- **Rotation:** graph 1.3 fired on **6 tenders in the whole dataset, all 6 planted
+  rotations**. Graph 1.2 fired on 103 and caught none. But 20 of the 26 planted rotation
+  tenders are still missed.
+- **Overall plus subsector:** the score is now close to the rule component alone (AUC
+  0.914 vs 0.934; v2: 0.873 vs 0.918).
+- **What got worse: rigged single bids** (top 10%: 92% in v2, 87% in v3; v1 had 100%).
+  Their evidence lies in one family, and v3 counts a second family double, so some tenders
+  with two kinds of evidence now rank above them. That is the trade-off of the
+  corroboration rule.
+
+v4's key has now been seen too: any change made because of these numbers needs a v5 test
+set.
+
+### v3 in the app
+
+- **Stored next to v2.** `python -m app.risk.run --model v3` writes its own `risk_scores`
+  and `red_flags` rows (version `risk-3.0-…`). A v1 or v2 run keeps them, a v3 run
+  replaces only them, and v3 does not touch `subsector_labels`.
+- **v2 stays the app's default.** Only the tender search has a switch, *Modeli i rrezikut
+  që rendit listën*: **v2 (i ngrirë, modeli i aplikacionit)** or **v3 (i ri, në provë)**.
+  It is kept in the URL (`/tenderet?model=v3`), the CSV export follows it, and it is not
+  counted as a filter. When v3 is chosen, a notice says that every other page still shows
+  v2.
+- **Everything else reads v2:** the tender page and its reasons, profiles, institutions and
+  trends, the dashboard, the dossier PDF, "Ma shpjego", analyst feedback and
+  **"Eksploro modelin"**. The what-if page recomputes v2 from v2's stored values; doing the
+  same for v3 would need graph 1.3's groups and the family rule in the engine, and it is
+  not done.
+- API: `GET /api/tenders?model=v3`, `GET /api/tenders/export.csv?model=v3`, and
+  `GET /api/risk/meta` lists both models with their stored versions.
+
+### v3 limitations
+
+1. **Everything in v2's list still applies**: weights reasoned, not learned; the same
+   generator and designers; fake competition found by construction.
+2. **Independence inside the families is assumed away, not measured.** The families come
+   from reasoning about mechanisms. Some cross-family pairs may still go together in real
+   data (a captured buyer may also write short deadlines), and then corroboration counts
+   them partly twice.
+3. **The corroboration factor (2) is a round value**, chosen for its meaning (any two
+   full-strength flags of different families outrank the strongest single indicator), not
+   estimated. Its cost shows: rigged single bids, whose evidence is all in one family,
+   rank lower than in v1.
+4. **The score is still a rank.** Half of it is now the rank among all tenders, so 90 means
+   "top 10% of the whole list", not "top 10% of the subsector" as in v2. The two models'
+   numbers are not directly comparable, and the switch says so.
+5. **Graph 1.3 is strict on purpose** and misses small, block-wise or irregular rotations
+   ([graph limitations](graph.md#graph-13-limitations)). It found 6 of 26 planted
+   rotation tenders.
+6. **The fixes were chosen from v2's per-type results** on v3. The v4 test was blind for
+   positions, but the targeted types were the ones known to be weak.
+
+### Five questions a professor will likely ask about v3
+
+**1. "You changed the model after seeing v2's benchmark. Isn't v3 just fitted to the
+test set?"**
+The three changes came from v2's *per-type aggregate* results (rotation not found, the
+subsector rank cost accuracy, a weaker top of the list), which are public in the repo. No
+answer key was opened, and no value was tuned against the v3 data: every threshold and
+weight has a domain reason written next to it, before the freeze. Then v3 was frozen and
+committed, and *only after that* a v4 test set was generated with a new secret seed, and
+v1, v2 and v3 were evaluated on it once. The git history shows this order. What remains is
+that we knew *which types* were weak. That is why we report per type, show where v3 got
+worse (rigged single bids), and say that v4's key is now spent.
+
+**2. "Why should two red flags from different families count more than their sum? Isn't
+that double counting?"**
+It's the opposite of double counting. Indicators of the *same* mechanism (a single bid and
+a bid at the ceiling) share one innocent explanation, so v3 adds them as v2 did. Evidence
+from *different* mechanisms needs two unrelated innocent explanations at once, while a
+scheme to steer a contract usually manipulates several things together. That's why
+composite corruption-risk indices count flags across mechanisms (Fazekas et al. 2016). The
+factor 2 isn't estimated, since we have no labelled cases. It has a stated meaning: any two
+full-strength flags from different families outrank the strongest single indicator. The
+cost is visible in the results: rigged single bids, with all their evidence in one family,
+rank a bit lower than before.
+
+**3. "How do you know graph 1.3 isn't just flagging companies that happen to alternate?"**
+It asks how likely the observed number of winner changes is if the same wins came in
+random order, exactly (by counting all orders). It requires the group to hold at least
+half of the tenders it bids on, and it corrects for every group tested at the buyer
+(Bonferroni) at a 1% error rate. Cover bids can lower the probability, but only as support:
+without turn-taking, nothing fires. On the v4 test set it fired on 6 tenders and all 6
+were planted rotations. Honest alternation still exists, for example a buyer ordering
+different products from specialised suppliers in a fixed cycle. That's why the flag is a
+*tregues rreziku* with its evidence shown (turns, covers, p), and why bid prices are the
+next step.
+
+**4. "Why combine the overall rank and the subsector rank 50/50?"**
+Because the list is read across all subsectors, a percentile within the subsector alone
+makes the best tender of a quiet subsector look as risky as the best of a crowded one,
+whatever their evidence. But markets differ, so "unusual for its market" is still worth
+keeping. We have no labels to say which view matters more, and equal weights are the
+standard robust choice when there is no criterion to fit (Dawes 1979). The result: the
+score now loses little against the rule component alone (AUC 0.914 vs 0.934), where v2
+lost more (0.873 vs 0.918).
+
+**5. "v3 is better on the benchmark. Why is v2 still the app's default?"**
+Because one blind test on our own generator is not enough to replace the model analysts
+already use, and v3 has a known cost (rigged single bids). v3 is stored next to v2 and the
+tender search can show it, clearly labelled "në provë", so analysts can compare the
+rankings on the same tenders. Their labels (the *Vlerësimet* page) are the evidence we
+would want before a switch. Making v3 the default is a decision for the team, not something
+a benchmark on synthetic data should decide on its own.
 
 ## What-if exploration ("Eksploro modelin")
+
+> **The what-if page explores v2 only**, also now that v3 exists: it recomputes v2 from
+> v2's stored values. See [v3 in the app](#v3-in-the-app).
 
 Page `/eksploro`. Code: `backend/app/whatif/engine.py`, `backend/app/routers/whatif.py`,
 `frontend/src/pages/WhatIfPage.tsx`. Tests: `backend/tests/test_whatif.py`,
@@ -623,16 +766,22 @@ frozen benchmark (rule component alone: AUC 0.94 on v3), never by this page.
 
 ## How to change things
 
-- **Thresholds and weights:** v1 in `backend/app/risk/config.py` (frozen: don't change it),
-  v2 in `backend/app/risk/v2/config.py`. Any change gives a new `model_version`
-  automatically. v2's version also changes with the graph code version, since v2 uses the
-  graph's rotation and shared-owner code.
+- **Thresholds and weights:** v1 in `backend/app/risk/config.py` and v2 in
+  `backend/app/risk/v2/config.py` (both frozen: don't change them), v3 in
+  `backend/app/risk/v3/config.py` and, for its rotation test, `TurnTakingThresholds` in
+  `backend/app/graph/config.py` (frozen too, since its v4 evaluation). Any change gives a
+  new `model_version` automatically. v2's version also changes with `GRAPH_CODE_VERSION`
+  (graph 1.2), v3's with graph 1.2 and graph 1.3 (`ROTATION_CODE_VERSION`). Never bump
+  `GRAPH_CODE_VERSION` for a v3 change: it would change v2's version.
+- **Check that a frozen model still reproduces:** run it with `--export`, then
+  `python benchmark/reproduce.py <new export> <frozen export> <its freeze>`.
 - **After a change:** run the model with `--export`, then
   `python benchmark/freeze.py <scores> --out benchmark/<freeze>.json`, then commit the
   freeze. freeze.py refuses while `backend/app/risk` or `backend/app/graph` has
   uncommitted changes. Evaluate on a **newly generated dataset with a new secret seed**:
-  every key read so far (v1, v2, and v3 after the v2 evaluation) has been seen, so tuning
-  against it would give optimistic numbers.
+  every key read so far (v1, v2, v3 after the v2 evaluation, and v4 after the v3
+  evaluation) has been seen, so tuning against it would give optimistic numbers. The next
+  test set is v5.
 - **Tests:**
   - `backend/tests/test_risk.py` (v1): each flag, the cap, the normalisation, that
     reasons add up to the score, pooling, determinism and storage
@@ -644,6 +793,13 @@ frozen benchmark (rule component alone: AUC 0.94 on v3), never by this page.
     - a SHAP reason for every tender
     - independence from row order
     - storage
+  - `backend/tests/test_risk_v3.py` (v3): that v1's and v2's versions are the frozen ones,
+    the families, corroboration by hand (one family = v2, a second family counts double,
+    context never does, any two flags of different families outrank the strongest single
+    one), the combined score, the rotation indicator, storage next to v2, row order
+  - `backend/tests/test_graph_turns.py` (graph 1.3): the exact turn probabilities against
+    brute force and an independent formula, cover bids, Fisher's method, the strength, and
+    each rule of the test on small hand-made buyers
 
 ## Five questions a professor will likely ask
 
@@ -680,4 +836,6 @@ It makes scores comparable: 90 means "top 10% of its subsector" everywhere, so a
 pharmacy tender isn't judged against cleaning contracts. The trade-off is real. A
 subsector where *everything* is risky still has only 10% of tenders above 90. That's why
 the raw flags stay visible, and why a cross-subsector view (raw score, flag counts) can
-show that. We'd add it to the institution leaderboard in Phase 4.
+show that. We'd add it to the institution leaderboard in Phase 4. *(v3 does this in the
+score itself: half of it is the rank among all tenders. See
+[Risk model v3](#risk-model-v3).)*

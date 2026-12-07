@@ -33,7 +33,10 @@ A three-person university AI course project, built in four phases with a review 
 ## Features
 
 - **Tender search**: full-text search, filters (risk level, subsector, red flag, buyer,
-  winner, value, dates) kept in the URL, sorting, CSV export with license attribution.
+  winner, value, dates) kept in the URL, sorting, CSV export with license attribution. A
+  clearly labelled switch ranks the list with **risk model v2** (the app's model, default) or
+  **v3** (new, on trial); every other page shows v2
+  ([explainer](docs/explainers/risk-model.md#v3-in-the-app)).
 - **Tender page as a story**: verdict, the reasons ranked by how much each one adds,
   the evidence behind every flag, the bids, the criteria document and its analysis.
 - **Tender dossier (PDF)**: *Shkarko dosjen* downloads the tender's whole story as a PDF
@@ -80,7 +83,7 @@ flowchart LR
     api[backend<br/>FastAPI :8000]
     db[(PostgreSQL 16)]
     subgraph ai[AI / ML inside the backend]
-      risk[Risk model v2<br/>indicators, Isolation Forest, SHAP]
+      risk[Risk models v2 + v3<br/>indicators, Isolation Forest, SHAP]
       netgraph[Company graph<br/>NetworkX: Louvain, HHI, rotation]
       clf[Subsector classifier<br/>TF-IDF + logistic regression]
       docs[Document analysis<br/>rules or LLM]
@@ -118,8 +121,9 @@ version.
 | Component | Method | Why |
 |---|---|---|
 | **Risk model v1** | 7 rule-based red flags from the procurement-integrity literature + an **Isolation Forest** per subsector and procedure; **SHAP** values turn the forest's output into readable reasons | Rules are explainable; the forest finds "unusual" without labelled corruption cases |
-| **Risk model v2** | 11 graded indicators combined as independent evidence (**noisy-OR**): v1's flags, a graded repeat-winner, "upheld appeal, same winner", and three **network signals**. Isolation Forest kept as a 10 % secondary signal. Score = percentile within the subsector | Fixes v1's weak spots found in the benchmark |
-| **Company graph** | Bipartite institution-company graph in **NetworkX**: **Louvain** communities, **HHI** supplier concentration, **bid rotation** test (pairs that take turns winning at one buyer, never genuinely compete, and are unlikely to look like that by chance), **shared owners** | Collusion is a pattern between companies, invisible tender by tender |
+| **Risk model v2** (app) | 11 graded indicators combined as independent evidence (**noisy-OR**): v1's flags, a graded repeat-winner, "upheld appeal, same winner", and three **network signals**. Isolation Forest kept as a 10 % secondary signal. Score = percentile within the subsector | Fixes v1's weak spots found in the benchmark |
+| **Risk model v3** (on trial) | v2's indicators with **bid rotation as turn-taking** (graph 1.3), indicators grouped into **families of evidence** where a second independent family counts double (**corroboration**), and a score that blends the **overall rank with the subsector rank** | Fixes v2's weak spots: rotation not found, accuracy lost to the subsector rank, a weaker top of the list |
+| **Company graph** | Bipartite institution-company graph in **NetworkX**: **Louvain** communities, **HHI** supplier concentration, **bid rotation** test (graph 1.2: pairs that take turns at one buyer and never genuinely compete; graph 1.3, for v3: a small group whose winner changes more regularly than chance, with cover bids as support, an **exact permutation test**, **Fisher's method** and **Bonferroni** correction), **shared owners** | Collusion is a pattern between companies, invisible tender by tender |
 | **Subsector classifier** | **TF-IDF** (word 1–2-grams + character 2–5-grams) + **logistic regression**, evaluated against the keyword rules on held-out title templates | To test whether ML beats keywords on unseen phrasings (it didn't, see below) |
 | **Document analysis** | Extract quantity, unit and tailored requirements ("brand X only") from criteria documents with an **LLM** (Gemini, JSON output), or with **regex rules** when there is no key | Unit prices and tailored specs are classic red flags |
 | **"Ma shpjego"** | Facts from the database → fixed template → optional LLM rewrite. The code **rejects** the LLM answer if it adds any number or capitalised name not in the facts; the disclaimer is always added by code | Plain language without hallucinated facts |
@@ -135,23 +139,30 @@ Every model was **frozen before its answer key was read**. Anomalies are planted
 synthetic data at positions chosen by a secret seed; the key lives in a separate file that
 only [`benchmark/`](benchmark/) reads, after a hash check proves the scores were frozen first.
 
-**Risk model, blind test on a fresh dataset (v3, 4 388 tenders, 214 planted anomalies,
-4.9 % base rate)** ([full report](docs/benchmark/risk-model-v2-evaluation-v3.md)):
+**Risk models, blind test on a fresh dataset (v4, 4 391 tenders, 243 planted anomalies,
+5.5 % base rate)**. v3 was frozen first, then the v4 test set was generated with a new
+secret seed, and all three models were evaluated once
+([full report](docs/benchmark/risk-model-v3-evaluation-v4.md)):
 
-| Metric | v1 | v2 |
-|---|---:|---:|
-| AUC | 0.821 | **0.888** |
-| Precision@50 | **68 %** | 58 % |
-| Precision@200 | 35 % | **41 %** |
-| Recall in the top 10 % | 44 % | **53 %** |
+| Metric | v1 | v2 (app) | v3 (on trial) |
+|---|---:|---:|---:|
+| AUC | 0.791 | 0.873 | **0.914** |
+| Precision@50 | 66 % | 64 % | **82 %** |
+| Precision@200 | 34 % | 39 % | **57 %** |
+| Recall in the top 10 % | 44 % | 47 % | **64 %** |
 
-Random ranking would give 4.9 % precision. Single-bid rigging is found almost perfectly
-(AUC 0.98). Repeat winners and upheld appeals improved most from v1 to v2.
+Random ranking would give 5.5 % precision. v3's gains are largest for split purchases and
+repeat winners. **It is worse than v1 on rigged single bids** (top 10 %: 87 % vs 100 %),
+the cost of letting a second kind of evidence count double. v1 and v2 still reproduce their
+frozen outputs exactly. The earlier evaluation of v1 and v2 on the v3 test set is
+[here](docs/benchmark/risk-model-v2-evaluation-v3.md).
 
 **What didn't work:**
 
-- **Bid rotation was missed by v2** on the test set (0 % recall@k, AUC 0.60). The graph
-  test needs many repeated encounters, and small buyers don't have them.
+- **Bid rotation is still mostly missed.** v2's test fired on 11 % of all tenders and
+  caught none of the planted rotations. v3's redesigned test fires only when the pattern
+  is strong: on v4 it flagged 6 tenders, all planted rotations, but missed 20 of 26
+  ([graph explainer](docs/explainers/graph.md#rotation-in-graph-13-turn-taking-of-a-small-group)).
 - **The Isolation Forest is close to random** on its own (AUC 0.56 in the first
   benchmark) and slightly *lowered* v1's ranking. That's why v2 keeps it at 10 %.
 - **The ML classifier lost to the keyword rules**: on held-out title templates, 50.8 %
@@ -216,6 +227,7 @@ HENA_SYNTH_SEED=<your HENA_SYNTH_SEED_V2> python -m synthetic.generate
 docker compose exec backend python -m app.synthetic_load /data/synthetic/dataset_v2.json
 docker compose exec backend python -m app.graph.run        # company graph
 docker compose exec backend python -m app.risk.run         # risk scores (v2)
+docker compose exec backend python -m app.risk.run --model v3   # v3, stored next to v2
 python -m synthetic.titles --out data/synthetic/title_corpus.json
 docker compose exec backend python -m app.classifier.run   # subsector classifier
 HENA_DOCS_SEED=<your HENA_DOCS_SEED> python -m synthetic.documents
@@ -276,7 +288,7 @@ request after every phase.
 backend/     FastAPI app, models, migrations, risk model, graph, classifier, LLM, metrics
 frontend/    React app (Albanian UI)
 synthetic/   Calibrated data generator, titles, documents, real-name blocklist
-benchmark/   Freeze + blind evaluation (the only code that reads answer keys)
+benchmark/   Freeze, reproduction check + blind evaluation (the only code that reads answer keys)
 pipeline/    Real-data pipeline used to compute the calibration aggregates (kept, unused by the app)
 monitoring/  Prometheus, alert rules, blackbox and Grafana provisioning, dashboard
 scripts/     Secret scanner, author switcher, load test, Windows firewall helper

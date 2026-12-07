@@ -18,7 +18,10 @@ won at least one of its tenders. From this picture it computes four things:
 The results are stored as **network signals** per tender, company and institution, in
 their own tables. They **do not change the v1 risk score**. Risk model v2 uses three of
 them as inputs (bid rotation, shared-owner co-bidding, buyer concentration), recomputed
-with this same code ([risk-model explainer](risk-model.md#risk-model-v2)). Like everything in Hëna, a signal is a *tregues rreziku*, not proof
+with this same code ([risk-model explainer](risk-model.md#risk-model-v2)). Risk model v3
+uses a redesigned rotation test, **graph 1.3**: a small group taking turns at one buyer
+([below](#rotation-in-graph-13-turn-taking-of-a-small-group)). The network page still
+shows graph 1.2's rotation pairs. Like everything in Hëna, a signal is a *tregues rreziku*, not proof
 (*Rezultati tregon sinjale rreziku, jo provë korrupsioni*).
 
 ## How it works, step by step
@@ -389,6 +392,19 @@ After these two changes, 2,315 groups are tested on the development data and **n
 flagged** (graph 1.2 flags 6% of the same tenders). No threshold was changed after that.
 The design was frozen before the v4 test set existed.
 
+### On the v4 test set (blind)
+
+Graph 1.3 was frozen with risk model v3 before the v4 test set existed. In the one blind
+evaluation ([report](../benchmark/risk-model-v3-evaluation-v4.md)):
+- It fired on **6 of 4,417 tenders (0.1%), and all 6 are planted rotation tenders**: 6 of
+  the 26 planted (23%), no false flag.
+- Graph 1.2 (in v2), on the same data, fired on 103 tenders (2.3%) and caught none.
+- 20 of the 26 planted rotation tenders are still missed. The test is strict by design and
+  was not loosened.
+
+Before the freeze, on the v3 test set (the app's data), graph 1.3 fires on 11 tenders,
+against 479 for graph 1.2. That count was seen and nothing was changed because of it.
+
 ### Graph 1.3 limitations
 
 1. **Specialised suppliers can alternate honestly.** If a buyer orders product X from A in
@@ -441,6 +457,15 @@ The design was frozen before the v4 test set existed.
   - Exception, by design: the **positions of the fake-competition type can be derived
     from the ownership data** (see [Shared owners](#shared-owners)). The other six types
     stay blind.
+
+- **Graph 1.3 and the v4 test set:**
+  - The generator's anomaly-planting code was **not read** while designing graph 1.3. The
+    design follows the OECD description of bid rotation (above). Its weaknesses were
+    known only from the public per-type results (0 of 16 found, 11% fired).
+  - It was checked on a development dataset with a **public** seed (key never opened). Two
+    definition errors were fixed with that output in view, as described above.
+  - The v4 seed (`HENA_SYNTH_SEED_V4`) was created only after risk model v3, including
+    graph 1.3, was frozen. The v4 key has been read once, by `benchmark/evaluate.py`.
 
 ## Why these methods
 
@@ -503,6 +528,12 @@ The design was frozen before the v4 test set existed.
 
 - **Settings:** `backend/app/graph/config.py` (`RotationThresholds`, `community_weight`,
   `louvain_resolution`, `top_k`). Any change gives a new graph version automatically.
+- **Graph 1.3 (rotation for risk model v3):** `TurnTakingThresholds` in the same file and
+  `backend/app/graph/turns.py`; it has its own version, `ROTATION_CODE_VERSION`. Don't bump
+  `GRAPH_CODE_VERSION` for a 1.3 change: risk model v2's version depends on it. Tests:
+  `backend/tests/test_graph_turns.py` (exact turn probabilities against brute force and an
+  independent formula, cover bids, Fisher's method, every rule on small hand-made buyers,
+  and that graph 1.2 rejects two-way cover bids that 1.3 accepts).
 - **Tests:** `backend/tests/test_graph.py`. It covers:
   - edge weights and the two-block Louvain case
   - the layout
