@@ -329,6 +329,126 @@ test set.
 6. **Same generator, same designers.** v3 has new positions but the same anomaly types,
    and the person who chose v2's indicators knew which types are planted.
 
+## What-if exploration ("Eksploro modelin")
+
+Page `/eksploro`. Code: `backend/app/whatif/engine.py`, `backend/app/routers/whatif.py`,
+`frontend/src/pages/WhatIfPage.tsx`. Tests: `backend/tests/test_whatif.py`,
+`frontend/src/pages/WhatIfPage.test.tsx`, `frontend/src/lib/whatif.test.ts`.
+
+### What it is
+
+A page where a user moves sliders and sees the tender ranking change at once:
+- the **weight** of each of the eleven indicators (0–1)
+- the **threshold** of each indicator that has one (all but `non_open_procedure`, which is
+  the procedure type)
+- the **Isolation Forest weight** (v2: 0.10; the rules get the rest)
+
+It shows which tenders entered or left the top 50 and how far each one moved, a slope chart
+from the v2 rank to the new rank, how many tenders cross the "i lartë" line (90), and the
+Spearman correlation between the whole new ranking and v2. Three presets compare quickly:
+- **Modeli v2 (i ngrirë):** the stored v2 ranking
+- **Vetëm rregullat:** forest weight 0
+- **Pa rrjetin:** the three network signals (rotation, shared owner, buyer concentration)
+  at weight 0
+
+**It is exploration only.**
+- The frozen v2 scores never change. Every other page, the CSV export and the PDF dossier
+  keep showing v2.
+- Nothing is written to the database. A test compares `risk_scores` and `red_flags` row by
+  row before and after a series of what-if requests.
+- The page says so in its kicker, a notice, a sticky bar ("Eksplorim, nuk ruhet") and a
+  label on the results. **Kthehu te v2** resets everything, and each indicator also has a
+  "si v2" link of its own.
+- It never reads an answer key, so it can't say which setting is *better*, only how much
+  the ranking *changes*.
+
+### How it works (and why it is instant)
+
+1. **Load once.** The engine reads what the v2 run stored: for every tender, each
+   indicator's observed value and threshold (`red_flags`), the subsector and the two
+   components (`risk_scores`). That is about 0.4 s for 4,416 tenders. It is cached until
+   a new v2 run is stored (the cache key is the row count, the last row id and the last
+   time).
+2. **Recompute the strengths** under the new thresholds with v2's own formulas, applied
+   to the stored observed values. For example, `high_bid_ratio` is "stored ratio ≥ new
+   threshold", and `repeat_winner` uses the stored share and the cell size.
+3. **Combine exactly as v2 does.** The engine calls v2's own `rule_component` (noisy-OR)
+   with the new weights, then computes raw = (1 − a) × rule + a × anomaly. The anomaly
+   component is the **stored** one: the forest's input is the six tender features, which
+   don't depend on any weight or threshold, so retraining would give the same numbers.
+   The score is v2's own `normalize_within` (percentile in the subsector).
+4. **Rank** by score, ties by tender key, as the tender list does.
+
+One request takes about 15 ms on the server. The page waits 120 ms after the last slider
+move before it asks, keeps the previous result on screen meanwhile, and caches each
+setting it has seen. Moving a slider back to a value already seen answers from that cache.
+
+**How we know it is right.**
+- With the v2 settings, the full recomputation gives the stored v2 scores **bit for bit**:
+  on the app's data, 0 of 4,416 scores differ, the largest rule-component difference is
+  0.0, and every indicator fires on exactly the same tenders.
+- With other settings (new weights, seven new thresholds, forest weight 0.3), the what-if
+  scores equal running v2 itself with that configuration. This is in the test suite, on a
+  dataset generated with a public seed.
+
+**Two thresholds can only be made stricter.** The v2 run does not store what a looser one
+would need:
+- **Bid rotation** (p ≤ 0.25 at most). Pairs the graph did not flag are not stored. A
+  tender keeps its strongest flagged pair and loses the signal if that pair's p is above
+  the new limit. If a weaker pair of the same tender would still pass, the page
+  undercounts slightly.
+- **Buyer concentration** (HHI floor 0.25 at least). Below 0.25 the run does not store
+  whether the winner is one of the buyer's top three suppliers. Above it the result is
+  exact.
+
+The repeat-winner threshold is the share where the evidence *starts* (v2: 21%). Full
+evidence stays at 64%. Fixed parts that have no slider: the split-purchase value band and
+the 30-day window, the appeal window, the procedure list and the forest itself.
+
+### What the presets show on the app's data
+
+| Preset | Entered / left the top 50 | Spearman with v2 | Tenders ≥ 90 |
+|---|---:|---:|---:|
+| Vetëm rregullat | 19 / 19 | 0.95 | 419 (v2: 447) |
+| Pa rrjetin | 11 / 11 | 0.95 | 447 |
+
+Removing the forest moves 19 of the top 50 even though it weighs only 10%. Many tenders
+have the same rule evidence (the same flags fired), and inside the subsector percentile the
+forest is what separates them. With the forest at 0 those tenders tie, and the ties share an
+average percentile, so fewer reach 90. The network signals change less at the very top.
+
+### Three questions a professor will likely ask
+
+**1. "Can't a user just tune the sliders until the model says what they want?"**
+They can explore, but nothing they do counts as a result. The page never stores a setting
+or a score, and the app, the exports and the dossiers keep the frozen v2. The page reads no
+answer key, so it can't be used to tune for the benchmark either. If the team wanted to
+adopt a new setting, the rule from [How to change things](#how-to-change-things) applies:
+change `config.py`, freeze, and evaluate once on a **new** dataset with a new secret seed.
+Picking weights because they move a known tender up would be tuning to the data, and the
+page is labelled as exploration precisely so that nobody mistakes it for a model.
+
+**2. "How can it be instant without retraining the Isolation Forest? Is it really the
+same as running the model?"**
+The forest's inputs are six tender features (bid ratio, bids, deadline, value and the two
+winner shares). None of them depends on an indicator weight or threshold, so a retrained
+forest would give the same anomaly component. We reuse the stored one and only change its
+weight. The indicators are recomputed from their stored observed values with v2's own
+formulas, and combined with v2's own noisy-OR and percentile code. The tests check this:
+with the v2 settings we get the stored scores exactly, and with changed settings we get
+exactly what v2 gives when run with that configuration. The two stricter-only thresholds
+are where we could not do that without re-running the graph, and the page says so next to
+those sliders.
+
+**3. "What does it tell you about the model?"**
+How *sensitive* the ranking is, not how *good* it is. For example, the forest weighs only
+10%, yet without it 19 of the top 50 change, because it breaks ties between tenders with
+the same red flags. Removing the three network signals changes 11. The whole ranking stays
+highly correlated with v2 (Spearman 0.95), so the model's broad ordering is stable and the
+choices mostly matter at the top, which is the part an analyst reads first. Whether rules
+alone or v2 finds more planted anomalies is a separate question. It is answered by the
+frozen benchmark (rule component alone: AUC 0.94 on v3), never by this page.
+
 ## Limitations (say these before someone else does)
 
 1. **Synthetic data.** It's calibrated to real statistics, but the anomalies are the ones

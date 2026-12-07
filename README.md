@@ -55,6 +55,11 @@ A three-person university AI course project, built in four phases with a review 
   agreement between analysts (Cohen's kappa) and suggests what to review next (active
   learning near the "i lartë" threshold). Labels are kept for a future model and never
   change the frozen scores ([explainer](docs/explainers/feedback.md)).
+- **"Eksploro modelin"** (what-if): sliders for every indicator's weight and threshold and
+  the Isolation Forest weight, presets (v2, rules only, without the network signals), and
+  live answers to which tenders enter or leave the top 50 and how far each moves. It is
+  computed from the stored v2 values without retraining, stores nothing, and never changes
+  the frozen scores ([explainer](docs/explainers/risk-model.md#what-if-exploration-eksploro-modelin)).
 - **Monitoring**: Prometheus, Grafana, synthetic checks and alert rules ([below](#monitoring)).
 
 ## Architecture
