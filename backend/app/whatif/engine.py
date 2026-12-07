@@ -235,12 +235,13 @@ _lock = threading.Lock()
 
 
 def _stamp(db: Session, version: str) -> tuple:
-    n, last = db.execute(
-        select(func.count(), func.max(RiskScore.computed_at)).where(
+    """Changes whenever the v2 rows are stored again (a run deletes and re-inserts them)."""
+    n, last_id, last = db.execute(
+        select(func.count(), func.max(RiskScore.id), func.max(RiskScore.computed_at)).where(
             RiskScore.model_version == version
         )
     ).one()
-    return (n, str(last))
+    return (n, last_id, str(last))
 
 
 def _rotation_strength(ev: dict | None, p: float) -> float:
@@ -424,6 +425,12 @@ def compute(base: Base, settings: Settings) -> Result:
     df = base.frame
     if settings.is_v2():
         return Result(df["score_v2"].to_numpy(), df["rank_v2"].to_numpy(), dict(base.fired_v2))
+    return recompute(base, settings)
+
+
+def recompute(base: Base, settings: Settings) -> Result:
+    """Always recompute, also for the v2 settings (the tests compare it with v2)."""
+    df = base.frame
     s = strengths(df, settings.thresholds)
     rule, _ = rule_component(s, replace(V2, weights=settings.weights))
     a = settings.anomaly_weight
