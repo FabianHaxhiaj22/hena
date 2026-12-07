@@ -364,8 +364,8 @@ def test_v3_becomes_the_app_model_once_stored_and_the_search_can_switch_to_v2(ad
         assert app_model(db) == "v3"
         assert risk_version(db) == V3 and risk_version(db, "v2") == V2
         assert gather(db, db.get(Tender, tid))["risk"]["model_version"] == V3
-        # The what-if page keeps exploring v2.
-        assert load_base(db).version == V2
+        # The what-if page explores v3 by default, and v2 on request.
+        assert load_base(db).version == V3 and load_base(db, "v2").version == V2
     assert admin_client.get("/api/stats/dashboard").json()["model_version"] == V3
     company = admin_client.get(f"/api/companies/{items[0]['winner']['id']}").json()
     assert company["model_version"] == V3

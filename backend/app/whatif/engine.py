@@ -1,30 +1,43 @@
-"""Re-rank the tenders under other weights and thresholds, from the stored v2 values.
+"""Re-rank the tenders under other settings of risk model v3 (the app's model) or v2, from
+the values the frozen run stored.
 
 How it stays cheap and honest
 -----------------------------
-The frozen v2 run stores, per tender, every indicator's observed value and threshold
-(``red_flags``) and the two components (``risk_scores``). Each indicator's strength
-under a new threshold is recomputed from those stored values with the same formula v2
-uses, then combined exactly as v2 does (``app.risk.v2.score.rule_component``, the
-noisy-OR) and ranked within the subsector (``app.risk.score.normalize_within``). The
-Isolation Forest is never retrained: its stored component is reused, and only its
-weight changes. Nothing is written anywhere.
+A frozen run stores, per tender, every indicator's observed value and threshold
+(``red_flags``) and the two components (``risk_scores``). Each indicator's strength under
+a new threshold is recomputed from those stored values with the model's own formula, then
+combined with the model's own code:
 
-With the v2 settings the result equals the stored v2 scores (tested). Two thresholds
-can only be made stricter, because the run does not store what a looser one needs:
+* **v3:** ``app.risk.v3.score.rule_component`` (families, corroboration across families)
+  and ``combined_score`` (percentile of the blend of the overall and the within-subsector
+  rank).
+* **v2:** ``app.risk.v2.score.rule_component`` (noisy-OR) and
+  ``app.risk.score.normalize_within`` (percentile in the subsector).
 
-* ``bid_rotation``: pairs the graph did not flag are not stored. A tender keeps its
-  strongest flagged pair; when that pair's p is above the new limit the tender loses
-  the signal (even if a weaker pair of it would still pass: a small undercount).
-* ``buyer_concentration``: below the v2 floor the run does not store whether the winner
-  is one of the buyer's top suppliers. Above it the result is exact.
+The Isolation Forest is never retrained: its stored component is reused and only its
+weight changes (its inputs are tender features that no weight or threshold changes).
+Nothing is written anywhere and no answer key is read.
+
+With the frozen settings the recomputation gives exactly the stored scores (tested). Some
+thresholds can only be made stricter, because the run does not store what a looser one
+needs:
+
+* ``bid_rotation``, v3 (graph 1.3): groups the test did not flag are not stored. The
+  stored value is the p of the tender's strongest flagged group, which is also its
+  smallest p, so a stricter limit is exact: the strength is graph 1.3's own formula
+  ``strength(p, alpha)`` with the new alpha.
+* ``bid_rotation``, v2 (graph 1.2): a tender keeps its strongest flagged pair; when that
+  pair's p is above the new limit the tender loses the signal (even if a weaker pair of
+  it would still pass: a small undercount).
+* ``buyer_concentration`` (both): below the frozen floor the run does not store whether
+  the winner is one of the buyer's top suppliers. Above it the result is exact.
 """
 
 from __future__ import annotations
 
 import math
 import threading
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
@@ -33,13 +46,22 @@ from sqlalchemy.orm import Session
 
 from app.explore.levels import HIGH, risk_version
 from app.explore.search import SUBSECTOR_NAMES
+from app.graph.turns import strength as turns_strength
 from app.models import Dataset, RedFlag, RiskScore, Tender
 from app.risk.score import normalize_within
 from app.risk.v2.config import INDICATORS, RiskConfigV2
-from app.risk.v2.indicators import LABELS_SQ
-from app.risk.v2.score import rule_component
+from app.risk.v2.indicators import LABELS_SQ as LABELS_V2
+from app.risk.v2.score import rule_component as rule_v2
+from app.risk.v3.config import FAMILY_OF, RiskConfigV3
+from app.risk.v3.indicators import LABELS_SQ as LABELS_V3
+from app.risk.v3.score import combined_score
+from app.risk.v3.score import rule_component as rule_v3
 
 V2 = RiskConfigV2()
+V3 = RiskConfigV3()
+CFG = {"v2": V2, "v3": V3}
+MODELS = ("v3", "v2")
+DEFAULT_MODEL = "v3"
 TOP_N = 50
 
 # ------------------------------------------------------------------ the knobs
@@ -60,8 +82,10 @@ class Threshold:
     note: str | None = None
 
 
+# The ten indicators other than bid rotation are the same code with the same thresholds in
+# v2 and v3 (v3 calls v2's functions), so they share their knobs.
 _F = V2.flags
-THRESHOLDS: dict[str, Threshold] = {
+_SHARED: dict[str, Threshold] = {
     "single_bidder": Threshold(
         _F.single_bidder_max_bids, 1, 5, 1, "Numri i ofertave", "≤", "count"
     ),
@@ -109,18 +133,6 @@ THRESHOLDS: dict[str, Threshold] = {
     "upheld_appeal_same_winner": Threshold(
         1, 1, 3, 1, "Ankesa të pranuara për këtë tender", "≥", "count"
     ),
-    "bid_rotation": Threshold(
-        V2.rotation.max_p_chance,
-        0.01,
-        V2.rotation.max_p_chance,
-        0.01,
-        "p, gjasa që modeli të jetë rastësi",
-        "≤",
-        "p",
-        stricter_only=True,
-        note="Vetëm më i rreptë: çiftet që grafi nuk i shënoi nuk ruhen, prandaj pragu "
-        "nuk mund të lirohet pa e rillogaritur grafin.",
-    ),
     "shared_owner_cobid": Threshold(
         1, 1, 3, 1, "Çifte ofertuesish me pronar të përbashkët", "≥", "count"
     ),
@@ -137,97 +149,223 @@ THRESHOLDS: dict[str, Threshold] = {
         "furnitorët kryesorë të blerësit.",
     ),
 }
+if (V3.flags, V3.repeat_winner, V3.concentration) != (
+    V2.flags,
+    V2.repeat_winner,
+    V2.concentration,
+):  # pragma: no cover - a guard for a future model change
+    raise RuntimeError("v3's shared thresholds differ from v2's: give v3 its own knobs.")
+
+THRESHOLDS: dict[str, dict[str, Threshold]] = {
+    "v2": {
+        **_SHARED,
+        "bid_rotation": Threshold(
+            V2.rotation.max_p_chance,
+            0.01,
+            V2.rotation.max_p_chance,
+            0.01,
+            "p, gjasa që modeli të jetë rastësi",
+            "≤",
+            "p",
+            stricter_only=True,
+            note="Vetëm më i rreptë: çiftet që grafi nuk i shënoi nuk ruhen, prandaj pragu "
+            "nuk mund të lirohet pa e rillogaritur grafin.",
+        ),
+    },
+    "v3": {
+        **_SHARED,
+        "bid_rotation": Threshold(
+            V3.rotation.alpha,
+            0.001,
+            V3.rotation.alpha,
+            0.001,
+            "p e rregulluar, gjasa që radhët të jenë rastësi",
+            "≤",
+            "p",
+            stricter_only=True,
+            note="Vetëm më i rreptë: grupet që testi nuk i shënoi nuk ruhen, prandaj pragu "
+            "nuk mund të lirohet pa e rillogaritur grafin. Më i rreptë është i saktë.",
+        ),
+    },
+}
+# Keep the order of INDICATORS in each dict.
+THRESHOLDS = {m: {c: t[c] for c in INDICATORS if c in t} for m, t in THRESHOLDS.items()}
 # non_open_procedure has no number to move: it is the procedure type.
+
+# v3 only: how much a further family of evidence counts, and the rank balance.
+CORROBORATION_RANGE = (0.0, 3.0, 0.1)
+OVERALL_RANGE = (0.0, 1.0, 0.05)
 
 
 @dataclass(frozen=True)
 class Settings:
-    weights: dict[str, float] = field(default_factory=lambda: dict(V2.weights))
-    thresholds: dict[str, float] = field(
-        default_factory=lambda: {c: float(t.default) for c, t in THRESHOLDS.items()}
-    )
-    anomaly_weight: float = V2.anomaly_weight
+    model: str
+    weights: dict[str, float]
+    thresholds: dict[str, float]
+    anomaly_weight: float
+    # v3 only (None for v2).
+    corroboration: float | None = None
+    overall_weight: float | None = None
 
-    def is_v2(self) -> bool:
-        return self == Settings()
+    def is_frozen(self) -> bool:
+        return self == frozen_settings(self.model)
 
     def changed(self) -> list[str]:
-        """Codes (and "anomaly") whose setting differs from v2."""
-        d = Settings()
+        """Codes whose setting differs from the frozen model: indicator codes, then
+        "anomaly", "corroboration" and "overall"."""
+        d = frozen_settings(self.model)
         out = [c for c in INDICATORS if self.weights[c] != d.weights[c]]
-        out += [c for c in THRESHOLDS if self.thresholds[c] != d.thresholds[c] and c not in out]
+        out += [
+            c for c in self.thresholds if self.thresholds[c] != d.thresholds[c] and c not in out
+        ]
         if self.anomaly_weight != d.anomaly_weight:
             out.append("anomaly")
+        if self.corroboration != d.corroboration:
+            out.append("corroboration")
+        if self.overall_weight != d.overall_weight:
+            out.append("overall")
         return out
 
 
+def frozen_settings(model: str = DEFAULT_MODEL) -> Settings:
+    """The settings of the frozen model: its weights, thresholds and forest weight."""
+    if model not in CFG:
+        raise ValueError(f"Model i panjohur: {model}")
+    cfg = CFG[model]
+    return Settings(
+        model=model,
+        weights={c: float(cfg.weights[c]) for c in INDICATORS},
+        thresholds={c: float(t.default) for c, t in THRESHOLDS[model].items()},
+        anomaly_weight=float(cfg.anomaly_weight),
+        corroboration=float(V3.corroboration) if model == "v3" else None,
+        overall_weight=float(V3.overall_weight) if model == "v3" else None,
+    )
+
+
+def _in(v: float, lo: float, hi: float) -> bool:
+    return not math.isnan(v) and lo - 1e-9 <= v <= hi + 1e-9
+
+
 def make_settings(
+    model: str = DEFAULT_MODEL,
     weights: dict[str, float] | None = None,
     thresholds: dict[str, float] | None = None,
     anomaly_weight: float | None = None,
+    corroboration: float | None = None,
+    overall_weight: float | None = None,
 ) -> Settings:
-    """Settings from partial input: anything not given keeps its v2 value.
+    """Settings from partial input: anything not given keeps its frozen value.
 
-    Raises ValueError on an unknown code or a value outside its range.
+    Raises ValueError on an unknown model or code, or a value outside its range.
     """
-    s = Settings()
+    s = frozen_settings(model)
     w = dict(s.weights)
     for code, v in (weights or {}).items():
         if code not in w:
             raise ValueError(f"Tregues i panjohur: {code}")
-        if not 0.0 <= v <= 1.0 or math.isnan(v):
+        if not _in(v, 0.0, 1.0):
             raise ValueError(f"Pesha e {code} duhet të jetë nga 0 deri në 1.")
         w[code] = float(v)
     t = dict(s.thresholds)
     for code, v in (thresholds or {}).items():
-        spec = THRESHOLDS.get(code)
+        spec = THRESHOLDS[model].get(code)
         if spec is None:
             raise ValueError(f"Ky tregues nuk ka prag: {code}")
-        if math.isnan(v) or not spec.min - 1e-9 <= v <= spec.max + 1e-9:
+        if not _in(v, spec.min, spec.max):
             raise ValueError(f"Pragu i {code} duhet të jetë nga {spec.min:g} deri në {spec.max:g}.")
         t[code] = float(v)
     a = s.anomaly_weight if anomaly_weight is None else float(anomaly_weight)
-    if not 0.0 <= a <= 1.0 or math.isnan(a):
+    if not _in(a, 0.0, 1.0):
         raise ValueError("Pesha e Isolation Forest duhet të jetë nga 0 deri në 1.")
-    return Settings(w, t, a)
+    c, o = s.corroboration, s.overall_weight
+    if model == "v2" and (corroboration is not None or overall_weight is not None):
+        raise ValueError("Modeli v2 nuk ka përforcim nga familjet as renditje të përgjithshme.")
+    if corroboration is not None:
+        lo, hi, _ = CORROBORATION_RANGE
+        if not _in(float(corroboration), lo, hi):
+            raise ValueError(f"Përforcimi duhet të jetë nga {lo:g} deri në {hi:g}.")
+        c = float(corroboration)
+    if overall_weight is not None:
+        lo, hi, _ = OVERALL_RANGE
+        if not _in(float(overall_weight), lo, hi):
+            raise ValueError("Pesha e renditjes së përgjithshme duhet të jetë nga 0 deri në 1.")
+        o = float(overall_weight)
+    return Settings(model, w, t, a, c, o)
 
 
 NETWORK = ("bid_rotation", "shared_owner_cobid", "buyer_concentration")
 
-PRESETS: list[dict] = [
-    {
-        "code": "v2",
-        "label": "Modeli v2 (i ngrirë)",
-        "description": "Peshat dhe pragjet e modelit që përdor aplikacioni. Renditja është "
-        "ajo e ruajtur.",
-        "settings": Settings(),
-    },
-    {
-        "code": "rules_only",
-        "label": "Vetëm rregullat",
-        "description": "Pa Isolation Forest: vetëm njëmbëdhjetë treguesit, me peshat e v2.",
-        "settings": make_settings(anomaly_weight=0.0),
-    },
-    {
-        "code": "no_network",
-        "label": "Pa rrjetin",
-        "description": "Pa tre sinjalet e rrjetit të kompanive: rotacioni i ofertave, pronari "
-        "i përbashkët dhe përqendrimi i blerësit.",
-        "settings": make_settings(weights={c: 0.0 for c in NETWORK}),
-    },
-]
+
+def presets(model: str) -> list[dict]:
+    """The quick comparisons offered for a model, frozen model first."""
+    if model == "v2":
+        return [
+            {
+                "code": "v2",
+                "label": "Modeli v2 (i ngrirë)",
+                "description": "Peshat dhe pragjet e modelit të mëparshëm. Renditja është "
+                "ajo e ruajtur.",
+                "settings": frozen_settings("v2"),
+            },
+            {
+                "code": "rules_only",
+                "label": "Vetëm rregullat",
+                "description": "Pa Isolation Forest: vetëm njëmbëdhjetë treguesit, me peshat e v2.",
+                "settings": make_settings("v2", anomaly_weight=0.0),
+            },
+            {
+                "code": "no_network",
+                "label": "Pa rrjetin",
+                "description": "Pa tre sinjalet e rrjetit të kompanive: rotacioni i ofertave, "
+                "pronari i përbashkët dhe përqendrimi i blerësit.",
+                "settings": make_settings("v2", weights={c: 0.0 for c in NETWORK}),
+            },
+        ]
+    return [
+        {
+            "code": "v3",
+            "label": "Modeli v3 (i ngrirë)",
+            "description": "Peshat, pragjet dhe rregullat e modelit të aplikacionit. Renditja "
+            "është ajo e ruajtur.",
+            "settings": frozen_settings("v3"),
+        },
+        {
+            "code": "rules_only",
+            "label": "Vetëm rregullat",
+            "description": "Pa Isolation Forest: vetëm njëmbëdhjetë treguesit, me familjet dhe "
+            "peshat e v3.",
+            "settings": make_settings("v3", anomaly_weight=0.0),
+        },
+        {
+            "code": "no_network",
+            "label": "Pa rrjetin",
+            "description": "Pa tre sinjalet e rrjetit të kompanive: fitoret me radhë, pronari i "
+            "përbashkët dhe përqendrimi i blerësit.",
+            "settings": make_settings("v3", weights={c: 0.0 for c in NETWORK}),
+        },
+        {
+            "code": "within_subsector",
+            "label": "Vetëm brenda nënsektorit",
+            "description": "Tenderi krahasohet vetëm me nënsektorin e vet, si te v2. "
+            "Gjithçka tjetër si te v3.",
+            "settings": make_settings("v3", overall_weight=0.0),
+        },
+    ]
+
 
 # ------------------------------------------------------------- stored values
 
 
 @dataclass
 class Base:
-    """The stored v2 values the exploration starts from, one row per tender, by key."""
+    """The stored values of one frozen run the exploration starts from, one row per
+    tender, sorted by key."""
 
+    model: str
     version: str
     stamp: tuple
     frame: pd.DataFrame
-    fired_v2: dict[str, int]
+    fired_frozen: dict[str, int]
 
 
 _cache: dict[str, Base] = {}
@@ -235,7 +373,7 @@ _lock = threading.Lock()
 
 
 def _stamp(db: Session, version: str) -> tuple:
-    """Changes whenever the v2 rows are stored again (a run deletes and re-inserts them)."""
+    """Changes whenever the model's rows are stored again (a run deletes and re-inserts)."""
     n, last_id, last = db.execute(
         select(func.count(), func.max(RiskScore.id), func.max(RiskScore.computed_at)).where(
             RiskScore.model_version == version
@@ -244,8 +382,8 @@ def _stamp(db: Session, version: str) -> tuple:
     return (n, last_id, str(last))
 
 
-def _rotation_strength(ev: dict | None, p: float) -> float:
-    """The pair score (1 − p) × alternation, with the alternation made exact again.
+def _rotation_strength_v2(ev: dict | None, p: float) -> float:
+    """Graph 1.2's pair score (1 − p) × alternation, with the alternation made exact again.
 
     The evidence keeps the alternation rounded to 4 decimals; it is a count of changes
     over (wins_a + wins_b − 1) turns, so the exact fraction can be recovered.
@@ -260,15 +398,17 @@ def _rotation_strength(ev: dict | None, p: float) -> float:
     return min(1.0, max(0.0, (1.0 - float(p)) * alt))
 
 
-def load_base(db: Session) -> Base | None:
-    """The stored v2 values, cached until a new v2 run is stored."""
-    version = risk_version(db, "v2")
+def load_base(db: Session, model: str = DEFAULT_MODEL) -> Base | None:
+    """The stored values of ``model``, cached until a new run of it is stored."""
+    if model not in CFG:
+        raise ValueError(f"Model i panjohur: {model}")
+    version = risk_version(db, model)
     if version is None:
         return None
     stamp = _stamp(db, version)
     with _lock:
-        hit = _cache.get(version)
-        if hit is not None and hit.stamp == stamp:
+        hit = _cache.get(model)
+        if hit is not None and hit.version == version and hit.stamp == stamp:
             return hit
 
     rows = db.execute(
@@ -293,8 +433,8 @@ def load_base(db: Session) -> Base | None:
             "title",
             "institution_id",
             "subsector",
-            "score_v2",
-            "rule_v2",
+            "score_frozen",
+            "rule_frozen",
             "anomaly",
         ],
     )
@@ -322,32 +462,33 @@ def load_base(db: Session) -> Base | None:
             else:
                 df[f"{code}_{col}"] = pd.to_numeric(vals, errors="coerce").astype(float)
 
-    # Bid rotation: the strength of the tender's strongest flagged pair.
-    rot = db.execute(
-        select(RedFlag.tender_id, RedFlag.evidence).where(
-            RedFlag.model_version == version,
-            RedFlag.flag_code == "bid_rotation",
-            RedFlag.triggered.is_(True),
-        )
-    ).all()
-    ev = {int(t): e for t, e in rot}
-    df["bid_rotation_s"] = [
-        _rotation_strength(ev.get(int(t)), p) if int(t) in ev else 0.0
-        for t, p in zip(df["tender_id"], df["bid_rotation_obs"], strict=True)
-    ]
+    if model == "v2":
+        # Bid rotation (graph 1.2): the strength of the tender's strongest flagged pair.
+        rot = db.execute(
+            select(RedFlag.tender_id, RedFlag.evidence).where(
+                RedFlag.model_version == version,
+                RedFlag.flag_code == "bid_rotation",
+                RedFlag.triggered.is_(True),
+            )
+        ).all()
+        ev = {int(t): e for t, e in rot}
+        df["bid_rotation_s"] = [
+            _rotation_strength_v2(ev.get(int(t)), p) if int(t) in ev else 0.0
+            for t, p in zip(df["tender_id"], df["bid_rotation_obs"], strict=True)
+        ]
     # Repeat winner: the size of the tender's cell (buyer × subsector), as v2 counts it.
     df["rw_n"] = df.groupby(["institution_id", "subsector"])["tender_id"].transform("count")
-    df["rank_v2"] = _ranks(df["score_v2"].to_numpy())
+    df["rank_frozen"] = _ranks(df["score_frozen"].to_numpy())
 
     base = Base(
+        model=model,
         version=version,
         stamp=stamp,
         frame=df,
-        fired_v2={c: int(df[f"{c}_on"].sum()) for c in INDICATORS},
+        fired_frozen={c: int(df[f"{c}_on"].sum()) for c in INDICATORS},
     )
     with _lock:
-        _cache.clear()
-        _cache[version] = base
+        _cache[model] = base
     return base
 
 
@@ -359,18 +500,20 @@ def clear_cache() -> None:
 # ---------------------------------------------------------------- recompute
 
 
-def strengths(df: pd.DataFrame, t: dict[str, float]) -> pd.DataFrame:
+def strengths(df: pd.DataFrame, t: dict[str, float], model: str = "v2") -> pd.DataFrame:
     """Each indicator's strength (0–1) under thresholds ``t``, from the stored values.
 
-    Every formula is v2's own (app/risk/flags.py, app/risk/v2/indicators.py), applied to
-    the stored observed value instead of the raw data.
+    Every formula is the model's own (app/risk/flags.py, app/risk/v2/indicators.py,
+    app/graph/turns.py for v3's bid rotation), applied to the stored observed value
+    instead of the raw data.
     """
     s = pd.DataFrame(index=df.index)
     obs = {c: df[f"{c}_obs"] for c in INDICATORS}
 
     s["single_bidder"] = obs["single_bidder"].notna() & (obs["single_bidder"] <= t["single_bidder"])
     s["high_bid_ratio"] = obs["high_bid_ratio"].fillna(0) >= t["high_bid_ratio"]
-    # The stored threshold is median × v2's fraction; the median is the same for any fraction.
+    # The stored threshold is median × the frozen fraction; the median is the same for any
+    # fraction.
     median = df["short_deadline_thr"] / _F.short_deadline_fraction
     days = obs["short_deadline"]
     s["short_deadline"] = days.notna() & (days < median * t["short_deadline"])
@@ -392,7 +535,14 @@ def strengths(df: pd.DataFrame, t: dict[str, float]) -> pd.DataFrame:
         obs["upheld_appeal_same_winner"] >= t["upheld_appeal_same_winner"]
     )
     p = obs["bid_rotation"]
-    s["bid_rotation"] = df["bid_rotation_s"].where(p.notna() & (p <= t["bid_rotation"]), 0.0)
+    if model == "v3":
+        # Graph 1.3: the stored p is the tender's strongest (= smallest-p) flagged group.
+        alpha = t["bid_rotation"]
+        s["bid_rotation"] = [
+            turns_strength(float(x), alpha) if pd.notna(x) and x <= alpha else 0.0 for x in p
+        ]
+    else:
+        s["bid_rotation"] = df["bid_rotation_s"].where(p.notna() & (p <= t["bid_rotation"]), 0.0)
     s["shared_owner_cobid"] = obs["shared_owner_cobid"] >= t["shared_owner_cobid"]
     hfloor = t["buyer_concentration"]
     hhi = obs["buyer_concentration"]
@@ -421,21 +571,32 @@ class Result:
 
 
 def compute(base: Base, settings: Settings) -> Result:
-    """Scores and ranks under ``settings``. The v2 settings give back the stored scores."""
+    """Scores and ranks under ``settings``. The frozen settings give the stored scores."""
     df = base.frame
-    if settings.is_v2():
-        return Result(df["score_v2"].to_numpy(), df["rank_v2"].to_numpy(), dict(base.fired_v2))
+    if settings.is_frozen():
+        return Result(
+            df["score_frozen"].to_numpy(), df["rank_frozen"].to_numpy(), dict(base.fired_frozen)
+        )
     return recompute(base, settings)
 
 
 def recompute(base: Base, settings: Settings) -> Result:
-    """Always recompute, also for the v2 settings (the tests compare it with v2)."""
+    """Always recompute, also for the frozen settings (the tests compare it with them)."""
+    if settings.model != base.model:
+        raise ValueError("Cilësimet dhe vlerat e ruajtura janë të modeleve të ndryshme.")
     df = base.frame
-    s = strengths(df, settings.thresholds)
-    rule, _ = rule_component(s, replace(V2, weights=settings.weights))
+    s = strengths(df, settings.thresholds, base.model)
     a = settings.anomaly_weight
-    raw = (1.0 - a) * rule + a * df["anomaly"]
-    score = normalize_within(raw, df["subsector"]).to_numpy()
+    if base.model == "v3":
+        cfg = replace(V3, weights=settings.weights, corroboration=settings.corroboration)
+        rule, _ = rule_v3(s, cfg)
+        raw = (1.0 - a) * rule + a * df["anomaly"]
+        score, _ = combined_score(raw, df["subsector"], settings.overall_weight)
+    else:
+        rule, _ = rule_v2(s, replace(V2, weights=settings.weights))
+        raw = (1.0 - a) * rule + a * df["anomaly"]
+        score = normalize_within(raw, df["subsector"])
+    score = score.to_numpy()
     fired = {c: int((s[c] > 0).sum()) for c in INDICATORS}
     return Result(score, _ranks(score), fired)
 
@@ -445,17 +606,17 @@ def recompute(base: Base, settings: Settings) -> Result:
 
 def _row(df: pd.DataFrame, i: int, res: Result) -> dict:
     r = df.iloc[i]
-    rank_v2, rank = int(r["rank_v2"]), int(res.rank[i])
+    rank_frozen, rank = int(r["rank_frozen"]), int(res.rank[i])
     return {
         "id": int(r["tender_id"]),
         "key": r["key"],
         "title": r["title"],
         "subsector": SUBSECTOR_NAMES.get(r["subsector"], r["subsector"]),
-        "score_v2": float(r["score_v2"]),
+        "score_frozen": float(r["score_frozen"]),
         "score": float(res.score[i]),
-        "rank_v2": rank_v2,
+        "rank_frozen": rank_frozen,
         "rank": rank,
-        "move": rank_v2 - rank,
+        "move": rank_frozen - rank,
     }
 
 
@@ -463,13 +624,13 @@ def compare(base: Base, settings: Settings, top_n: int = TOP_N) -> dict:
     """The new top ``top_n``, what entered and left it, and how far each tender moved."""
     df = base.frame
     res = compute(base, settings)
-    rank_v2 = df["rank_v2"].to_numpy()
+    rank_frozen = df["rank_frozen"].to_numpy()
     n = len(df)
 
     top = []
     for i in np.argsort(res.rank)[:top_n]:
         row = _row(df, int(i), res)
-        if row["rank_v2"] > top_n:
+        if row["rank_frozen"] > top_n:
             row["status"] = "entered"
         elif row["move"] > 0:
             row["status"] = "up"
@@ -478,22 +639,23 @@ def compare(base: Base, settings: Settings, top_n: int = TOP_N) -> dict:
         else:
             row["status"] = "same"
         top.append(row)
-    left_idx = np.where((rank_v2 <= top_n) & (res.rank > top_n))[0]
+    left_idx = np.where((rank_frozen <= top_n) & (res.rank > top_n))[0]
     left = sorted(
         ({**_row(df, int(i), res), "status": "left"} for i in left_idx),
-        key=lambda r: r["rank_v2"],
+        key=lambda r: r["rank_frozen"],
     )
 
-    d = (res.rank - rank_v2).astype(float)
+    d = (res.rank - rank_frozen).astype(float)
     spearman = 1.0 - 6.0 * float((d**2).sum()) / (n * (n * n - 1)) if n > 1 else 1.0
-    high_v2 = df["score_v2"].to_numpy() >= HIGH
+    high_frozen = df["score_frozen"].to_numpy() >= HIGH
     high = res.score >= HIGH
     moved = [r for r in top if r["status"] in ("up", "down")]
     return {
         "exploration": True,
         "stored": False,
+        "model": base.model,
         "base_version": base.version,
-        "is_v2": settings.is_v2(),
+        "is_frozen": settings.is_frozen(),
         "changed": settings.changed(),
         "n_tenders": n,
         "top_n": top_n,
@@ -503,26 +665,41 @@ def compare(base: Base, settings: Settings, top_n: int = TOP_N) -> dict:
             "up": sum(1 for r in moved if r["move"] > 0),
             "down": sum(1 for r in moved if r["move"] < 0),
             "same": sum(1 for r in top if r["status"] == "same"),
-            "scores_changed": int((np.abs(res.score - df["score_v2"].to_numpy()) > 1e-9).sum()),
-            "high_v2": int(high_v2.sum()),
+            "scores_changed": int((np.abs(res.score - df["score_frozen"].to_numpy()) > 1e-9).sum()),
+            "high_frozen": int(high_frozen.sum()),
             "high": int(high.sum()),
-            "high_entered": int((high & ~high_v2).sum()),
-            "high_left": int((~high & high_v2).sum()),
+            "high_entered": int((high & ~high_frozen).sum()),
+            "high_left": int((~high & high_frozen).sum()),
             "spearman": round(spearman, 4),
         },
         "fired": res.fired,
-        "fired_v2": base.fired_v2,
+        "fired_frozen": base.fired_frozen,
         "top": top,
         "left": left,
     }
 
 
-def meta(base: Base | None) -> dict:
-    """The knobs, their v2 values and the presets, for the page."""
-    d = Settings()
-    return {
+def _settings_json(s: Settings) -> dict:
+    out = {
+        "weights": s.weights,
+        "thresholds": s.thresholds,
+        "anomaly_weight": s.anomaly_weight,
+    }
+    if s.model == "v3":
+        out["corroboration"] = s.corroboration
+        out["overall_weight"] = s.overall_weight
+    return out
+
+
+def meta(base: Base | None, model: str = DEFAULT_MODEL) -> dict:
+    """The knobs, their frozen values and the presets, for the page."""
+    d = frozen_settings(model)
+    labels = LABELS_V3 if model == "v3" else LABELS_V2
+    thresholds = THRESHOLDS[model]
+    out = {
         "exploration": True,
         "stored": False,
+        "model": model,
         "base_version": base.version if base else None,
         "n_tenders": len(base.frame) if base else 0,
         "top_n": TOP_N,
@@ -530,23 +707,24 @@ def meta(base: Base | None) -> dict:
         "indicators": [
             {
                 "code": c,
-                "label": LABELS_SQ[c],
+                "label": labels[c],
                 "weight": d.weights[c],
-                "fired_v2": base.fired_v2.get(c, 0) if base else 0,
+                "fired_frozen": base.fired_frozen.get(c, 0) if base else 0,
                 "network": c in NETWORK,
+                "family": FAMILY_OF[c] if model == "v3" else None,
                 "threshold": (
                     None
-                    if c not in THRESHOLDS
+                    if c not in thresholds
                     else {
-                        "default": float(THRESHOLDS[c].default),
-                        "min": float(THRESHOLDS[c].min),
-                        "max": float(THRESHOLDS[c].max),
-                        "step": float(THRESHOLDS[c].step),
-                        "name": THRESHOLDS[c].name,
-                        "op": THRESHOLDS[c].op,
-                        "unit": THRESHOLDS[c].unit,
-                        "stricter_only": THRESHOLDS[c].stricter_only,
-                        "note": THRESHOLDS[c].note,
+                        "default": float(thresholds[c].default),
+                        "min": float(thresholds[c].min),
+                        "max": float(thresholds[c].max),
+                        "step": float(thresholds[c].step),
+                        "name": thresholds[c].name,
+                        "op": thresholds[c].op,
+                        "unit": thresholds[c].unit,
+                        "stricter_only": thresholds[c].stricter_only,
+                        "note": thresholds[c].note,
                     }
                 ),
             }
@@ -557,10 +735,14 @@ def meta(base: Base | None) -> dict:
                 "code": p["code"],
                 "label": p["label"],
                 "description": p["description"],
-                "weights": p["settings"].weights,
-                "thresholds": p["settings"].thresholds,
-                "anomaly_weight": p["settings"].anomaly_weight,
+                **_settings_json(p["settings"]),
             }
-            for p in PRESETS
+            for p in presets(model)
         ],
     }
+    if model == "v3":
+        lo, hi, step = CORROBORATION_RANGE
+        out["corroboration"] = {"default": d.corroboration, "min": lo, "max": hi, "step": step}
+        lo, hi, step = OVERALL_RANGE
+        out["overall_weight"] = {"default": d.overall_weight, "min": lo, "max": hi, "step": step}
+    return out
