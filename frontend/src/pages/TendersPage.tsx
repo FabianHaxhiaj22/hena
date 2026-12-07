@@ -13,14 +13,17 @@ import { api } from "../lib/api";
 import { formatNumber } from "../lib/format";
 import {
   countActive,
+  DEFAULT_MODEL,
   exportPath,
   FLAG_GROUP_LABELS,
   FLAG_SHORT,
   LEVELS,
+  modelOf,
   searchApiPath,
   SORTS,
   type CompanyProfile,
   type InstitutionRow,
+  type ModelCode,
   type RiskMeta,
   type SearchResult,
 } from "../lib/platform";
@@ -220,6 +223,70 @@ function Filters({ meta }: { meta: RiskMeta }) {
   );
 }
 
+const MODEL_TEXT: Record<ModelCode, { name: string; note: string }> = {
+  v2: { name: "v2", note: "i ngrirë, modeli i aplikacionit" },
+  v3: { name: "v3", note: "i ri, në provë" },
+};
+
+/** v2 / v3: which risk model ranks this list. Kept in the URL (?model=v3). */
+function ModelSwitch({ meta }: { meta: RiskMeta }) {
+  const [sp, setSp] = useSearchParams();
+  const current = modelOf(sp);
+  const available = new Map((meta.models ?? []).map((m) => [m.code, m.version]));
+  const choose = (m: ModelCode) => {
+    const next = new URLSearchParams(sp);
+    if (m === DEFAULT_MODEL) next.delete("model");
+    else next.set("model", m);
+    next.delete("page");
+    setSp(next);
+  };
+  return (
+    <fieldset className="space-y-2">
+      <legend className="mb-1 text-sm font-bold">Modeli i rrezikut që rendit listën</legend>
+      <div className="grid max-w-xl gap-2 sm:grid-cols-2">
+        {(Object.keys(MODEL_TEXT) as ModelCode[]).map((m) => {
+          const missing = m !== DEFAULT_MODEL && !available.get(m);
+          return (
+            <label
+              key={m}
+              title={missing ? "Modeli v3 nuk është llogaritur ende në këtë bazë të dhënash." : undefined}
+              className={cx(
+                "flex items-center gap-2.5 border px-3 py-2.5 text-base",
+                "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2",
+                missing ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+                current === m
+                  ? "border-rule bg-primary text-primary-fg"
+                  : "border-border bg-surface hover:bg-surface-2",
+              )}
+            >
+              <input
+                type="radio"
+                name="risk-model"
+                value={m}
+                checked={current === m}
+                disabled={missing}
+                onChange={() => choose(m)}
+                className="size-4 accent-current"
+              />
+              <span>
+                <span className="font-bold">Modeli {MODEL_TEXT[m].name}</span>{" "}
+                <span className={current === m ? "" : "text-muted"}>· {MODEL_TEXT[m].note}</span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      {current === "v3" && (
+        <Alert tone="warning" title="Po shihni renditjen e modelit v3, i cili është në provë">
+          Vetëm kjo listë dhe eksporti i saj CSV përdorin v3. Faqja e çdo tenderi, profilet,
+          institucionet, paneli, dosjet PDF dhe "Eksploro modelin" tregojnë ende modelin v2.
+          Rezultati v3 krahason tenderin me të gjithë tenderët dhe me nënsektorin e vet.
+        </Alert>
+      )}
+    </fieldset>
+  );
+}
+
 function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {
   if (pages <= 1) return null;
   return (
@@ -284,6 +351,8 @@ export function TendersPage() {
         Më të rrezikshmit së pari. Filtrat ruhen në adresë, ndaj një kërkim mund të ndahet si lidhje.
       </PageHeader>
 
+      <ModelSwitch meta={meta.data} />
+
       <div className="grid gap-8 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-12">
         <aside>
           <details className="group lg:hidden">
@@ -315,7 +384,12 @@ export function TendersPage() {
                       <button
                         type="button"
                         className="link text-text"
-                        onClick={() => setSp(new URLSearchParams())}
+                        onClick={() => {
+                          // Clearing the filters keeps the chosen model.
+                          const keep = new URLSearchParams();
+                          if (sp.get("model")) keep.set("model", sp.get("model")!);
+                          setSp(keep);
+                        }}
                       >
                         pastro filtrat ({active})
                       </button>

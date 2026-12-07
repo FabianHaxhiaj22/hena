@@ -65,12 +65,29 @@ export interface SearchResult {
   page: number;
   page_size: number;
   pages: number;
+  model?: ModelCode;
   model_version: string | null;
   items: TenderItem[];
 }
 
+/** Risk models the tender search can show: v2 (the app's model) or v3 (new, on trial). */
+export type ModelCode = "v2" | "v3";
+export const DEFAULT_MODEL: ModelCode = "v2";
+
+export interface ModelInfo {
+  code: ModelCode;
+  label: string;
+  version: string | null;
+}
+
+/** The model chosen in the URL (?model=v3); anything else means the default, v2. */
+export function modelOf(sp: URLSearchParams): ModelCode {
+  return sp.get("model") === "v3" ? "v3" : DEFAULT_MODEL;
+}
+
 export interface RiskMeta {
   model_version: string | null;
+  models?: ModelInfo[];
   graph_version: string | null;
   levels: { code: LevelCode; label: string; min: number; max: number | null }[];
   flags: { code: string; label: string; group: string }[];
@@ -283,6 +300,7 @@ export const SINGLE_KEYS = [
   "value_min",
   "value_max",
   "sort",
+  "model",
 ] as const;
 
 export const SORTS: { code: string; label: string }[] = [
@@ -321,6 +339,7 @@ export function exportPath(sp: URLSearchParams): string {
 export function countActive(sp: URLSearchParams): number {
   const f = filterParams(sp);
   f.delete("sort");
+  f.delete("model"); // a view of the list, not a filter
   return [...f.keys()].length;
 }
 

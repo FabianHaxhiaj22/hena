@@ -8,6 +8,10 @@ import { TendersPage } from "./TendersPage";
 
 const META = {
   model_version: "risk-2.0-test",
+  models: [
+    { code: "v2", label: "v2", version: "risk-2.0-test" },
+    { code: "v3", label: "v3", version: "risk-3.0-test" },
+  ],
   graph_version: "graph-test",
   levels: [],
   flags: [
@@ -39,14 +43,14 @@ const ITEM = {
 
 let calls: string[] = [];
 
-function mockApi() {
+function mockApi(meta: object = META) {
   calls = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
       calls.push(url);
       let body: unknown = { detail: "?" };
-      if (url === "/api/risk/meta") body = META;
+      if (url === "/api/risk/meta") body = meta;
       else if (url.startsWith("/api/institutions")) body = { items: [] };
       else if (url.startsWith("/api/tenders?"))
         body = { total: 1, page: 1, page_size: 25, pages: 1, model_version: "x", items: [ITEM] };
@@ -103,6 +107,51 @@ describe("Tenderët", () => {
     const sp = new URLSearchParams(router.state.location.search);
     expect(sp.getAll("flag")).toEqual(["single_bidder"]);
     expect(sp.get("page")).toBeNull();
+  });
+});
+
+describe("Tenderët: model v2 / v3", () => {
+  it("shows v2 by default, with both models labelled", async () => {
+    mockApi();
+    renderAt("/tenderet");
+    await screen.findByRole("link", { name: "Blerje reagentësh" });
+    const group = screen.getByRole("group", { name: "Modeli i rrezikut që rendit listën" });
+    const v2 = within(group).getByRole("radio", { name: /Modeli v2 · i ngrirë, modeli i aplikacionit/ });
+    const v3 = within(group).getByRole("radio", { name: /Modeli v3 · i ri, në provë/ });
+    expect(v2).toBeChecked();
+    expect(v3).not.toBeChecked();
+    expect(screen.queryByText(/Po shihni renditjen e modelit v3/)).toBeNull();
+    expect(calls).toContain("/api/tenders?page=1&page_size=25");
+  });
+
+  it("switches the list and the CSV export to v3 through the URL, not as a filter", async () => {
+    mockApi();
+    const router = renderAt("/tenderet?flag=single_bidder&page=3");
+    await screen.findByRole("link", { name: "Blerje reagentësh" });
+    await userEvent.click(screen.getByRole("radio", { name: /Modeli v3/ }));
+    const sp = new URLSearchParams(router.state.location.search);
+    expect(sp.get("model")).toBe("v3");
+    expect(sp.get("page")).toBeNull();
+    expect(sp.getAll("flag")).toEqual(["single_bidder"]);
+    expect(await screen.findByText(/Po shihni renditjen e modelit v3/)).toBeInTheDocument();
+    expect(screen.getByText(/tregojnë ende modelin v2/)).toBeInTheDocument();
+    expect(calls).toContain("/api/tenders?model=v3&flag=single_bidder&page=1&page_size=25");
+    expect(screen.getAllByRole("link", { name: /Eksporto CSV/ })[0]).toHaveAttribute(
+      "href",
+      "/api/tenders/export.csv?model=v3&flag=single_bidder",
+    );
+    // One filter is active (the indicator); the model is not counted as one.
+    expect(screen.getByRole("button", { name: "pastro filtrat (1)" })).toBeInTheDocument();
+    // Back to v2 removes the parameter.
+    await userEvent.click(screen.getByRole("radio", { name: /Modeli v2/ }));
+    expect(new URLSearchParams(router.state.location.search).get("model")).toBeNull();
+  });
+
+  it("cannot switch to v3 before it has been computed", async () => {
+    mockApi({ ...META, models: [{ code: "v2", label: "v2", version: "risk-2.0-test" }] });
+    renderAt("/tenderet");
+    await screen.findByRole("link", { name: "Blerje reagentësh" });
+    expect(screen.getByRole("radio", { name: /Modeli v3/ })).toBeDisabled();
   });
 });
 
