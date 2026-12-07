@@ -7,6 +7,7 @@ import { ROLE_LABELS, type User } from "../lib/api";
 import { initials, navFor, type NavItem } from "../lib/nav";
 import { useLogout } from "../lib/auth";
 import { useTheme } from "../lib/theme";
+import { useScrollReveal } from "../lib/motion";
 import { useTour } from "../lib/tour";
 import { HelpButton, Tour } from "./Tour";
 
@@ -114,6 +115,8 @@ export function AppShell({
   const navigate = useNavigate();
   const location = useLocation();
   const tour = useTour(user);
+  const mainRef = useRef<HTMLElement>(null);
+  useScrollReveal(mainRef, location.pathname);
 
   // Close the phone menu whenever the page changes.
   const [lastPath, setLastPath] = useState(location.pathname);
@@ -245,8 +248,9 @@ export function AppShell({
         </div>
       )}
 
-      <main id="main" className="container-page flex-1 py-8 lg:py-12">
-        {/* Keyed by page, so each page fades in once when it is opened. */}
+      <main id="main" ref={mainRef} className="container-page flex-1 py-8 lg:py-12">
+        {/* Keyed by page, so each page fades in once when it is opened; sections below
+            the fold rise in as they are scrolled to (useScrollReveal). */}
         <div key={location.pathname} className="page-enter">
           <Outlet />
         </div>

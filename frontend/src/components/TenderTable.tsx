@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { formatDate, formatLek } from "../lib/format";
+import { useFlip } from "../lib/motion";
 import type { TenderItem } from "../lib/platform";
 import { useWide } from "../lib/useMediaQuery";
 import { FlagChips, RiskLevel } from "./RiskLevel";
@@ -18,6 +19,10 @@ export function TenderTable({
   hideWinner?: boolean;
 }) {
   const wide = useWide();
+  // When filters or the model change the order, rows that stay slide to their new place
+  // and new rows fade in, instead of the list jumping.
+  const order = items.map((t) => t.id).join(",");
+  const body = useFlip<HTMLTableSectionElement>(order);
   if (!wide) return <TenderCards items={items} hideInstitution={hideInstitution} hideWinner={hideWinner} />;
   return (
     <table className="w-full text-left text-base">
@@ -34,14 +39,14 @@ export function TenderTable({
           <th className="py-2.5 pl-4 font-semibold">Sinjalet</th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-border">
+      <tbody ref={body} className="divide-y divide-border">
         {items.map((t) => (
-          <tr key={t.id} className="align-top hover:bg-surface">
+          <tr key={t.id} data-flip={t.id} className="row-in align-top hover:bg-surface">
             <td className="py-3.5 pr-4">
               <RiskLevel level={t.level} score={t.score} />
             </td>
             <td className="max-w-[26rem] px-4 py-3.5 3xl:max-w-[36rem]">
-              <Link to={`/tenderet/${t.id}`} className="font-semibold hover:underline">
+              <Link to={`/tenderet/${t.id}`} className="font-semibold link-slide">
                 {t.title ?? t.key}
               </Link>
               <p className="text-sm text-muted">
@@ -52,14 +57,14 @@ export function TenderTable({
             {!(hideInstitution && hideWinner) && (
               <td className="max-w-[20rem] px-4 py-3.5 3xl:max-w-[28rem]">
                 {!hideInstitution && t.institution && (
-                  <Link to={`/institucionet/${t.institution.id}`} className="block hover:underline">
+                  <Link to={`/institucionet/${t.institution.id}`} className="block link-slide">
                     {t.institution.name}
                   </Link>
                 )}
                 {!hideWinner && t.winner && (
                   <Link
                     to={`/kompanite/${t.winner.id}`}
-                    className={hideInstitution ? "block hover:underline" : "block text-sm text-muted hover:underline"}
+                    className={hideInstitution ? "block link-slide" : "block text-sm text-muted link-slide"}
                   >
                     {hideInstitution ? "" : "→ "}
                     {t.winner.name}
@@ -90,15 +95,16 @@ function TenderCards({
   hideInstitution: boolean;
   hideWinner: boolean;
 }) {
+  const list = useFlip<HTMLUListElement>(items.map((t) => t.id).join(","));
   return (
-    <ul className="divide-y divide-border">
+    <ul ref={list} className="divide-y divide-border">
       {items.map((t) => (
-        <li key={t.id} className="space-y-1.5 py-4">
+        <li key={t.id} data-flip={t.id} className="row-in space-y-1.5 py-4">
           <div className="flex items-center justify-between gap-3">
             <RiskLevel level={t.level} score={t.score} />
             <span className="text-sm text-muted">{formatDate(t.announced_on)}</span>
           </div>
-          <Link to={`/tenderet/${t.id}`} className="block text-lg leading-snug font-bold hover:underline">
+          <Link to={`/tenderet/${t.id}`} className="block text-lg leading-snug font-bold link-slide">
             {t.title ?? t.key}
           </Link>
           <p className="font-serif text-base text-muted">

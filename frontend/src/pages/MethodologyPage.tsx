@@ -9,7 +9,7 @@ import { Button } from "../components/ui/Button";
 import { InfoTip } from "../components/ui/Alert";
 import { PageHeader, SectionHead } from "../components/ui/Card";
 import { cx } from "../components/ui/cx";
-import { Spinner } from "../components/ui/Spinner";
+import { SkeletonLines } from "../components/ui/Spinner";
 import type { TenderRef } from "../lib/ai";
 import { api } from "../lib/api";
 import { formatLek, formatNumber, formatPercent } from "../lib/format";
@@ -125,9 +125,7 @@ function Example({ meta }: { meta: RiskMeta | undefined }) {
   if (ref.isError) return <p className="text-base text-muted">Shembulli nuk është në këtë bazë të dhënash.</p>;
   if (!q.data)
     return (
-      <div className="flex items-center gap-3 py-10 text-muted">
-        <Spinner /> Duke ngarkuar shembullin…
-      </div>
+      <SkeletonLines lines={5} label="Duke ngarkuar shembullin…" className="max-w-measure py-6" />
     );
 
   const d = q.data;

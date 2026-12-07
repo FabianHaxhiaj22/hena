@@ -231,13 +231,43 @@ details > summary::-webkit-details-marker {
 }
 
 /*
- * Motion: subtle and purposeful. Pages fade in, chart marks grow from their baseline,
- * numbers count up (CountUp). Everything is off with prefers-reduced-motion.
+ * Motion: calm and short. Every animation is 150–500 ms with an ease-out curve, nothing
+ * bounces or spins, and nothing blocks reading or clicking: content is never hidden
+ * except below the fold, until it scrolls in. Everything is off with
+ * prefers-reduced-motion (the rules below sit inside "no-preference"), and in print.
+ *
+ *   .page-enter              each page fades in with a slight rise (AppShell)
+ *   .rv-wait / .rv-go        sections below the fold rise in when they enter the viewport
+ *                            (useScrollReveal); chart marks inside wait for it
+ *   [data-stagger] > *       cards fade up one after another (60 ms apart)
+ *   [data-reveal="x"|"y"]    bars grow from their baseline; --i staggers them
+ *   [data-reveal="line"]     lines draw from left to right (pathLength="1")
+ *   [data-reveal="dot"]      marks on a line appear once it is drawn
+ *   .meter-anim              the verdict's level squares fill one by one
+ *   .lift, .link-slide       hover: cards lift, links underline with a short slide
+ *   .row-in                  list rows fade in; useFlip slides reordered rows
+ *   .skeleton                loading placeholders with a soft shimmer
+ *   .net-settle              network nodes settle into place on load
  */
+:root {
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 @keyframes grow-x {
@@ -250,27 +280,206 @@ details > summary::-webkit-details-marker {
     transform: scaleY(0);
   }
 }
+@keyframes draw-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes fill-in {
+  from {
+    background-color: transparent;
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translate(var(--dx, 0px), var(--dy, 0px));
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
 @keyframes spot-in {
   from {
     opacity: 0;
   }
 }
 
+/* Links that underline on hover: the line slides in from the left. */
+.link-slide {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 0 1px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.link-slide:hover,
+.link-slide:focus-visible {
+  background-size: 100% 1px;
+}
+
+/* Loading placeholders: quiet blocks in the surface colour. */
+.skeleton {
+  background-color: var(--c-surface-2);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .page-enter {
-    animation: page-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation: page-in 300ms var(--ease-out) both;
   }
+
+  /* Scroll reveal: only what starts below the fold waits; the rest is shown at once. */
+  .rv-wait {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  .rv-go {
+    transition:
+      opacity 450ms var(--ease-out),
+      transform 450ms var(--ease-out);
+  }
+  .rv-wait [data-reveal],
+  .rv-wait [data-stagger] > *,
+  .rv-wait .meter-anim * {
+    animation-play-state: paused;
+  }
+
+  [data-stagger] > * {
+    animation: rise-in 400ms var(--ease-out) both;
+  }
+  [data-stagger] > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+  [data-stagger] > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+  [data-stagger] > :nth-child(4) {
+    animation-delay: 180ms;
+  }
+  [data-stagger] > :nth-child(5) {
+    animation-delay: 240ms;
+  }
+  [data-stagger] > :nth-child(n + 6) {
+    animation-delay: 300ms;
+  }
+
   [data-reveal="x"] {
     transform-origin: left;
-    animation: grow-x 750ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation: grow-x 500ms var(--ease-out) both;
+    animation-delay: calc(min(var(--i, 0), 8) * 70ms);
   }
   /* Columns of one chart start one after another, left to right (--i = column). */
+  /* Bars read in order (the "Pse?" reasons): one after another. */
+  [data-reveal="x"].seq {
+    animation-delay: calc(150ms + min(var(--i, 0), 8) * 140ms);
+  }
   [data-reveal="y"] {
     transform-origin: bottom;
-    animation: grow-y 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    animation-delay: calc(var(--i, 0) * 25ms);
+    animation: grow-y 450ms var(--ease-out) both;
+    animation-delay: calc(min(var(--i, 0), 15) * 20ms);
   }
+  [data-reveal="line"] {
+    stroke-dasharray: 1;
+    animation: draw-line 500ms var(--ease-out) both;
+    animation-delay: 100ms;
+  }
+  [data-reveal="dot"] {
+    animation: fade-in 200ms ease-out both;
+    animation-delay: 500ms;
+  }
+
+  /* The verdict: the level squares fill one after another, then the words settle. */
+  .meter-anim > [data-on] {
+    animation: fill-in 220ms ease-out both;
+    animation-delay: calc(120ms + var(--i, 0) * 130ms);
+  }
+  .verdict-in {
+    animation: rise-in 300ms var(--ease-out) both;
+  }
+
+  .lift {
+    transition:
+      transform 200ms var(--ease-out),
+      box-shadow 200ms var(--ease-out);
+  }
+  .lift:hover,
+  .lift:focus-within {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px -16px rgb(0 0 0 / 0.45);
+  }
+  .link-slide {
+    transition: background-size 250ms var(--ease-out);
+  }
+  .link {
+    transition:
+      text-decoration-color 200ms ease-out,
+      text-decoration-thickness 200ms ease-out;
+  }
+  tbody tr,
+  .row-hover {
+    transition: background-color 200ms ease-out;
+  }
+  .row-in {
+    animation: fade-in 250ms ease-out both;
+  }
+  .busy-fade {
+    transition: opacity 200ms ease-out;
+  }
+
+  .skeleton {
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--c-surface) 55%, transparent) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+
+  .net-settle {
+    animation: settle 500ms var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 1ms);
+  }
+  .net-fade-in {
+    animation: fade-in 450ms ease-out both;
+    animation-delay: 200ms;
+  }
+  .net-node {
+    transition: fill-opacity 200ms ease-out;
+  }
+  .net-edges line {
+    transition: stroke-opacity 200ms ease-out;
+  }
+
+  .busy-dot {
+    animation: breathe 900ms ease-in-out infinite both;
+  }
+
   .spot-enter {
     animation: spot-in 200ms ease-out both;
+  }
+}
+
+@media print {
+  .rv-wait {
+    opacity: 1;
+    transform: none;
   }
 }

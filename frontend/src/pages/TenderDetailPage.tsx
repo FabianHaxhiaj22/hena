@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Check, Network } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { EntityLink } from "../components/Bits";
 import { DossierButton } from "../components/DossierButton";
@@ -11,7 +11,7 @@ import { Term } from "../components/Term";
 import { Alert } from "../components/ui/Alert";
 import { SectionHead } from "../components/ui/Card";
 import { cx } from "../components/ui/cx";
-import { PageLoader } from "../components/ui/Spinner";
+import { PageLoader, SkeletonLines } from "../components/ui/Spinner";
 import { MODE_LABELS, type DocumentAnalysis, type TenderDocument } from "../lib/ai";
 import { api } from "../lib/api";
 import { useMe } from "../lib/auth";
@@ -118,7 +118,7 @@ function Reasons({ reasons }: { reasons: Reason[] }) {
   const max = Math.max(...reasons.map((r) => r.contribution), 0.0001);
   return (
     <ul className="divide-y divide-border border-y border-border">
-      {reasons.map((r) => (
+      {reasons.map((r, k) => (
         <li
           key={`${r.kind}-${r.code}`}
           className="grid grid-cols-[minmax(0,1fr)_3.5rem] gap-x-6 gap-y-1.5 py-3 sm:grid-cols-[minmax(0,1fr)_16rem_3.5rem] sm:items-center"
@@ -139,8 +139,8 @@ function Reasons({ reasons }: { reasons: Reason[] }) {
           <span className="order-3 col-span-2 h-3 bg-track sm:order-none sm:col-span-1">
             <span
               data-reveal="x"
-              className={cx("block h-3", r.kind === "flag" ? "bg-risk" : "bg-chart-soft")}
-              style={{ width: `${(r.contribution / max) * 100}%` }}
+              className={cx("seq block h-3", r.kind === "flag" ? "bg-risk" : "bg-chart-soft")}
+              style={{ width: `${(r.contribution / max) * 100}%`, "--i": k } as CSSProperties}
             />
           </span>
           <span className="text-right font-bold">{total > 0 ? formatPercent(r.contribution / total) : MISSING}</span>
@@ -344,7 +344,7 @@ function DocumentSection({ id }: { id: number }) {
     queryFn: () => api<TenderDocument>(`/api/tenders/${id}/document`),
     retry: false,
   });
-  if (doc.isPending) return <p className="text-base text-muted">Duke u ngarkuar…</p>;
+  if (doc.isPending) return <SkeletonLines />;
   if (doc.isError) return <Alert tone="danger">{doc.error.message}</Alert>;
   const llm = doc.data.analyses.find((a) => a.mode === "llm");
   const rules = doc.data.analyses.find((a) => a.mode === "rules");

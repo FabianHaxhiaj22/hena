@@ -39,7 +39,7 @@ export function BarList({
   const top = max ?? Math.max(...items.map((i) => i.value), 0);
   return (
     <ul className="space-y-3.5">
-      {items.map((i) => (
+      {items.map((i, k) => (
         <li key={i.key} className="group" title={i.title}>
           <div className="flex items-baseline justify-between gap-3 text-base">
             <span className="min-w-0">
@@ -59,7 +59,7 @@ export function BarList({
             <div
               data-reveal="x"
               className={cx("h-2 origin-left", tone === "risk" ? "bg-risk" : "bg-chart")}
-              style={{ width: `${top > 0 ? Math.max(1, (i.value / top) * 100) : 0}%` }}
+              style={{ width: `${top > 0 ? Math.max(1, (i.value / top) * 100) : 0}%`, "--i": k } as CSSProperties}
             />
           </div>
           {i.sub && <p className="mt-1 text-sm text-muted">{i.sub}</p>}
@@ -295,17 +295,19 @@ export function StatTile({
   label,
   value,
   hint,
+  decimals = 0,
 }: {
   label: ReactNode;
   /** A number counts up when it appears; anything else is shown as given. */
   value: ReactNode;
   hint?: ReactNode;
+  decimals?: number;
 }) {
   return (
     <div className="border-t-2 border-rule pt-3">
       <p className="text-sm font-semibold text-muted">{label}</p>
       <p className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
-        {typeof value === "number" ? <CountUp value={value} /> : value}
+        {typeof value === "number" ? <CountUp value={value} decimals={decimals} /> : value}
       </p>
       {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
     </div>

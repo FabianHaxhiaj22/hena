@@ -23,6 +23,7 @@ import {
 import { ColumnChart } from "./charts";
 import { Term } from "./Term";
 import { SectionHead } from "./ui/Card";
+import { SkeletonLines } from "./ui/Spinner";
 
 function note(y: TrendYear, code: MetricCode): string {
   if (y.tenders === 0) return "Pa tenderë";
@@ -142,7 +143,7 @@ export function TrendSection({ institutionId }: { institutionId: number }) {
         thin
       />
       {q.isError && <p className="text-base text-muted">Trendet nuk u ngarkuan: {q.error.message}</p>}
-      {q.isPending && <p className="text-base text-muted">Duke u ngarkuar…</p>}
+      {q.isPending && <SkeletonLines />}
       {q.data && <TrendBody t={q.data} />}
     </section>
   );
@@ -202,9 +203,18 @@ export function Sparkline({ points, width = 112, height = 30 }: { points: SparkP
       <line x1={0} x2={width} y1={g.midY} y2={g.midY} className="stroke-border" strokeDasharray="2 3" />
       {g.segments.map((s) =>
         s.includes(" ") ? (
-          <polyline key={s} points={s} fill="none" className="stroke-chart" strokeWidth={1.5} strokeLinejoin="round" />
+          <polyline
+            key={s}
+            points={s}
+            pathLength={1}
+            data-reveal="line"
+            fill="none"
+            className="stroke-chart"
+            strokeWidth={1.5}
+            strokeLinejoin="round"
+          />
         ) : (
-          <circle key={s} cx={s.split(",")[0]} cy={s.split(",")[1]} r={1.6} className="fill-chart" />
+          <circle key={s} cx={s.split(",")[0]} cy={s.split(",")[1]} r={1.6} className="fill-chart" data-reveal="dot" />
         ),
       )}
       {g.dots.map((d) =>
@@ -216,6 +226,7 @@ export function Sparkline({ points, width = 112, height = 30 }: { points: SparkP
             r={1.8}
             className="fill-chart-soft opacity-70"
             data-kind="grey"
+            data-reveal="dot"
           />
         ) : (
           <circle
@@ -226,6 +237,7 @@ export function Sparkline({ points, width = 112, height = 30 }: { points: SparkP
             className="fill-risk stroke-surface"
             strokeWidth={1.5}
             data-kind="jump"
+            data-reveal="dot"
           />
         ),
       )}

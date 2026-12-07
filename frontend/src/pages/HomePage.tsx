@@ -9,7 +9,7 @@ import { FlagChips, LevelMeter } from "../components/RiskLevel";
 import { Alert } from "../components/ui/Alert";
 import { SectionHead } from "../components/ui/Card";
 import { cx } from "../components/ui/cx";
-import { Spinner } from "../components/ui/Spinner";
+import { Skeleton } from "../components/ui/Spinner";
 import { api } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { formatLek, formatNumber, formatPercent } from "../lib/format";
@@ -91,7 +91,7 @@ function Entry({
 function TenderCard({ t, rank }: { t: TenderItem; rank: number }) {
   const level = t.level ? LEVEL_BY_CODE[t.level] : null;
   return (
-    <article className="flex flex-col gap-3 border border-border border-t-4 border-t-risk bg-surface p-5">
+    <article className="lift flex w-full flex-col gap-3 border border-border border-t-4 border-t-risk bg-surface p-5">
       <div className="flex items-start justify-between gap-3">
         <span className="text-4xl leading-none font-extrabold tracking-tight text-muted" aria-label={`Vendi ${rank}`}>
           {rank}
@@ -103,7 +103,7 @@ function TenderCard({ t, rank }: { t: TenderItem; rank: number }) {
         )}
       </div>
       <h3 className="text-xl leading-tight font-bold tracking-tight">
-        <Link to={`/tenderet/${t.id}`} className="hover:underline">
+        <Link to={`/tenderet/${t.id}`} className="link-slide">
           {t.title ?? t.key}
         </Link>
       </h3>
@@ -222,8 +222,11 @@ export function HomePage() {
         </Alert>
       )}
       {q.isPending && (
-        <div className="flex justify-center py-10 text-muted">
-          <Spinner />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" role="status">
+          <span className="sr-only">Duke u ngarkuar…</span>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-56" />
+          ))}
         </div>
       )}
       {d && !d.model_version && (
@@ -244,7 +247,7 @@ export function HomePage() {
                 </Link>
               }
             />
-            <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" data-stagger>
               {d.top_tenders.slice(0, 5).map((t, i) => (
                 <li key={t.id} className="flex">
                   <TenderCard t={t} rank={i + 1} />

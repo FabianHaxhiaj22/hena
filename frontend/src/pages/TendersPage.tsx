@@ -2,13 +2,14 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Download, Search, X } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
+import { CountUp } from "../components/CountUp";
 import { TenderTable } from "../components/TenderTable";
 import { Alert, EmptyState, InfoTip, Note } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
 import { PageHeader } from "../components/ui/Card";
 import { cx } from "../components/ui/cx";
 import { Input, Select } from "../components/ui/Field";
-import { PageLoader, Spinner } from "../components/ui/Spinner";
+import { PageLoader, SkeletonLines, Spinner } from "../components/ui/Spinner";
 import { api } from "../lib/api";
 import { formatNumber } from "../lib/format";
 import {
@@ -369,9 +370,7 @@ export function TendersPage() {
             <p className="text-base text-muted" aria-live="polite">
               {result.data ? (
                 <>
-                  <span className="text-2xl font-extrabold text-text">
-                    {formatNumber(result.data.total)}
-                  </span>{" "}
+                  <CountUp value={result.data.total} className="text-2xl font-extrabold text-text" />{" "}
                   tenderë
                   {active > 0 && (
                     <>
@@ -432,9 +431,12 @@ export function TendersPage() {
             </Alert>
           )}
 
-          <div className="min-w-0">
+          <div
+            className={cx("busy-fade min-w-0", result.isPlaceholderData && "opacity-60")}
+            aria-busy={result.isFetching}
+          >
             {result.isPending ? (
-              <PageLoader />
+              <SkeletonLines lines={8} className="pt-2" />
             ) : result.data && result.data.items.length === 0 ? (
               <EmptyState title="Asnjë tender me këta filtra">
                 Hiqni një ose më shumë filtra. Treguesit e zgjedhur duhet të jenë ndezur të gjithë

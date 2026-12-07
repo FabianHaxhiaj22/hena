@@ -8,7 +8,7 @@ import { Term } from "../components/Term";
 import { Alert, EmptyState, InfoTip, Note } from "../components/ui/Alert";
 import { PageHeader, SectionHead } from "../components/ui/Card";
 import { cx } from "../components/ui/cx";
-import { PageLoader, Spinner } from "../components/ui/Spinner";
+import { PageLoader, SkeletonLines } from "../components/ui/Spinner";
 import { api, ApiError } from "../lib/api";
 import { formatLek, formatNumber, formatPercent, MISSING } from "../lib/format";
 import {
@@ -214,9 +214,7 @@ function Details({
     );
   if (detail.isPending)
     return (
-      <div className="flex items-center justify-center p-8 text-muted">
-        <Spinner />
-      </div>
+      <SkeletonLines lines={4} className="p-5" />
     );
   if (detail.isError)
     return (
@@ -485,9 +483,7 @@ function RotationSection({
         }
       />
       {flagged.isPending ? (
-        <div className="flex justify-center p-6 text-muted">
-          <Spinner />
-        </div>
+        <SkeletonLines lines={5} className="py-4" />
       ) : (
         <div className="space-y-4">
           {none && (
@@ -578,9 +574,7 @@ function ConcentrationSection({ onSelect }: { onSelect: (id: string) => void }) 
         }
       />
       {rows.isPending ? (
-        <div className="flex justify-center p-6 text-muted">
-          <Spinner />
-        </div>
+        <SkeletonLines lines={5} className="py-4" />
       ) : wide ? (
         <div className="overflow-x-auto border-t border-rule">
           <table className="w-full text-left text-base">
@@ -768,16 +762,17 @@ export function NetworkPage() {
             aria-label="Përmbledhje e rrjetit"
             className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5"
           >
-            <StatTile label="Grupe" value={formatNumber(s.stats.communities)} />
+            <StatTile label="Grupe" value={s.stats.communities} />
             <StatTile
               label={<Term t="modulariteti">Modulariteti</Term>}
-              value={formatNumber(s.stats.modularity, 2)}
+              value={s.stats.modularity}
+              decimals={2}
             />
-            <StatTile label="Lidhje institucion–kompani" value={formatNumber(s.stats.edges)} />
+            <StatTile label="Lidhje institucion–kompani" value={s.stats.edges} />
             {v3 ? (
-              <StatTile label="Grupe me rotacion të mundshëm" value={formatNumber(v3.length)} />
+              <StatTile label="Grupe me rotacion të mundshëm" value={v3.length} />
             ) : (
-              <StatTile label="Çifte me rotacion të mundshëm" value={formatNumber(s.stats.flagged_pairs)} />
+              <StatTile label="Çifte me rotacion të mundshëm" value={s.stats.flagged_pairs} />
             )}
             <StatTile
               label="Kompani me pronar të përbashkët"

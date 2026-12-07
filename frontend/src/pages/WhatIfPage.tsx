@@ -332,7 +332,7 @@ function RankTable({ rows, n, caption }: { rows: RankRow[]; n: number; caption: 
                 <MoveCell r={r} n={n} />
               </td>
               <td className="py-2.5 pr-4">
-                <Link to={`/tenderet/${r.id}`} className="font-semibold hover:underline">
+                <Link to={`/tenderet/${r.id}`} className="font-semibold link-slide">
                   {r.title ?? r.key}
                 </Link>
                 <span className="block text-sm text-muted">

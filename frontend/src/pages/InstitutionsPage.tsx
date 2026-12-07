@@ -10,7 +10,7 @@ import { Alert, Note } from "../components/ui/Alert";
 import { PageHeader } from "../components/ui/Card";
 import { cx } from "../components/ui/cx";
 import { Select } from "../components/ui/Field";
-import { PageLoader } from "../components/ui/Spinner";
+import { PageLoader, SkeletonLines } from "../components/ui/Spinner";
 import { api } from "../lib/api";
 import { formatLek, formatNumber, formatPercent, MISSING } from "../lib/format";
 import {
@@ -164,7 +164,7 @@ export function InstitutionsPage() {
                   <tr key={r.id} className="hover:bg-surface">
                     <td className="py-3 pr-3 text-muted">{idx + 1}</td>
                     <td className="px-3 py-3">
-                      <Link to={`/institucionet/${r.id}`} className="font-semibold hover:underline">
+                      <Link to={`/institucionet/${r.id}`} className="font-semibold link-slide">
                         {r.name}
                       </Link>
                       <JumpNote r={r} />
@@ -190,7 +190,7 @@ export function InstitutionsPage() {
             {q.data.items.map((r, idx) => (
               <li key={r.id} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-baseline gap-x-3 py-3.5">
                 <span className="text-muted">{idx + 1}</span>
-                <Link to={`/institucionet/${r.id}`} className="font-semibold hover:underline">
+                <Link to={`/institucionet/${r.id}`} className="font-semibold link-slide">
                   {r.name}
                 </Link>
                 <span className="text-xl font-extrabold">{formatNumber(r.avg_score, 1)}</span>
@@ -342,7 +342,7 @@ export function InstitutionDetailPage() {
         {tenders.data ? (
           <TenderTable items={tenders.data.items} hideInstitution />
         ) : (
-          <p className="text-base text-muted">Duke u ngarkuar…</p>
+          <SkeletonLines />
         )}
       </SectionCard>
     </div>

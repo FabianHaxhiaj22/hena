@@ -8,7 +8,7 @@ import { TenderTable } from "../components/TenderTable";
 import { Term } from "../components/Term";
 import { Alert } from "../components/ui/Alert";
 import { PageHeader } from "../components/ui/Card";
-import { PageLoader } from "../components/ui/Spinner";
+import { PageLoader, SkeletonLines } from "../components/ui/Spinner";
 import { api } from "../lib/api";
 import { formatLek, formatNumber, formatPercent } from "../lib/format";
 import { NETWORK_LINK, searchLink, type CompanyProfile, type SearchResult } from "../lib/platform";
@@ -126,7 +126,7 @@ export function CompanyPage() {
         {wins.data ? (
           <TenderTable items={wins.data.items} hideWinner />
         ) : (
-          <p className="text-base text-muted">Duke u ngarkuar…</p>
+          <SkeletonLines />
         )}
       </SectionCard>
     </div>

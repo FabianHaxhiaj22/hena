@@ -17,6 +17,7 @@ import { formatDateTime, formatNumber } from "../lib/format";
 import { Alert } from "./ui/Alert";
 import { Button } from "./ui/Button";
 import { cx } from "./ui/cx";
+import { SkeletonLines } from "./ui/Spinner";
 
 /** After a label is saved: the next tender the review queue suggests (not this one). */
 function NextToReview({ current }: { current: number }) {
@@ -166,7 +167,7 @@ export function LabelPanel({ tenderId }: { tenderId: number }) {
     queryKey: ["tender-labels", tenderId],
     queryFn: () => api<TenderLabels>(labelsPath(tenderId)),
   });
-  if (q.isPending) return <p className="text-base text-muted">Duke u ngarkuar…</p>;
+  if (q.isPending) return <SkeletonLines />;
   if (q.isError) return <Alert tone="danger">{q.error.message}</Alert>;
   const d = q.data;
   return (

@@ -1,5 +1,5 @@
 import { Expand, Maximize2, Minimize2, Minus, Plus, RotateCcw } from "lucide-react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { formatLek, formatNumber } from "../lib/format";
 import {
   communityColor,
@@ -312,7 +312,7 @@ const Edges = memo(function Edges({
   minWins: number;
 }) {
   return (
-    <g>
+    <g className="net-edges net-fade-in">
       {graph.edges.map((e) => {
         const a = byId.get(e.source);
         const b = byId.get(e.target);
@@ -406,6 +406,28 @@ const Nodes = memo(function Nodes({
   const dimmed = (n: GraphNode) =>
     (community !== null && n.community !== community) ||
     (focus !== null && n.id !== focus && !neighbours.has(n.id));
+  // On load, each node drifts in from a little nearer the centre: outer ones a moment later.
+  const settle = useMemo(() => {
+    const xs = graph.nodes.map((n) => n.x * S);
+    const ys = graph.nodes.map((n) => n.y * S);
+    const cx = xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+    const cy = ys.reduce((a, b) => a + b, 0) / Math.max(1, ys.length);
+    const far = Math.max(1, ...xs.map((x, i) => Math.hypot(x - cx, ys[i]! - cy)));
+    return new Map(
+      graph.nodes.map((n, i) => {
+        const dx = cx - xs[i]!;
+        const dy = cy - ys[i]!;
+        return [
+          n.id,
+          {
+            "--dx": `${(dx * 0.12).toFixed(1)}px`,
+            "--dy": `${(dy * 0.12).toFixed(1)}px`,
+            "--i": Math.round((Math.hypot(dx, dy) / far) * 180),
+          } as CSSProperties,
+        ];
+      }),
+    );
+  }, [graph.nodes]);
   return (
     <g>
       {graph.nodes.map((n) => {
@@ -424,7 +446,8 @@ const Nodes = memo(function Nodes({
           onClick: () => onSelect(n.id),
           onPointerEnter: (e: React.PointerEvent<SVGElement>) => onHover(n.id, e.currentTarget),
           onPointerLeave: () => onHover(null),
-          className: "cursor-pointer",
+          className: "net-node net-settle cursor-pointer",
+          style: settle.get(n.id),
         };
         return n.kind === "institution" ? (
           <rect key={n.id} x={n.x * S - r} y={n.y * S - r} width={2 * r} height={2 * r} {...common} />

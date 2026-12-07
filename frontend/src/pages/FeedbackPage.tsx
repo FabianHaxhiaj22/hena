@@ -6,7 +6,7 @@ import { FlagChips, RiskLevel } from "../components/RiskLevel";
 import { Term } from "../components/Term";
 import { Alert, EmptyState, Note } from "../components/ui/Alert";
 import { PageHeader, SectionHead } from "../components/ui/Card";
-import { PageLoader } from "../components/ui/Spinner";
+import { PageLoader, SkeletonLines } from "../components/ui/Spinner";
 import { RequireRole } from "../layout/guards";
 import { api } from "../lib/api";
 import { useMe } from "../lib/auth";
@@ -33,7 +33,7 @@ function ReviewNext() {
         title="Shqyrto më pas"
         description="Tenderët afër pragut (90), ku modeli është më pak i sigurt."
       />
-      {q.isPending && <p className="text-base text-muted">Duke u ngarkuar…</p>}
+      {q.isPending && <SkeletonLines />}
       {q.isError && <Alert tone="danger">{q.error.message}</Alert>}
       {q.data && q.data.items.length === 0 && (
         <EmptyState title="Asgjë për të shqyrtuar">
@@ -46,7 +46,7 @@ function ReviewNext() {
             <li key={t.id} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 gap-y-1 py-3.5 sm:grid-cols-[2rem_minmax(0,1fr)_11rem_12rem]">
               <span className="text-lg font-extrabold text-muted">{i + 1}</span>
               <div className="min-w-0">
-                <Link to={`/tenderet/${t.id}`} className="font-semibold hover:underline">
+                <Link to={`/tenderet/${t.id}`} className="font-semibold link-slide">
                   {t.title ?? t.key}
                 </Link>
                 <p className="text-sm text-muted">
