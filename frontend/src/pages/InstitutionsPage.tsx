@@ -115,7 +115,7 @@ export function InstitutionsPage() {
       </div>
 
       {rising && q.data && (
-        <p className="max-w-[80ch] text-sm text-muted" data-testid="rising-note">
+        <p className="max-w-measure text-sm text-muted" data-testid="rising-note">
           Vetëm institucionet me një vit të{" "}
           <Term t="vit i pazakontë" text={ruleDetail(q.data.rule)}>
             pazakontë
@@ -211,7 +211,7 @@ export function InstitutionsPage() {
           </ol>
         ))
       )}
-      <p className="max-w-[80ch] text-sm text-muted">
+      <p className="max-w-measure text-sm text-muted">
         Rreziku mesatar: rezultati është renditje brenda nënsektorit, prandaj mesatarja e të gjithëve është rreth 50.
         Institucionet me pak tenderë kanë mesatare të paqëndrueshme. Vija e vogël: rreziku mesatar për çdo vit
         (vija me pika = 50); pikat gri janë vite me pak tenderë, pikat e kuqe vite të pazakonta.

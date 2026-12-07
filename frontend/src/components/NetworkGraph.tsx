@@ -209,7 +209,7 @@ export function NetworkGraph({
         aria-label="Rrjeti i institucioneve dhe kompanive fituese"
         className={cx(
           "w-full cursor-grab touch-none bg-surface select-none active:cursor-grabbing",
-          fullscreen ? "h-full" : "h-[min(74vh,760px)] min-h-[420px]",
+          fullscreen ? "h-full" : "h-[min(74vh,760px)] min-h-[420px] 3xl:h-[min(78vh,920px)] 4xl:h-[min(80vh,1180px)]",
         )}
         preserveAspectRatio="xMidYMid meet"
         onPointerDown={onPointerDown}

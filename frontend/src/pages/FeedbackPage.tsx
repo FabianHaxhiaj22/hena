@@ -103,7 +103,7 @@ function ModelComparison({ s }: { s: FeedbackSummary }) {
         description="Për çdo tender vlen mendimi i shumicës së analistëve; kur ndahen në mënyrë të barabartë, tenderi numërohet si i paqartë."
       />
       {top && (
-        <p className="mb-6 max-w-[62ch] font-serif text-xl leading-relaxed">
+        <p className="mb-6 max-w-measure font-serif text-xl leading-relaxed">
           Nga {top.k} tenderët me rezultatin më të lartë, analistët kanë vlerësuar {formatNumber(top.labelled)} dhe
           kanë konfirmuar {formatNumber(top.confirmed)} si të dyshimtë
           {top.false_alarm > 0 ? `; ${formatNumber(top.false_alarm)} ishin alarme të rreme` : ""}.

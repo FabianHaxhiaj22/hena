@@ -40,7 +40,7 @@ export function TenderTable({
             <td className="py-3.5 pr-4">
               <RiskLevel level={t.level} score={t.score} />
             </td>
-            <td className="max-w-[26rem] px-4 py-3.5">
+            <td className="max-w-[26rem] px-4 py-3.5 3xl:max-w-[36rem]">
               <Link to={`/tenderet/${t.id}`} className="font-semibold hover:underline">
                 {t.title ?? t.key}
               </Link>
@@ -50,7 +50,7 @@ export function TenderTable({
               </p>
             </td>
             {!(hideInstitution && hideWinner) && (
-              <td className="max-w-[20rem] px-4 py-3.5">
+              <td className="max-w-[20rem] px-4 py-3.5 3xl:max-w-[28rem]">
                 {!hideInstitution && t.institution && (
                   <Link to={`/institucionet/${t.institution.id}`} className="block hover:underline">
                     {t.institution.name}

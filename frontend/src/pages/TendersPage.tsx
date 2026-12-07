@@ -354,7 +354,7 @@ export function TendersPage() {
 
       <ModelSwitch meta={meta.data} />
 
-      <div className="grid gap-8 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-12">
+      <div className="grid gap-8 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-12 3xl:grid-cols-[21rem_minmax(0,1fr)] 3xl:gap-16">
         <aside>
           <details className="group lg:hidden">
             <summary className="cursor-pointer border-2 border-rule bg-surface px-4 py-3 text-base font-bold">

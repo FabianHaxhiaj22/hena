@@ -46,7 +46,7 @@ function Lede({ d }: { d: TenderDetail }) {
       : null);
   if (!t.institution || !t.winner) return null;
   return (
-    <p className="max-w-[58ch] font-serif text-xl leading-relaxed sm:text-[1.4rem]">
+    <p className="max-w-measure font-serif text-xl leading-relaxed sm:text-[1.4rem]">
       {t.institution.name} bleu nga {t.winner.name}
       {t.num_bidders === 1 ? (
         <>
@@ -164,7 +164,7 @@ function Evidence({ flags }: { flags: FlagRow[] }) {
               <span className="text-xl font-extrabold text-risk">{i + 1}</span>
               <div>
                 <h3 className="text-lg font-bold">{f.label}</h3>
-                {f.evidence && <p className="mt-1 font-serif text-lg">{f.evidence}</p>}
+                {f.evidence && <p className="mt-1 max-w-measure font-serif text-lg">{f.evidence}</p>}
                 <p className="mt-1 text-sm text-muted">
                   {FLAG_GROUP_LABELS[f.group]}
                   {f.strength < 1 ? ` · forca ${formatNumber(f.strength, 2)}` : ""}
@@ -500,8 +500,8 @@ export function TenderDetailPage() {
   const fired = d.flags.filter((f) => f.triggered).length;
 
   return (
-    <article className="space-y-12">
-      <header className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-end lg:gap-16">
+    <article className="mx-auto max-w-story space-y-12">
+      <header className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-end lg:gap-16 3xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="space-y-4">
           <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-muted">
             <Link to="/tenderet" className="inline-flex items-center gap-1 hover:text-text">
@@ -528,7 +528,7 @@ export function TenderDetailPage() {
         <Verdict d={d} labelling={labelling} />
       </header>
 
-      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16 3xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="min-w-0 space-y-14">
           <section aria-labelledby="pse">
             <SectionHead id="pse" title="Pse?" description="Sa i shton rezultatit secila arsye." />

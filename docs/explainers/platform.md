@@ -390,6 +390,24 @@ the evidence. Correcting for multiple tests (e.g. Bonferroni) would mark almost 
 with 3–10 points per series. A model of all institutions together (a hierarchical model)
 would be the next step with real data.
 
+## Layout and widths
+
+The editorial style from Phase 4b keeps its tokens in `frontend/src/index.css`. Widths are
+part of them, so every page follows one rule: **data may use a wide screen, reading text
+may not.**
+
+| Token | Value | Used for |
+|---|---|---|
+| `container-page` | 1480 px; 1840 px from 1792 px wide (`3xl`); 2320 px from 2400 px (`4xl`) | The page frame |
+| `max-w-measure` | 68ch (about 65–75 characters a line) | Every paragraph, page intro, section standfirst and evidence sentence |
+| `max-w-story` | 104rem | The tender page, a story read top to bottom: it stays centred instead of stretching |
+| `3xl`, `4xl` | 112rem, 150rem | Breakpoints for wide desktop screens (the 1920 px and 2560 px class) |
+
+What grows on a wide screen: the tender search table (wider title and buyer columns, a
+wider filter column), the leaderboards and profile tables, the chart grids and card rows on
+Kreu and Metodologjia, and the network graph (taller) with its details panel (24rem → 28rem
+→ 32rem). Below 1792 px nothing changed. Checked at 390, 1440, 1920 and 2560 px.
+
 ## Limitations (say these before someone else does)
 
 1. **Levels are relative.** Because the score is a percentile, about 10% of every

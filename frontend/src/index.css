@@ -92,6 +92,16 @@
   --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
 
+  /*
+   * Widths. Reading text keeps a comfortable line (max-w-measure, about 65–75 characters);
+   * data (tables, chart grids, card rows, the network graph) may use the width of wide
+   * screens. 3xl and 4xl are wide desktop screens (1920 px and 2560 px class).
+   */
+  --container-measure: 68ch;
+  --container-story: 104rem;
+  --breakpoint-3xl: 112rem;
+  --breakpoint-4xl: 150rem;
+
   /* Type scale: body text is 17px; nothing a reader needs is below 13px. */
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.35;
@@ -142,6 +152,8 @@
   --color-mast-line: var(--c-mast-line);
 }
 
+/* The page frame: 1480 px wide up to a laptop, then wider on wide screens so data areas
+   can grow. Text inside keeps its own measure (max-w-measure). */
 @utility container-page {
   margin-inline: auto;
   width: 100%;
@@ -152,6 +164,14 @@
   }
   @media (width >= 64rem) {
     padding-inline: 2.5rem;
+  }
+  @media (width >= 112rem) {
+    max-width: 1840px;
+    padding-inline: 3.5rem;
+  }
+  @media (width >= 150rem) {
+    max-width: 2320px;
+    padding-inline: 4rem;
   }
 }
 

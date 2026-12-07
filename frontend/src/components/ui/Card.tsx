@@ -63,7 +63,7 @@ export function SectionHead({
           {title}
         </H>
         {description && (
-          <p className="mt-1 max-w-[62ch] font-serif text-base text-muted sm:text-lg">{description}</p>
+          <p className="mt-1 max-w-measure font-serif text-base text-muted sm:text-lg">{description}</p>
         )}
       </div>
       {action && <div className="shrink-0 pb-1">{action}</div>}
@@ -91,7 +91,7 @@ export function PageHeader({
           {title}
         </h1>
         {children && (
-          <div className="max-w-[60ch] font-serif text-lg text-text sm:text-xl">{children}</div>
+          <div className="max-w-measure font-serif text-lg text-text sm:text-xl">{children}</div>
         )}
       </div>
       {action}

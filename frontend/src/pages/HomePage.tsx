@@ -182,7 +182,7 @@ export function HomePage() {
             Cilët tenderë duhen parë më nga afër?
           </h1>
         </div>
-        <div>
+        <div className="max-w-measure">
           <Crescent />
           <p className="mt-4 font-serif text-xl leading-relaxed sm:text-[1.375rem]">
             Hëna lexon {d ? formatNumber(d.scored) : "mijëra"} tenderë të shëndetësisë dhe nxjerr në pah ata me

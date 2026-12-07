@@ -35,7 +35,7 @@ export function AboutPage() {
       <section className="grid gap-10 lg:grid-cols-2 lg:gap-16">
         <div>
           <SectionHead title="Pse Hëna" as="h3" thin />
-          <div className="max-w-[62ch] space-y-4 font-serif text-lg leading-relaxed">
+          <div className="max-w-measure space-y-4 font-serif text-lg leading-relaxed">
             <p>
               Çdo vit shpallen qindra tenderë për spitale dhe qendra shëndetësore. Askush nuk mund t’i lexojë të
               gjithë. Hëna i rendit sipas sinjaleve të rrezikut, që një gazetar, studiues ose auditues të fillojë nga
@@ -53,7 +53,7 @@ export function AboutPage() {
         </div>
         <div>
           <SectionHead title="Universiteti Polis" as="h3" thin />
-          <div className="max-w-[62ch] space-y-4 font-serif text-lg leading-relaxed">
+          <div className="max-w-measure space-y-4 font-serif text-lg leading-relaxed">
             <p>
               Hëna është projekti ynë për lëndën e Inteligjencës Artificiale në Universitetin Polis në Tiranë. E
               ndërtuam në faza, me një rishikim pas secilës: të dhënat, modeli i rrezikut, rrjeti, modeli gjuhësor
@@ -84,7 +84,7 @@ export function AboutPage() {
         </ul>
       </section>
 
-      <section className="max-w-[72ch]">
+      <section className="max-w-measure">
         <SectionHead title="Si e ndërtuam" as="h3" thin />
         <p className="font-serif text-lg leading-relaxed">
           Platformën e ndërtuam me ndihmën e mjeteve të inteligjencës artificiale për programim dhe shkrim. Ato

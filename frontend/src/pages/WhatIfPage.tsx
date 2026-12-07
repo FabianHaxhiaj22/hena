@@ -434,7 +434,7 @@ export function WhatIfPage() {
       </p>
 
       <Alert tone="warning" title="Kjo është një renditje provë, jo rezultati i modelit">
-        <p className="max-w-[70ch]">
+        <p className="max-w-measure">
           {m.notice} Faqet e tjera, eksporti CSV dhe dosjet PDF tregojnë modelin e aplikacionit (v3).
           Pyjet (Isolation Forest) nuk stërviten përsëri: llogaritja përdor vlerat e ruajtura të
           treguesve, prandaj përgjigjet menjëherë.

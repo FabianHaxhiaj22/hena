@@ -153,7 +153,7 @@ function TrendBody({ t }: { t: InstitutionTrends }) {
   const jumps = allJumps(t.years);
   return (
     <div className="space-y-8">
-      <div className="max-w-[80ch] space-y-2 text-base">
+      <div className="max-w-measure space-y-2 text-base">
         <p>
           {RULE.lead}{" "}
           <Term t="vit i pazakontë" text={ruleDetail(t.rule)}>

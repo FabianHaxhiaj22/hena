@@ -62,7 +62,7 @@ export function ExplainPanel({ tenderId }: { tenderId: number }) {
           )}
           {e && (
             <>
-              <div className="max-w-[68ch] space-y-4 font-serif text-lg leading-relaxed">
+              <div className="max-w-measure space-y-4 font-serif text-lg leading-relaxed">
                 {body.map((p, i) => (
                   <p key={i}>{p}</p>
                 ))}

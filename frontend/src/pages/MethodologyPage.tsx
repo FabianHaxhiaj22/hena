@@ -492,7 +492,7 @@ function More({ title, children, id }: { title: string; children: ReactNode; id?
         {title}
         <Plus className="size-5 shrink-0 transition-transform group-open:rotate-45" aria-hidden="true" />
       </summary>
-      <div className="max-w-[72ch] space-y-3 pb-8 font-serif text-lg leading-relaxed">{children}</div>
+      <div className="max-w-measure space-y-3 pb-8 font-serif text-lg leading-relaxed">{children}</div>
     </details>
   );
 }
@@ -550,12 +550,12 @@ export function MethodologyPage() {
       <section id="te-dhenat" className="scroll-mt-24">
         <SectionHead title="Të dhënat janë sintetike" />
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <p className="max-w-[62ch] font-serif text-lg leading-relaxed">
+          <p className="max-w-measure font-serif text-lg leading-relaxed">
             Të gjitha të dhënat në Hëna janë sintetike: spitalet, kompanitë, NIPT-et dhe tenderët janë të krijuar dhe
             nuk përkojnë me asnjë subjekt real. I modeluam vetëm me statistika përmbledhëse të prokurimeve të
             shëndetësisë 2013–2025, jo me regjistra realë.
           </p>
-          <p className="max-w-[62ch] font-serif text-lg leading-relaxed text-muted">
+          <p className="max-w-measure font-serif text-lg leading-relaxed text-muted">
             Për të testuar modelet, futëm anomali të fshehura (p.sh. fitues i përsëritur, rotacion, konkurrencë e
             rreme). Çelësi i tyre ruhet veçmas: as aplikacioni as modeli nuk e lexojnë.
           </p>
@@ -758,7 +758,7 @@ export function MethodologyPage() {
 
       <section id="burimet" className="scroll-mt-24">
         <SectionHead title="Burimet dhe licenca" as="h3" thin />
-        <div className="max-w-[80ch] space-y-2 text-base text-muted">
+        <div className="max-w-measure space-y-2 text-base text-muted">
           <p>
             {c.authors} ({c.year}). <em>{c.title}</em>. {c.publisher}, {c.version}.{" "}
             <a className="link text-text" href={`https://doi.org/${c.doi}`} target="_blank" rel="noreferrer">

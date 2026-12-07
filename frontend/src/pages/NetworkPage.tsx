@@ -869,7 +869,7 @@ export function NetworkPage() {
 
             <div
               className={cx(
-                "mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]",
+                "mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] 3xl:grid-cols-[minmax(0,1fr)_28rem] 4xl:grid-cols-[minmax(0,1fr)_32rem]",
                 fullOn && "min-h-0 flex-1",
               )}
             >
