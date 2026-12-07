@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import type { User } from "../lib/api";
@@ -71,6 +71,18 @@ function mockApi() {
     "/api/auth/me": user,
     "/api/tenders/lookup?key=SIN-T-004362": { id: 7, key: "SIN-T-004362", title: "Blerje karburanti", has_document: false },
     "/api/tenders/7": detail,
+    "/api/risk/meta": {
+      model_version: "risk-3.0-test",
+      graph_version: "graph-1.2-test",
+      levels: [],
+      flags: [
+        { code: "single_bidder", label: "Vetëm një ofertues", group: "tender" },
+        { code: "split_purchase", label: "Blerje të copëzuara", group: "tender" },
+      ],
+      subsectors: [],
+      weights: { single_bidder: 0.3, split_purchase: 0.35 },
+      disclaimer: "",
+    },
   };
   vi.stubGlobal(
     "fetch",
@@ -130,5 +142,23 @@ describe("Metodologjia", () => {
     expect(screen.getByText("Modeli i rrezikut v3: formula dhe peshat").closest("details")).not.toHaveAttribute("open");
     expect(screen.getByText("Kufizimet e modelit v3")).toBeInTheDocument();
     expect(screen.getAllByText("v3 (në përdorim)").length).toBeGreaterThan(0);
+
+    // Opened on a wide screen, the explanation and the weights table sit side by side: the
+    // text in the first column, the table in the second (not under the text).
+    await u.click(screen.getByText("Modeli i rrezikut v3: formula dhe peshat"));
+    const model = screen.getByText("Modeli i rrezikut v3: formula dhe peshat").closest("details")!;
+    expect(model).toHaveAttribute("open");
+    const [text, aside] = Array.from(within(model).getByTestId("more-body").children);
+    expect(text).toHaveClass("max-w-measure");
+    expect(text).toHaveTextContent("Familjet e provave");
+    expect(text!.querySelector("table")).toBeNull();
+    expect(within(aside as HTMLElement).getByRole("table")).toHaveTextContent("Pesha");
+
+    // The limitations are laid out across the row, and the network section pairs its text with
+    // the three indicators.
+    await u.click(screen.getByText("Kufizimet e modelit v3"));
+    await u.click(screen.getByText("Rrjeti i kompanive"));
+    expect(within(screen.getByRole("list", { name: "Kufizimet e modelit v3" })).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(screen.getByRole("list", { name: "Treguesit nga rrjeti" })).getAllByRole("listitem")).toHaveLength(3);
   });
 });

@@ -39,6 +39,62 @@ interface LlmStatus {
   reason: string | null;
 }
 
+const BY_NC_SA = { name: MENDELEY_CITATION.license, href: MENDELEY_CITATION.licenseUrl };
+
+/** The data Hëna is built from, and how its own data may be shared. */
+const SOURCES: {
+  kicker: string;
+  title: ReactNode;
+  meta: ReactNode;
+  body: ReactNode;
+  license: { name: string; href: string };
+  link: { text: string; href: string; internal?: boolean };
+}[] = [
+  {
+    kicker: "Kalibrimi",
+    title: MENDELEY_CITATION.title,
+    meta: `${MENDELEY_CITATION.authors} (${MENDELEY_CITATION.year}). ${MENDELEY_CITATION.publisher}, ${MENDELEY_CITATION.version}.`,
+    body: "Të dhënat për Shqipërinë burojnë nga Agjencia e Prokurimit Publik (app.gov.al). Hëna përdor vetëm statistika të agreguara prej tyre.",
+    license: BY_NC_SA,
+    link: { text: `doi:${MENDELEY_CITATION.doi}`, href: `https://doi.org/${MENDELEY_CITATION.doi}` },
+  },
+  {
+    kicker: "Ankesat",
+    title: "Komisioni i Prokurimit Publik",
+    meta: "Ankesat në formatin OCDS, Open Contracting Data Registry.",
+    body: "Vetëm statistika të agreguara të ankesave.",
+    license: { name: "CC BY 4.0", href: "https://creativecommons.org/licenses/by/4.0/" },
+    link: { text: "publikimi 134", href: "https://data.open-contracting.org/en/publication/134" },
+  },
+  {
+    kicker: "Të dhënat e Hënës",
+    title: "Tenderët sintetikë dhe eksportet CSV",
+    meta: "Nga gjeneratori i Hënës; asnjë subjekt real.",
+    body: "Shpërndahen me të njëjtën licencë si burimi i kalibrimit.",
+    license: BY_NC_SA,
+    link: { text: "Tenderët dhe eksporti", href: "/tenderet", internal: true },
+  },
+];
+
+const LIMITS: { title: string; body: string }[] = [
+  {
+    title: "Rotacioni mbetet kryesisht i pagjetur.",
+    body: "Testi i ri është i rreptë: te testi i verbër v4 shënoi 6 tenderë, të gjithë rotacione të mbjella, por humbi 20 nga 26.",
+  },
+  {
+    title: "Ofertat e vetme të manipuluara renditen më poshtë.",
+    body: "Kur e gjithë prova është në një familje, nuk ka provë të dytë që të vlejë dyfish: në 10% e parë v3 gjen 87% të tyre, v1 100%. Ky është çmimi i zgjedhjes.",
+  },
+  {
+    title: "Të dhëna sintetike.",
+    body: "Matjet tregojnë sa mirë gjenden anomalitë që mbollëm vetë, në të dhëna nga gjeneratori ynë. Korrupsioni i vërtetë është më i rrallë, më i larmishëm dhe pa etiketa. Peshat dhe faktori 2 janë të arsyetuara, jo të mësuara.",
+  },
+  {
+    title: "Kontrolli para ngrirjes.",
+    body: "Ndryshimet u zgjodhën nga rezultatet e v2 sipas llojit (publike në repo), pa hapur asnjë çelës. Pastaj v3 u ngri, u krijua testi i ri v4 me një farë të re sekrete dhe të tre modelet u vlerësuan një herë. E dinim cilat lloje ishin të dobëta; prandaj raportojmë sipas llojit, edhe ku v3 u përkeqësua.",
+  },
+];
+
 /* ------------------------------------------------------------------ pipeline */
 
 const STEPS: { n: number; title: string; body: ReactNode; href: string }[] = [
@@ -401,7 +457,7 @@ function ScaleBands({ score }: { score?: number }) {
           </span>
         ))}
       </div>
-      <ul className="grid gap-2 text-base sm:grid-cols-3">
+      <ul className="grid gap-2 text-base sm:flex sm:flex-wrap sm:justify-between sm:gap-x-8">
         {bands.map((b) => {
           const l = LEVEL_BY_CODE[b.code];
           return (
@@ -484,15 +540,57 @@ function SeriesChart({
 
 /* ------------------------------------------------------------------ details */
 
-function More({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
+/**
+ * A technical section that opens on click. The explanation keeps its reading width. With an
+ * aside (a table or a list), the two sit side by side from xl (1280 px) and stack below it, so
+ * the right half of a wide screen is never left empty. `wide` lets the children use the whole
+ * row (items laid out across it).
+ */
+function More({
+  title,
+  children,
+  aside,
+  wide = false,
+  id,
+}: {
+  title: string;
+  children: ReactNode;
+  aside?: ReactNode;
+  wide?: boolean;
+  id?: string;
+}) {
   return (
     <details id={id} className="group scroll-mt-24 border-t-2 border-rule">
       <summary className="flex cursor-pointer items-center justify-between gap-4 py-4 text-xl font-bold tracking-tight hover:text-muted">
         {title}
         <Plus className="size-5 shrink-0 transition-transform group-open:rotate-45" aria-hidden="true" />
       </summary>
-      <div className="max-w-measure space-y-3 pb-8 font-serif text-lg leading-relaxed">{children}</div>
+      <div
+        data-testid="more-body"
+        className={cx("pb-8", aside !== undefined && "grid gap-8 xl:grid-cols-[minmax(0,38rem)_minmax(0,1fr)] xl:gap-14 2xl:grid-cols-[auto_minmax(0,1fr)] 2xl:gap-20")}
+      >
+        <div className={cx("space-y-3 font-serif text-lg leading-relaxed", !wide && "max-w-measure")}>{children}</div>
+        {aside && <div className="min-w-0 space-y-3 xl:pt-1">{aside}</div>}
+      </div>
     </details>
+  );
+}
+
+/**
+ * Short named points as a ruled list: the right-hand side of a technical section. From 3xl
+ * (1792 px) the right side is wide enough for the points to sit as columns, so no line runs
+ * past the reading width.
+ */
+function Points({ label, items }: { label: string; items: { title: ReactNode; body: ReactNode }[] }) {
+  return (
+    <ul className="grid border-b border-border 3xl:grid-cols-3 3xl:gap-x-10 3xl:border-b-0" aria-label={label}>
+      {items.map((it, i) => (
+        <li key={i} className="border-t border-border py-3">
+          <p className="text-base font-bold">{it.title}</p>
+          <p className="mt-0.5 max-w-measure font-serif text-base leading-relaxed text-muted">{it.body}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -526,7 +624,6 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
 }
 
 export function MethodologyPage() {
-  const c = MENDELEY_CITATION;
   const meta = useQuery({
     queryKey: ["risk-meta"],
     queryFn: () => api<RiskMeta>("/api/risk/meta"),
@@ -574,9 +671,7 @@ export function MethodologyPage() {
           title="Tre nivele"
           description="Niveli thotë «më i rrezikshëm se të ngjashmit», jo «i korruptuar»."
         />
-        <div className="max-w-4xl">
-          <ScaleBands />
-        </div>
+        <ScaleBands />
       </section>
 
       <section id="matjet" className="scroll-mt-24">
@@ -631,7 +726,24 @@ export function MethodologyPage() {
       <section id="detajet" className="scroll-mt-24">
         <SectionHead title="Detajet teknike" description="Formulat, pragjet dhe versionet." />
         <div>
-          <More title="Modeli i rrezikut v3: formula dhe peshat" id="modeli">
+          <More
+            title="Modeli i rrezikut v3: formula dhe peshat"
+            id="modeli"
+            aside={
+              meta.data ? (
+                <Table
+                  head={["Treguesi", "Familja", "Pesha"]}
+                  rows={meta.data.flags.map((f) => [
+                    f.label,
+                    FAMILY_NAMES[FAMILY_OF_CODE[f.code] ?? ""] ?? FLAG_GROUP_LABELS[f.group],
+                    w ? formatNumber(w[f.code], 2) : "—",
+                  ])}
+                />
+              ) : (
+                <SkeletonLines lines={6} label="Duke ngarkuar peshat…" />
+              )
+            }
+          >
             <p>
               Modeli është i ngrirë
               {meta.data?.model_version && (
@@ -660,16 +772,6 @@ export function MethodologyPage() {
                 ).
               </li>
             </ul>
-            {meta.data && (
-              <Table
-                head={["Treguesi", "Familja", "Pesha"]}
-                rows={meta.data.flags.map((f) => [
-                  f.label,
-                  FAMILY_NAMES[FAMILY_OF_CODE[f.code] ?? ""] ?? FLAG_GROUP_LABELS[f.group],
-                  w ? formatNumber(w[f.code], 2) : "—",
-                ])}
-              />
-            )}
             <p className="text-base text-muted">
               Pragjet vijnë nga statistikat reale të kalibrimit (p.sh. fitues i përsëritur nga 21%, mediana reale,
               deri në 64%), nga standarde të botuara (<Term t="HHI" /> &gt; 0,25 «shumë i përqendruar», udhëzimet e
@@ -678,76 +780,82 @@ export function MethodologyPage() {
               pragje, përforcimin dhe ekuilibrin e dy renditjeve, pa ndryshuar modelin.
             </p>
           </More>
-          <More title="Kufizimet e modelit v3" id="kufizimet">
-            <ul className="list-disc space-y-2 pl-6">
-              <li>
-                <strong>Rotacioni mbetet kryesisht i pagjetur.</strong> Testi i ri është i rreptë: te testi i verbër
-                v4 shënoi 6 tenderë, të gjithë rotacione të mbjella, por humbi 20 nga 26.
-              </li>
-              <li>
-                <strong>Ofertat e vetme të manipuluara renditen më poshtë.</strong> Kur e gjithë prova është në një
-                familje, nuk ka provë të dytë që të vlejë dyfish: në 10% e parë v3 gjen 87% të tyre, v1 100%. Ky
-                është çmimi i zgjedhjes.
-              </li>
-              <li>
-                <strong>Të dhëna sintetike.</strong> Matjet tregojnë sa mirë gjenden anomalitë që mbollëm vetë, në të
-                dhëna nga gjeneratori ynë. Korrupsioni i vërtetë është më i rrallë, më i larmishëm dhe pa etiketa.
-                Peshat dhe faktori 2 janë të arsyetuara, jo të mësuara.
-              </li>
-              <li>
-                <strong>Kontrolli para ngrirjes.</strong> Ndryshimet u zgjodhën nga rezultatet e v2 sipas llojit
-                (publike në repo), pa hapur asnjë çelës. Pastaj v3 u ngri, u krijua testi i ri v4 me një farë të re
-                sekrete dhe të tre modelet u vlerësuan një herë. E dinim cilat lloje ishin të dobëta; prandaj
-                raportojmë sipas llojit, edhe ku v3 u përkeqësua.
-              </li>
-            </ul>
+          <More title="Kufizimet e modelit v3" id="kufizimet" wide>
+            <ol className="grid gap-x-10 gap-y-6 md:grid-cols-2 4xl:grid-cols-4" aria-label="Kufizimet e modelit v3">
+              {LIMITS.map((l, i) => (
+                <li key={i} className="border-t border-border pt-3 text-base">
+                  <p className="font-sans font-bold">{l.title}</p>
+                  <p className="mt-1 max-w-measure">{l.body}</p>
+                </li>
+              ))}
+            </ol>
           </More>
-          <More title="Rrjeti i kompanive">
+          <More
+            title="Rrjeti i kompanive"
+            aside={
+              <Points
+                label="Treguesit nga rrjeti"
+                items={[
+                  {
+                    title: "Rotacioni (grafi 1.3, për v3)",
+                    body: "Një grup i vogël kompanish fiton me radhë te i njëjti institucion më rregullisht se rastësia, me oferta mbuluese si provë shtesë. Testi është i rreptë: shënon pak, por rrallë gabim.",
+                  },
+                  {
+                    title: "Pronari i përbashkët",
+                    body: "Dy ofertues të të njëjtit tender kanë një pronar të përbashkët. Kodet e pronarëve nuk shfaqen kurrë.",
+                  },
+                  {
+                    title: "Përqendrimi",
+                    body: (
+                      <>
+                        <Term t="HHI" /> i shpenzimeve të institucionit, për institucione me ≥ 10 tenderë.
+                      </>
+                    ),
+                  },
+                ]}
+              />
+            }
+          >
             <p>
               Institucionet dhe kompanitë janë nyje; një vijë lidh një institucion me një kompani që ka fituar te ai.
-              Grupet gjenden me metodën <Term t="Louvain" />. Prej rrjetit vijnë tre tregues:
+              Grupet gjenden me metodën <Term t="Louvain" />. Prej rrjetit vijnë tre tregues.
             </p>
-            <ul className="list-disc space-y-1 pl-6">
-              <li>
-                <strong>Rotacioni</strong> (grafi 1.3, për v3): një grup i vogël kompanish fiton me radhë te i
-                njëjti institucion më rregullisht se rastësia, me oferta mbuluese si provë shtesë. Testi është i
-                rreptë: shënon pak, por rrallë gabim.
-              </li>
-              <li>
-                <strong>Pronari i përbashkët</strong>: dy ofertues të të njëjtit tender kanë një pronar të
-                përbashkët. Kodet e pronarëve nuk shfaqen kurrë.
-              </li>
-              <li>
-                <strong>Përqendrimi</strong>: <Term t="HHI" /> i shpenzimeve të institucionit, për institucione me ≥ 10
-                tenderë.
-              </li>
-            </ul>
             {meta.data?.graph_version && (
               <p className="text-base text-muted">
                 Versioni i grafit: <code className="font-mono">{meta.data.graph_version}</code>
               </p>
             )}
           </More>
-          <More title="Dokumentet, modeli gjuhësor dhe «Ma shpjego»">
+          <More
+            title="Dokumentet, modeli gjuhësor dhe «Ma shpjego»"
+            aside={
+              <Points
+                label="Si lexohen dokumentet"
+                items={[
+                  {
+                    title: (
+                      <>
+                        Gemini (<Term t="LLM" />)
+                      </>
+                    ),
+                    body: "Përgjigjet në JSON dhe kopjon provën nga dokumenti. Kodi mban vetëm atë që gjendet fjalë për fjalë në tekst.",
+                  },
+                  {
+                    title: "Rezerva",
+                    body: "Pa çelës API, ose kur thirrja dështon, përdoren rregullat dhe arsyeja shfaqet.",
+                  },
+                  {
+                    title: "«Ma shpjego»",
+                    body: "Shkruhet vetëm nga faktet e tenderit. Përgjigja refuzohet nëse ka një numër ose një emër të përveçëm që nuk është te faktet; fjalët e zakonshme (p.sh. «Spitali») dhe trajtat e emrave («Spitalin») lejohen. Shënimi «jo provë korrupsioni» shtohet nga kodi.",
+                  },
+                ]}
+              />
+            }
+          >
             <p>
               Për 300 tenderë furnizimi ka dokumente sintetike. Prej tyre nxirret sasia (dhe çmimi për njësi) dhe
               kërkesat që duken të shkruara për një markë.
             </p>
-            <ul className="list-disc space-y-1 pl-6">
-              <li>
-                <strong>Gemini</strong> (<Term t="LLM" />) përgjigjet në JSON dhe kopjon provën nga dokumenti. Kodi
-                mban vetëm atë që gjendet fjalë për fjalë në tekst.
-              </li>
-              <li>
-                <strong>Rezerva</strong>: pa çelës API, ose kur thirrja dështon, përdoren rregullat dhe arsyeja
-                shfaqet.
-              </li>
-              <li>
-                <strong>«Ma shpjego»</strong> shkruhet vetëm nga faktet e tenderit. Përgjigja refuzohet nëse ka një
-                numër ose një emër të përveçëm që nuk është te faktet; fjalët e zakonshme (p.sh. «Spitali») dhe
-                trajtat e emrave («Spitalin») lejohen. Shënimi «jo provë korrupsioni» shtohet nga kodi.
-              </li>
-            </ul>
             {llm.data && (
               <p className="bg-surface-2 px-4 py-3 font-sans text-base">
                 Tani:{" "}
@@ -763,33 +871,36 @@ export function MethodologyPage() {
 
       <section id="burimet" className="scroll-mt-24">
         <SectionHead title="Burimet dhe licenca" as="h3" thin />
-        <div className="max-w-measure space-y-2 text-base text-muted">
-          <p>
-            {c.authors} ({c.year}). <em>{c.title}</em>. {c.publisher}, {c.version}.{" "}
-            <a className="link text-text" href={`https://doi.org/${c.doi}`} target="_blank" rel="noreferrer">
-              doi:{c.doi}
-            </a>
-            . Licenca{" "}
-            <a className="link text-text" href={c.licenseUrl} target="_blank" rel="noreferrer">
-              {c.license}
-            </a>
-            . Të dhënat për Shqipërinë burojnë nga Agjencia e Prokurimit Publik (app.gov.al). Hëna përdor vetëm
-            statistika të agreguara prej tyre; të dhënat sintetike dhe eksportet CSV shpërndahen me të njëjtën
-            licencë.
-          </p>
-          <p>
-            Komisioni i Prokurimit Publik: ankesat në formatin OCDS, Open Contracting Data Registry,{" "}
-            <a
-              className="link text-text"
-              href="https://data.open-contracting.org/en/publication/134"
-              target="_blank"
-              rel="noreferrer"
-            >
-              publikimi 134
-            </a>
-            , licenca CC BY 4.0 (vetëm statistika të agreguara).
-          </p>
-        </div>
+        <ul className="grid gap-4 md:grid-cols-3" aria-label="Burimet">
+          {SOURCES.map((src) => (
+            <li key={src.kicker} className="flex flex-col gap-2 border-t-2 border-rule bg-surface p-5">
+              <p className="text-sm font-semibold text-muted">{src.kicker}</p>
+              <p className="text-lg leading-snug font-bold">{src.title}</p>
+              <p className="text-sm text-muted">{src.meta}</p>
+              <p className="font-serif text-base text-muted">{src.body}</p>
+              <dl className="mt-auto grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 border-t border-border pt-3 text-sm">
+                <dt className="text-muted">Licenca</dt>
+                <dd>
+                  <a className="link font-semibold" href={src.license.href} target="_blank" rel="noreferrer">
+                    {src.license.name}
+                  </a>
+                </dd>
+                <dt className="text-muted">Lidhja</dt>
+                <dd className="min-w-0 break-words">
+                  {src.link.internal ? (
+                    <Link className="link font-semibold" to={src.link.href}>
+                      {src.link.text}
+                    </Link>
+                  ) : (
+                    <a className="link font-semibold" href={src.link.href} target="_blank" rel="noreferrer">
+                      {src.link.text}
+                    </a>
+                  )}
+                </dd>
+              </dl>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );
