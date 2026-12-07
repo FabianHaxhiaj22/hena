@@ -90,6 +90,7 @@ APP_DATASETS = [
     ROOT / "data" / "synthetic" / "dataset.json",  # v1
     ROOT / "data" / "synthetic" / "dataset_v2.json",  # v2: with anonymous owners
     ROOT / "data" / "synthetic" / "dataset_v3.json",  # v3: test set of risk model v2
+    ROOT / "data" / "synthetic" / "dataset_v4.json",  # v4: test set of risk model v3
 ]
 
 
