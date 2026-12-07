@@ -20,6 +20,8 @@ import {
   type InstitutionDetail,
   type NetworkGraph as Graph,
   type NetworkSummary,
+  type RotationGroup,
+  type RotationGroupList,
   type RotationPair,
 } from "../lib/network";
 import { useWide } from "../lib/useMediaQuery";
@@ -115,6 +117,42 @@ function CounterpartList({
         ))}
       </ul>
     </div>
+  );
+}
+
+function GroupList({
+  groups,
+  self,
+  onSelect,
+}: {
+  groups: RotationGroup[];
+  self?: number;
+  onSelect: (id: string) => void;
+}) {
+  if (groups.length === 0)
+    return <p className="text-sm text-muted">Asnjë grup me rotacion të mundshëm.</p>;
+  return (
+    <ul className="space-y-2 text-base">
+      {groups.map((g) => (
+        <li key={g.id} className="border-l-4 border-risk bg-risk-bg px-3 py-2">
+          {g.members
+            .filter((m) => m.id !== self)
+            .map((m, k) => (
+              <span key={m.id}>
+                {k > 0 && ", "}
+                <LinkButton onClick={() => onSelect(`c:${m.id}`)}>
+                  {self && k === 0 ? "me " : ""}
+                  {m.name}
+                </LinkButton>
+              </span>
+            ))}
+          <p className="text-sm text-muted">
+            {g.institution.name} · {g.subsector.name} · radhë{" "}
+            {g.members.map((m) => m.turns ?? "?").join(" + ")}
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -223,7 +261,11 @@ function Details({
         />
         <div className="space-y-2">
           <p className="text-sm font-semibold text-muted">Rotacion i mundshëm</p>
-          <PairList pairs={d.rotation} self={d.id} onSelect={onSelect} />
+          {d.rotation_groups ? (
+            <GroupList groups={d.rotation_groups} self={d.id} onSelect={onSelect} />
+          ) : (
+            <PairList pairs={d.rotation} self={d.id} onSelect={onSelect} />
+          )}
         </div>
         <div className="space-y-1 border-t border-border pt-3 text-base">
           {!d.owner_data.available ? (
@@ -295,9 +337,100 @@ function Details({
       />
       <div className="space-y-2">
         <p className="text-sm font-semibold text-muted">Rotacion i mundshëm te ky institucion</p>
-        <PairList pairs={d.rotation} onSelect={onSelect} />
+        {d.rotation_groups ? (
+          <GroupList groups={d.rotation_groups} onSelect={onSelect} />
+        ) : (
+          <PairList pairs={d.rotation} onSelect={onSelect} />
+        )}
       </div>
     </div>
+  );
+}
+
+/** Possible bid rotation as v3 judges it: graph 1.3's groups taking turns at one buyer. */
+function GroupSection({ groups, onSelect }: { groups: RotationGroup[]; onSelect: (id: string) => void }) {
+  const wide = useWide();
+  return (
+    <section>
+      <SectionHead
+        title={
+          <>
+            <Term t="rotacion">Rotacion</Term> i mundshëm i ofertave
+          </>
+        }
+        description="Një grup i vogël kompanish fiton me radhë te i njëjti institucion, më rregullisht se rastësia."
+      />
+      {groups.length === 0 ? (
+        <p className="text-base text-muted">Modeli v3 nuk gjeti asnjë grup me rotacion të mundshëm.</p>
+      ) : wide ? (
+        <div className="overflow-x-auto border-t border-rule">
+          <table className="w-full text-left text-base">
+            <thead className="text-sm text-muted">
+              <tr className="border-b border-border">
+                <th className="py-2 pr-3 font-semibold">Kompanitë</th>
+                <th className="px-3 py-2 font-semibold">Institucioni · nënsektori</th>
+                <th className="px-3 py-2 font-semibold">Radhë</th>
+                <th className="px-3 py-2 font-semibold">Ndërrime fituesi</th>
+                <th className="px-3 py-2 font-semibold">
+                  <Term t="p">p</Term> (e korrigjuar)
+                </th>
+                <th className="py-2 pl-3 font-semibold">Tenderë</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {groups.map((g) => (
+                <tr key={g.id} className="align-top">
+                  <td className="py-2.5 pr-3">
+                    <div className="flex flex-col">
+                      {g.members.map((m) => (
+                        <LinkButton key={m.id} onClick={() => onSelect(`c:${m.id}`)}>
+                          {m.name}
+                        </LinkButton>
+                      ))}
+                    </div>
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <LinkButton onClick={() => onSelect(`i:${g.institution.id}`)}>{g.institution.name}</LinkButton>
+                    <p className="text-sm text-muted">{g.subsector.name}</p>
+                  </td>
+                  <td className="px-3 py-2.5">{g.members.map((m) => m.turns ?? "?").join(" + ")}</td>
+                  <td className="px-3 py-2.5">{formatNumber(g.changes)}</td>
+                  <td className="px-3 py-2.5">{g.p_adjusted === null ? MISSING : formatP(g.p_adjusted)}</td>
+                  <td className="py-2.5 pl-3">
+                    {formatNumber(g.tenders.length)}
+                    {g.cover_bids > 0 && (
+                      <p className="text-sm text-muted">{formatNumber(g.cover_bids)} oferta mbuluese</p>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {groups.map((g) => (
+            <li key={g.id} className="border-t-2 border-rule pt-3">
+              <div className="flex flex-col font-semibold">
+                {g.members.map((m) => (
+                  <LinkButton key={m.id} onClick={() => onSelect(`c:${m.id}`)}>
+                    {m.name}
+                  </LinkButton>
+                ))}
+              </div>
+              <p className="mt-1 text-base">
+                te <LinkButton onClick={() => onSelect(`i:${g.institution.id}`)}>{g.institution.name}</LinkButton>
+              </p>
+              <p className="text-sm text-muted">
+                {g.subsector.name} · radhë {g.members.map((m) => m.turns ?? "?").join(" + ")} ·{" "}
+                {formatNumber(g.tenders.length)} tenderë · p ={" "}
+                {g.p_adjusted === null ? MISSING : formatP(g.p_adjusted)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -546,6 +679,25 @@ export function NetworkPage() {
     queryFn: () => api<Graph>("/api/network/graph"),
     enabled: summary.data?.computed === true,
   });
+  // Possible rotation follows the app's model: v3's groups (graph 1.3), else v2's pairs.
+  const groups = useQuery({
+    queryKey: ["network", "rotation-groups"],
+    queryFn: () => api<RotationGroupList>("/api/network/rotation-groups"),
+  });
+  const v3 = groups.data?.model === "v3" ? groups.data.groups : null;
+  // With v3, the red rings mark members of a v3 group (and the buyers where a group was found).
+  const shown = useMemo(() => {
+    if (!graph.data || !v3) return graph.data;
+    const count = new Map<string, number>();
+    for (const g of v3) {
+      for (const m of g.members) count.set(`c:${m.id}`, (count.get(`c:${m.id}`) ?? 0) + 1);
+      count.set(`i:${g.institution.id}`, (count.get(`i:${g.institution.id}`) ?? 0) + 1);
+    }
+    return {
+      ...graph.data,
+      nodes: graph.data.nodes.map((n) => ({ ...n, rotation_pairs: count.get(n.id) ?? 0 })),
+    };
+  }, [graph.data, v3]);
   // The selected node lives in the URL (?nyje=c:12), so other pages can link to it.
   const [sp, setSp] = useSearchParams();
   const nyje = sp.get("nyje");
@@ -619,7 +771,11 @@ export function NetworkPage() {
               value={formatNumber(s.stats.modularity, 2)}
             />
             <StatTile label="Lidhje institucion–kompani" value={formatNumber(s.stats.edges)} />
-            <StatTile label="Çifte me rotacion të mundshëm" value={formatNumber(s.stats.flagged_pairs)} />
+            {v3 ? (
+              <StatTile label="Grupe me rotacion të mundshëm" value={formatNumber(v3.length)} />
+            ) : (
+              <StatTile label="Çifte me rotacion të mundshëm" value={formatNumber(s.stats.flagged_pairs)} />
+            )}
             <StatTile
               label="Kompani me pronar të përbashkët"
               value={`${formatNumber(s.stats.shared_owner_pairs ?? 0)} çifte`}
@@ -728,7 +884,8 @@ export function NetworkPage() {
                   </div>
                 ) : (
                   <NetworkGraph
-                    graph={graph.data}
+                    graph={shown ?? graph.data}
+                    rotationUnit={v3 ? "group" : "pair"}
                     selectedId={selected}
                     community={community}
                     onSelect={select}
@@ -768,7 +925,11 @@ export function NetworkPage() {
             </p>
           </section>
 
-          <RotationSection rotation={s.config?.rotation} onSelect={select} />
+          {groups.isPending ? null : v3 ? (
+            <GroupSection groups={v3} onSelect={select} />
+          ) : (
+            <RotationSection rotation={s.config?.rotation} onSelect={select} />
+          )}
           <ConcentrationSection onSelect={select} />
 
           <p className="text-sm text-muted">

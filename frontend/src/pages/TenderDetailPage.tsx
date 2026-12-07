@@ -217,7 +217,27 @@ function NetworkEvidence({ d }: { d: TenderDetail }) {
         <p className="text-sm font-semibold text-muted">
           <Term t="rotacion">Rotacioni</Term> i ofertave
         </p>
-        {n.rotation.flag ? (
+        {n.rotation.flag && n.rotation.group ? (
+          <div className="border-l-4 border-risk bg-risk-bg px-4 py-3 text-base">
+            <p className="font-bold">Rotacion i mundshëm</p>
+            <p>
+              me{" "}
+              {n.rotation.group.members
+                .filter((m) => m.id !== d.tender.winner?.id)
+                .map((m, k) => (
+                  <span key={m.id}>
+                    {k > 0 && " dhe "}
+                    <EntityLink to={`/kompanite/${m.id}`}>{m.name}</EntityLink>
+                  </span>
+                ))}
+            </p>
+            <p className="mt-1 text-sm text-muted">
+              Radhë {n.rotation.group.members.map((m) => m.turns ?? "?").join(" + ")} ·{" "}
+              {formatNumber(n.rotation.group.tenders.length)} tenderë · p ={" "}
+              {formatNumber(n.rotation.group.p_adjusted, 3)}
+            </p>
+          </div>
+        ) : n.rotation.flag ? (
           <div className="border-l-4 border-risk bg-risk-bg px-4 py-3 text-base">
             <p className="font-bold">Rotacion i mundshëm</p>
             <p>

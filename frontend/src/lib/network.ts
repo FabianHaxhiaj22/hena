@@ -90,6 +90,31 @@ export interface Ref {
   name: string;
 }
 
+/** Possible bid rotation as risk model v3 judges it (graph 1.3): a small group of
+ * companies taking turns at one buyer in one market, read from v3's stored flags. */
+export interface RotationGroup {
+  id: string;
+  institution: { id: number; name: string | null };
+  subsector: { code: string; name: string };
+  members: { id: number; name: string | null; turns: number | null }[];
+  changes: number | null;
+  alternation: number | null;
+  group_share: number | null;
+  cover_bids: number;
+  cell_tenders: number | null;
+  p_turns: number | null;
+  p_adjusted: number | null;
+  strength: number;
+  tenders: { id: number; key: string }[];
+}
+
+export interface RotationGroupList {
+  model: "v2" | "v3";
+  model_version: string | null;
+  method: "graph-1.2" | "graph-1.3";
+  groups: RotationGroup[];
+}
+
 export interface RotationPair {
   id: number;
   company_a: Ref;
@@ -144,6 +169,8 @@ export interface CompanyDetail {
   /** Sister companies; cobids = tenders where both bid. */
   shared_owner_with: { id: number; name: string; cobids: number }[];
   rotation: RotationPair[];
+  /** v3's groups when the app runs on v3 (then use these, not the graph 1.2 pairs). */
+  rotation_groups?: RotationGroup[] | null;
   owner_data: OwnerData;
 }
 
@@ -167,6 +194,7 @@ export interface InstitutionDetail {
   } | null;
   suppliers: Counterpart[];
   rotation: RotationPair[];
+  rotation_groups?: RotationGroup[] | null;
 }
 
 export interface ConcentrationRow {

@@ -429,9 +429,13 @@ export function WhatIfPage() {
         {m.top_n} të parët.
       </PageHeader>
 
+      <p className="-mt-6 text-sm text-muted" data-testid="previous-model-note">
+        Kjo faqe eksploron modelin e mëparshëm, v2. Faqet e tjera tregojnë modelin v3.
+      </p>
+
       <Alert tone="warning" title="Kjo është një renditje provë, jo rezultati i modelit">
         <p className="max-w-[70ch]">
-          {m.notice} Faqet e tjera, eksporti CSV dhe dosjet PDF tregojnë gjithmonë modelin v2.
+          {m.notice} Faqet e tjera, eksporti CSV dhe dosjet PDF tregojnë modelin e aplikacionit (v3).
           Pyjet (Isolation Forest) nuk stërviten përsëri: llogaritja përdor vlerat e ruajtura të
           treguesve, prandaj përgjigjet menjëherë.
         </p>

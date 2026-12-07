@@ -341,6 +341,11 @@ describe("network page", () => {
       }),
       "GET /api/network/concentration?limit=10": () => ({ status: 200, body: [] }),
       "GET /api/network/companies/10": () => ({ status: 200, body: company }),
+      // The app on v2: graph 1.2's pairs apply.
+      "GET /api/network/rotation-groups": () => ({
+        status: 200,
+        body: { model: "v2", model_version: "risk-2.0-test", method: "graph-1.2", groups: [] },
+      }),
       ...extra,
     });
   }
@@ -382,6 +387,42 @@ describe("network page", () => {
     ).toBeInTheDocument();
     expect(await screen.findByText(/konkurrojnë vërtet me njëra-tjetrën te ky institucion \(2 tenderë/)).toBeInTheDocument();
     expect(screen.getByText(/mund të jetë rastësi/)).toBeInTheDocument();
+  });
+
+  it("with v3, shows graph 1.3's rotation groups, rings their members and lists them per node", async () => {
+    const group = {
+      id: "1-tjeter-10-12",
+      institution: { id: 1, name: "Spitali Rajonal Verintina" },
+      subsector: { code: "tjeter", name: "Tjetër" },
+      members: [
+        { id: 10, name: "Floraquisara Farma SHPK", turns: 4 },
+        { id: 12, name: "Zantoruma Lab SHPK", turns: 3 },
+      ],
+      changes: 6,
+      alternation: 0.86,
+      group_share: 0.9,
+      cover_bids: 2,
+      cell_tenders: 9,
+      p_turns: 0.01,
+      p_adjusted: 0.0042,
+      strength: 0.8,
+      tenders: [{ id: 5, key: "SIN-T-000005" }],
+    };
+    const calls = networkApi({
+      "GET /api/network/rotation-groups": () => ({
+        status: 200,
+        body: { model: "v3", model_version: "risk-3.0-test", method: "graph-1.3", groups: [group] },
+      }),
+      "GET /api/network/companies/10": () => ({ status: 200, body: { ...company, rotation_groups: [group] } }),
+    });
+    const user = userEvent.setup();
+    renderAt("/rrjeti");
+    expect(await screen.findByText("Grupe me rotacion të mundshëm")).toBeInTheDocument();
+    expect((await screen.findAllByText("4 + 3")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Asnjë çift nuk i plotëson të gjitha kriteret")).toBeNull();
+    expect(calls.some((c) => c.key.includes("flagged_only"))).toBe(false);
+    await user.click(await screen.findByRole("button", { name: "Kompani: Floraquisara Farma SHPK" }));
+    expect(await screen.findByRole("button", { name: "me Zantoruma Lab SHPK" })).toBeInTheDocument();
   });
 
   it("draws shared-owner links and lists sister companies in the details", async () => {

@@ -1,6 +1,6 @@
 /** Types and helpers of the platform API: search, tender, company, institutions, dashboard. */
 
-import type { RotationPair, Counterpart } from "./network";
+import type { RotationGroup, RotationPair, Counterpart } from "./network";
 import type { Jump, SparkPoint } from "./trends";
 
 export type LevelCode = "ulet" | "mesem" | "larte";
@@ -16,7 +16,7 @@ export const LEVEL_BY_CODE = Object.fromEntries(LEVELS.map((l) => [l.code, l])) 
   (typeof LEVELS)[number]
 >;
 
-/** Short names of the eleven v2 indicators, for chips and filters. */
+/** Short names of the eleven indicators (v2 and v3 share them), for chips and filters. */
 export const FLAG_SHORT: Record<string, string> = {
   single_bidder: "Një ofertues",
   high_bid_ratio: "Afër fondit limit",
@@ -70,9 +70,10 @@ export interface SearchResult {
   items: TenderItem[];
 }
 
-/** Risk models the tender search can show: v2 (the app's model) or v3 (new, on trial). */
+/** Risk models: v3 is the app's model on every page; the tender search can switch to v2
+ * (the previous model), and "Eksploro modelin" explores v2. */
 export type ModelCode = "v2" | "v3";
-export const DEFAULT_MODEL: ModelCode = "v2";
+export const DEFAULT_MODEL: ModelCode = "v3";
 
 export interface ModelInfo {
   code: ModelCode;
@@ -80,13 +81,15 @@ export interface ModelInfo {
   version: string | null;
 }
 
-/** The model chosen in the URL (?model=v3); anything else means the default, v2. */
+/** The model chosen in the URL (?model=v2); anything else means the default, v3. */
 export function modelOf(sp: URLSearchParams): ModelCode {
-  return sp.get("model") === "v3" ? "v3" : DEFAULT_MODEL;
+  return sp.get("model") === "v2" ? "v2" : DEFAULT_MODEL;
 }
 
 export interface RiskMeta {
   model_version: string | null;
+  /** The app's model: v3 when its scores are stored, otherwise v2. */
+  default_model?: ModelCode;
   models?: ModelInfo[];
   graph_version: string | null;
   levels: { code: LevelCode; label: string; min: number; max: number | null }[];
@@ -109,6 +112,8 @@ export interface FlagRow {
   code: string;
   label: string;
   group: string;
+  /** v3's family of evidence (null on v2). */
+  family?: string | null;
   triggered: boolean;
   strength: number;
   weight: number | null;
@@ -152,6 +157,8 @@ export interface TenderDetail {
     upheld: boolean | null;
     complainant: Ref | null;
   }[];
+  /** The model the page shows: the app's model (v3 when stored). */
+  model?: ModelCode;
   risk: {
     model_version: string;
     score: number;
@@ -168,6 +175,9 @@ export interface TenderDetail {
       score: number | null;
       partner: Ref | null;
       pair: RotationPair | null;
+      /** v3 (graph 1.3): the group whose win this tender is. */
+      group?: RotationGroup | null;
+      method?: "graph-1.2" | "graph-1.3";
     };
     shared_owner: { flag: boolean; pairs: [Ref, Ref][] };
     concentration: {
@@ -225,6 +235,7 @@ export interface CompanyProfile {
   institutions: Counterpart[];
   sisters: { id: number; name: string; cobids: number }[];
   rotation: RotationPair[];
+  rotation_groups?: RotationGroup[] | null;
   network: {
     community: number | null;
     n_co_bidders: number;
@@ -268,6 +279,7 @@ export interface InstitutionDetail extends InstitutionRow {
   by_year: YearRow[];
   suppliers: Counterpart[];
   rotation: RotationPair[];
+  rotation_groups?: RotationGroup[] | null;
   appeals: { total: number; upheld: number };
   model_version: string | null;
   graph_version: string | null;

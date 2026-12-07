@@ -2,7 +2,7 @@
 import { Link } from "react-router";
 import { fillYears } from "../lib/chart";
 import { formatLek, formatNumber, formatPercent } from "../lib/format";
-import type { RotationPair } from "../lib/network";
+import type { RotationGroup, RotationPair } from "../lib/network";
 import { FLAG_SHORT, searchLink, type RiskOverview, type YearRow } from "../lib/platform";
 import { BarList, ColumnChart, LevelBar } from "./charts";
 import { SectionHead } from "./ui/Card";
@@ -93,6 +93,48 @@ export function YearChart({ rows: given, noun }: { rows: YearRow[]; noun: string
         ]),
       }}
     />
+  );
+}
+
+/** Possible bid rotation as v3 judges it (graph 1.3): groups taking turns at one buyer. */
+export function RotationGroupList({ groups, self }: { groups: RotationGroup[]; self?: number }) {
+  if (groups.length === 0)
+    return <p className="text-base text-muted">Asnjë grup me rotacion të mundshëm.</p>;
+  return (
+    <ul className="space-y-2 text-base">
+      {groups.map((g) => {
+        const others = g.members.filter((m) => m.id !== self);
+        return (
+          <li key={g.id} className="border-l-4 border-risk bg-risk-bg px-4 py-2.5">
+            <p>
+              {self ? "me " : ""}
+              {others.map((m, k) => (
+                <span key={m.id}>
+                  {k > 0 && (k === others.length - 1 ? " dhe " : ", ")}
+                  <Link to={`/kompanite/${m.id}`} className="link">
+                    {m.name}
+                  </Link>
+                </span>
+              ))}
+              {self && (
+                <>
+                  {" "}
+                  te{" "}
+                  <Link to={`/institucionet/${g.institution.id}`} className="link">
+                    {g.institution.name}
+                  </Link>
+                </>
+              )}
+            </p>
+            <p className="text-sm text-muted">
+              {g.subsector.name} · radhë {g.members.map((m) => m.turns ?? "?").join(" + ")} ·{" "}
+              {g.tenders.length} tenderë · <Term t="p" /> = {formatNumber(g.p_adjusted, 3)}
+              {g.cover_bids ? ` · ${g.cover_bids} oferta mbuluese` : ""}
+            </p>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

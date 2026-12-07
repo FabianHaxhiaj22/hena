@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowLeft, Network } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { BarList, StatTile } from "../components/charts";
-import { RiskOverviewCard, RotationList, SectionCard, YearChart } from "../components/Profile";
+import { RiskOverviewCard, RotationGroupList, RotationList, SectionCard, YearChart } from "../components/Profile";
 import { TenderTable } from "../components/TenderTable";
 import { Term } from "../components/Term";
 import { Sparkline, TrendSection } from "../components/Trends";
@@ -319,9 +319,13 @@ export function InstitutionDetailPage() {
         <div className="space-y-12">
           <SectionCard
             title="Rotacion i mundshëm"
-            description="Çifte furnitorësh që fitojnë me radhë te ky institucion."
+            description="Furnitorë që fitojnë me radhë te ky institucion."
           >
-            <RotationList pairs={i.rotation} />
+            {i.rotation_groups ? (
+              <RotationGroupList groups={i.rotation_groups} />
+            ) : (
+              <RotationList pairs={i.rotation} />
+            )}
           </SectionCard>
           <SectionCard title="Ankesat në KPP">
             <p className="text-base">

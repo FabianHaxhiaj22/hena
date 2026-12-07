@@ -12,7 +12,7 @@ import { Spinner } from "../components/ui/Spinner";
 import type { TenderRef } from "../lib/ai";
 import { api } from "../lib/api";
 import { formatLek, formatNumber, formatPercent } from "../lib/format";
-import { ruleScore, combined } from "../lib/method";
+import { combined, FAMILIES_V3, FAMILY_NAMES, ruleScore, ruleScoreV3 } from "../lib/method";
 import { FLAG_GROUP_LABELS, FLAG_SHORT, LEVEL_BY_CODE, type RiskMeta, type TenderDetail } from "../lib/platform";
 
 const MENDELEY_CITATION = {
@@ -27,8 +27,9 @@ const MENDELEY_CITATION = {
   licenseUrl: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
 };
 
-/** The tender used to show how a score is built (the riskiest one in the dataset). */
-const EXAMPLE_KEY = "SIN-T-000756";
+/** The tender used to show how a score is built: v3's riskiest one in the dataset, with
+ * evidence from three families, so corroboration shows. */
+const EXAMPLE_KEY = "SIN-T-004362";
 
 interface LlmStatus {
   mode: "llm" | "rules";
@@ -57,7 +58,8 @@ const STEPS: { n: number; title: string; body: ReactNode; href: string }[] = [
     title: "Modeli",
     body: (
       <>
-        Treguesit bashkohen në një vlerë; një detektor anomalish (<Term t="Isolation Forest" />) shton 10%.
+        Treguesit bashkohen sipas familjeve: dy familje të pavarura vlejnë më shumë se një. Një detektor
+        anomalish (<Term t="Isolation Forest" />) shton 10%.
       </>
     ),
     href: "#shembulli",
@@ -65,7 +67,7 @@ const STEPS: { n: number; title: string; body: ReactNode; href: string }[] = [
   {
     n: 4,
     title: "Rezultati",
-    body: "Renditje 0–100 brenda nënsektorit, me nivel dhe me arsyet.",
+    body: "Renditje 0–100 mes të gjithë tenderëve dhe brenda nënsektorit, me nivel dhe me arsyet.",
     href: "#nivelet",
   },
 ];
@@ -98,6 +100,10 @@ function Pipeline() {
 }
 
 /* ----------------------------------------------------------- interactive example */
+
+const FAMILY_OF_CODE: Record<string, string> = Object.fromEntries(
+  Object.entries(FAMILIES_V3).flatMap(([f, codes]) => codes.map((c) => [c, f])),
+);
 
 const EX_STEPS = ["Faktet", "Treguesit", "Bashkimi", "Renditja"] as const;
 
@@ -137,8 +143,10 @@ function Example({ meta }: { meta: RiskMeta | undefined }) {
   };
   const items = d.flags
     .filter((f) => ticked[f.code])
-    .map((f) => ({ weight: weight(f.code), strength: strength(f.code) }));
-  const rule = ruleScore(items);
+    .map((f) => ({ code: f.code, weight: weight(f.code), strength: strength(f.code) }));
+  const v3 = d.model === "v3";
+  const v3parts = ruleScoreV3(items);
+  const rule = v3 ? v3parts.rule : ruleScore(items);
   const anomaly = r.anomaly_component ?? 0;
   const total = combined(rule, anomaly);
   const original = d.flags.every((f) => ticked[f.code] === f.triggered);
@@ -249,12 +257,32 @@ function Example({ meta }: { meta: RiskMeta | undefined }) {
         {step === 2 && (
           <div className="space-y-5">
             <h3 className="text-xl font-bold">Hapi 3. Bashkimi në një vlerë</h3>
-            <p className="font-serif text-base text-muted">
-              Treguesit bashkohen si prova të pavarura (<Term t="noisy-OR" />): secili shton rrezik, por çdo tregues
-              i ri shton pak më pak. Pastaj modeli i anomalive shton 10%.
-            </p>
+            {v3 ? (
+              <p className="font-serif text-base text-muted">
+                Treguesit e një familjeje (i njëjti mekanizëm) mblidhen si prova të pavarura (<Term t="noisy-OR" />
+                ). Kur edhe një familje tjetër e pavarur tregon këtë tender, prova e saj vlen dyfish. Konteksti i
+                blerësit shtohet një herë. Pastaj modeli i anomalive shton 10%.
+              </p>
+            ) : (
+              <p className="font-serif text-base text-muted">
+                Treguesit bashkohen si prova të pavarura (<Term t="noisy-OR" />): secili shton rrezik, por çdo
+                tregues i ri shton pak më pak. Pastaj modeli i anomalive shton 10%.
+              </p>
+            )}
             <div className="space-y-2 overflow-x-auto bg-surface-2 p-4 font-mono text-sm">
-              <p>treguesit = 1 − Π(1 − peshë × forcë) = {formatNumber(rule, 3)}</p>
+              {v3 ? (
+                <>
+                  {v3parts.families.map((f) => (
+                    <p key={f.family}>
+                      {FAMILY_NAMES[f.family] ?? f.family}: {formatNumber(f.evidence, 3)}
+                      {f.multiplier > 1 ? ` × ${formatNumber(f.multiplier, 0)} (provë e pavarur)` : ""}
+                    </p>
+                  ))}
+                  <p>treguesit = 1 − e^(−shuma) = {formatNumber(rule, 3)}</p>
+                </>
+              ) : (
+                <p>treguesit = 1 − Π(1 − peshë × forcë) = {formatNumber(rule, 3)}</p>
+              )}
               <p>
                 vlera = 0,9 × {formatNumber(rule, 3)} + 0,1 × {formatNumber(anomaly, 3)} ={" "}
                 <strong>{formatNumber(total, 3)}</strong>
@@ -272,11 +300,20 @@ function Example({ meta }: { meta: RiskMeta | undefined }) {
 
         {step === 3 && (
           <div className="space-y-5">
-            <h3 className="text-xl font-bold">Hapi 4. Renditja brenda nënsektorit</h3>
-            <p className="font-serif text-base text-muted">
-              Vlera krahasohet me të gjithë tenderët e nënsektorit «{d.subsector.rules?.name}». Rezultati është
-              përqindja e tenderëve që kanë vlerë më të ulët.
-            </p>
+            <h3 className="text-xl font-bold">
+              {v3 ? "Hapi 4. Renditja" : "Hapi 4. Renditja brenda nënsektorit"}
+            </h3>
+            {v3 ? (
+              <p className="font-serif text-base text-muted">
+                Vlera renditet dy herë: mes të gjithë tenderëve dhe brenda nënsektorit «{d.subsector.rules?.name}».
+                Rezultati është gjysmë për gjysmë i dy renditjeve, si përqindje e tenderëve më poshtë.
+              </p>
+            ) : (
+              <p className="font-serif text-base text-muted">
+                Vlera krahasohet me të gjithë tenderët e nënsektorit «{d.subsector.rules?.name}». Rezultati është
+                përqindja e tenderëve që kanë vlerë më të ulët.
+              </p>
+            )}
             {original ? (
               <>
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
@@ -291,7 +328,7 @@ function Example({ meta }: { meta: RiskMeta | undefined }) {
             ) : (
               <p className="border-l-4 border-rule bg-surface-2 px-4 py-3 text-base">
                 Me treguesit që zgjodhët vlera është {formatNumber(total, 3)}. Për renditjen duhen të gjithë
-                tenderët e nënsektorit, ndaj këtu tregohet vetëm për treguesit e vërtetë.{" "}
+                tenderët, ndaj këtu tregohet vetëm për treguesit e vërtetë.{" "}
                 <button type="button" className="link font-semibold" onClick={() => setOn(null)}>
                   Kthe treguesit e vërtetë
                 </button>
@@ -386,45 +423,54 @@ function ScaleBands({ score }: { score?: number }) {
 
 /* ------------------------------------------------------------- benchmark charts */
 
-interface Pair {
+interface Row {
   label: ReactNode;
-  a: number;
-  b: number;
-  /** AUC is 0–1, the rest are shares. */
+  /** One value per series. AUC is 0–1, the rest are shares. */
+  values: number[];
   auc?: boolean;
 }
 
-function PairChart({ title, note, a, b, rows }: { title: ReactNode; note?: ReactNode; a: string; b: string; rows: Pair[] }) {
-  const fmt = (r: Pair, v: number) =>
+/** Light to dark: the last series is the one in use. */
+const SERIES_FILL = ["bg-border", "bg-chart-soft", "bg-chart"];
+
+function SeriesChart({
+  title,
+  note,
+  series,
+  rows,
+}: {
+  title: ReactNode;
+  note?: ReactNode;
+  series: string[];
+  rows: Row[];
+}) {
+  const fills = SERIES_FILL.slice(-series.length);
+  const fmt = (r: Row, v: number) =>
     r.auc ? formatNumber(v, 2) : formatPercent(v, Number.isInteger(Math.round(v * 1000) / 10) ? 0 : 1);
   return (
     <figure className="space-y-4">
       <figcaption>
         <p className="text-xl font-bold tracking-tight">{title}</p>
         <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-muted">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block size-3 bg-chart-soft" aria-hidden="true" /> {a}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block size-3 bg-chart" aria-hidden="true" /> {b}
-          </span>
+          {series.map((name, k) => (
+            <span key={name} className="inline-flex items-center gap-1.5">
+              <span className={cx("inline-block size-3", fills[k])} aria-hidden="true" /> {name}
+            </span>
+          ))}
         </p>
       </figcaption>
       <ul className="space-y-4">
         {rows.map((r, i) => (
           <li key={i}>
             <p className="text-base">{r.label}</p>
-            {[
-              [a, r.a, "bg-chart-soft"],
-              [b, r.b, "bg-chart"],
-            ].map(([name, v, cls]) => (
-              <div key={name as string} className="mt-1 flex items-center gap-3">
+            {r.values.map((v, k) => (
+              <div key={series[k]} className="mt-1 flex items-center gap-3">
                 <div className="h-3.5 flex-1 bg-track">
-                  <div data-reveal="x" className={cx("h-3.5 origin-left", cls as string)} style={{ width: `${(v as number) * 100}%` }} />
+                  <div data-reveal="x" className={cx("h-3.5 origin-left", fills[k])} style={{ width: `${v * 100}%` }} />
                 </div>
-                <span className="w-16 shrink-0 text-right text-sm font-semibold">
-                  <span className="sr-only">{name as string}: </span>
-                  {fmt(r, v as number)}
+                <span className={cx("w-16 shrink-0 text-right text-sm", k === series.length - 1 ? "font-bold" : "font-semibold text-muted")}>
+                  <span className="sr-only">{series[k]}: </span>
+                  {fmt(r, v)}
                 </span>
               </div>
             ))}
@@ -432,10 +478,7 @@ function PairChart({ title, note, a, b, rows }: { title: ReactNode; note?: React
         ))}
       </ul>
       {note && <div className="font-serif text-base text-muted">{note}</div>}
-      <TableView
-        head={["", a, b]}
-        rows={rows.map((r) => [r.label, fmt(r, r.a), fmt(r, r.b)])}
-      />
+      <TableView head={["", ...series]} rows={rows.map((r) => [r.label, ...r.values.map((v) => fmt(r, v))])} />
     </figure>
   );
 }
@@ -540,28 +583,26 @@ export function MethodologyPage() {
       <section id="matjet" className="scroll-mt-24">
         <SectionHead
           title="Sa mirë funksionon"
-          description="Modelet u ngrinë para testit. Testi: 4 388 tenderë të rinj, 214 me anomali të fshehura. Çelësi u lexua një herë, në fund."
+          description="Modelet u ngrinë para testit. Testi i fundit (v4): 4 391 tenderë të rinj, 243 me anomali të fshehura. Çelësi u lexua një herë, në fund."
         />
         <div className="grid gap-12 lg:grid-cols-3">
-          <PairChart
+          <SeriesChart
             title="Modeli i rrezikut"
-            a="v1"
-            b="v2 (në përdorim)"
+            series={["v1", "v2", "v3 (në përdorim)"]}
             rows={[
-              { label: "Saktësia në 50 të parët", a: 0.68, b: 0.58 },
-              { label: "Saktësia në 214 të parët", a: 0.35, b: 0.4 },
-              { label: "Anomali të gjetura në 10% e parë", a: 0.44, b: 0.53 },
-              { label: <><Term t="AUC" /> (0–1)</>, a: 0.82, b: 0.89, auc: true },
+              { label: "Saktësia në 50 të parët", values: [0.66, 0.64, 0.82] },
+              { label: "Saktësia në 200 të parët", values: [0.34, 0.39, 0.57] },
+              { label: "Anomali të gjetura në 10% e parë", values: [0.44, 0.47, 0.64] },
+              { label: <><Term t="AUC" /> (0–1)</>, values: [0.791, 0.873, 0.914], auc: true },
             ]}
-            note="v2 është më i mirë në tërësi, por më i dobët te 50 të parët. Rotacioni i fshehur nuk u gjet (AUC 0,60): e raportojmë si dobësi."
+            note="v3 është më i miri në çdo matje. Por rotacioni mbetet kryesisht i pagjetur (6 nga 26), dhe ofertat e vetme të manipuluara renditen më poshtë se te v1."
           />
-          <PairChart
+          <SeriesChart
             title="Nënsektori i tenderit"
-            a="Rregullat"
-            b="Klasifikuesi"
+            series={["Rregullat", "Klasifikuesi"]}
             rows={[
-              { label: "Shabllone të paparë (1 160 tituj)", a: 0.67, b: 0.508 },
-              { label: "Shabllone të njohur", a: 0.594, b: 0.999 },
+              { label: "Shabllone të paparë (1 160 tituj)", values: [0.67, 0.508] },
+              { label: "Shabllone të njohur", values: [0.594, 0.999] },
             ]}
             note={
               <>
@@ -569,15 +610,14 @@ export function MethodologyPage() {
               </>
             }
           />
-          <PairChart
+          <SeriesChart
             title="Leximi i 300 dokumenteve"
-            a="Rregullat"
-            b="Gemini"
+            series={["Rregullat", "Gemini"]}
             rows={[
-              { label: "Sasia dhe çmimi për njësi", a: 0.83, b: 0.99 },
-              { label: "… me formulime të reja", a: 0.687, b: 0.994 },
-              { label: <>Kërkesa për një markë: <Term t="saktësia" /></>, a: 0.619, b: 1 },
-              { label: <>Kërkesa për një markë: <Term t="recall" /></>, a: 0.75, b: 0.988 },
+              { label: "Sasia dhe çmimi për njësi", values: [0.83, 0.99] },
+              { label: "… me formulime të reja", values: [0.687, 0.994] },
+              { label: <>Kërkesa për një markë: <Term t="saktësia" /></>, values: [0.619, 1] },
+              { label: <>Kërkesa për një markë: <Term t="recall" /></>, values: [0.75, 0.988] },
             ]}
             note="Gemini lexon shumë më mirë; kur nuk ka çelës ose thirrja dështon, përdoren rregullat."
           />
@@ -587,7 +627,7 @@ export function MethodologyPage() {
       <section id="detajet" className="scroll-mt-24">
         <SectionHead title="Detajet teknike" description="Për ata që duan formulat, pragjet dhe versionet." />
         <div>
-          <More title="Modeli i rrezikut v2: formula dhe peshat" id="modeli">
+          <More title="Modeli i rrezikut v3: formula dhe peshat" id="modeli">
             <p>
               Modeli është i ngrirë
               {meta.data?.model_version && (
@@ -596,24 +636,32 @@ export function MethodologyPage() {
                   (versioni <code className="font-mono text-base">{meta.data.model_version}</code>)
                 </>
               )}
-              : kodi dhe pragjet nuk ndryshojnë pas vlerësimit.
+              : kodi dhe pragjet nuk ndryshojnë pas vlerësimit. Ai mban 11 treguesit e v2 dhe ndryshon tri gjëra.
             </p>
             <ul className="list-disc space-y-1 pl-6">
               <li>
-                Treguesit bashkohen me <Term t="noisy-OR" />: treguesit = 1 − Π(1 − peshë × forcë).
+                <strong>Familjet e provave.</strong> Treguesit e të njëjtit mekanizëm (p.sh. një ofertues dhe oferta
+                afër fondit) bashkohen me <Term t="noisy-OR" />, si te v2. Kur dy familje të pavarura tregojnë të
+                njëjtin tender, prova e dytë vlen dyfish: dy shpjegime të pafajshme njëherësh janë më pak të
+                mundshme. Konteksti i blerësit shtohet një herë dhe nuk vlen si provë e dytë.
               </li>
               <li>
-                <Term t="Isolation Forest" /> merr 10% të peshës dhe shpjegohet me <Term t="SHAP" />. Nuk mund ta
-                kalojë një tender pa tregues mbi një me tregues.
+                <strong>Rotacioni</strong> gjykohet me grafin 1.3: një grup i vogël kompanish fiton me radhë te i
+                njëjti blerës më rregullisht se rastësia (test i saktë, i korrigjuar për shumë teste).
               </li>
-              <li>Rezultati = përqindëshi i 0,9 × treguesit + 0,1 × anomalia brenda nënsektorit.</li>
+              <li>
+                <strong>Rezultati</strong> = përqindëshi i gjysmës së renditjes mes të gjithë tenderëve dhe gjysmës
+                së renditjes brenda nënsektorit, i vlerës 0,9 × treguesit + 0,1 × anomalia (
+                <Term t="Isolation Forest" />, e shpjeguar me <Term t="SHAP" />
+                ).
+              </li>
             </ul>
             {meta.data && (
               <Table
-                head={["Treguesi", "Grupi", "Pesha"]}
+                head={["Treguesi", "Familja", "Pesha"]}
                 rows={meta.data.flags.map((f) => [
                   f.label,
-                  FLAG_GROUP_LABELS[f.group],
+                  FAMILY_NAMES[FAMILY_OF_CODE[f.code] ?? ""] ?? FLAG_GROUP_LABELS[f.group],
                   w ? formatNumber(w[f.code], 2) : "—",
                 ])}
               />
@@ -622,7 +670,32 @@ export function MethodologyPage() {
               Pragjet vijnë nga statistikat reale të kalibrimit (p.sh. fitues i përsëritur nga 21%, mediana reale,
               deri në 64%), nga standarde të botuara (<Term t="HHI" /> &gt; 0,25 «shumë i përqendruar», udhëzimet e
               OECD) ose nga arsyetimi i shkruar në kod. Asnjë prag nuk u zgjodh duke parë rezultatet e matjeve.
+              Faqja «Eksploro modelin» eksploron ende modelin e mëparshëm, v2.
             </p>
+          </More>
+          <More title="Kufizimet e modelit v3" id="kufizimet">
+            <ul className="list-disc space-y-2 pl-6">
+              <li>
+                <strong>Rotacioni mbetet kryesisht i pagjetur.</strong> Testi i ri është i rreptë: te testi i verbër
+                v4 shënoi 6 tenderë, të gjithë rotacione të mbjella, por humbi 20 nga 26.
+              </li>
+              <li>
+                <strong>Ofertat e vetme të manipuluara renditen më poshtë.</strong> Kur e gjithë prova është në një
+                familje, nuk ka provë të dytë që të vlejë dyfish: në 10% e parë v3 gjen 87% të tyre, v1 100%. Ky
+                është çmimi i zgjedhjes.
+              </li>
+              <li>
+                <strong>Të dhëna sintetike.</strong> Matjet tregojnë sa mirë gjenden anomalitë që mbollëm vetë, në të
+                dhëna nga gjeneratori ynë. Korrupsioni i vërtetë është më i rrallë, më i larmishëm dhe pa etiketa.
+                Peshat dhe faktori 2 janë të arsyetuara, jo të mësuara.
+              </li>
+              <li>
+                <strong>Kontrolli para ngrirjes.</strong> Ndryshimet u zgjodhën nga rezultatet e v2 sipas llojit
+                (publike në repo), pa hapur asnjë çelës. Pastaj v3 u ngri, u krijua testi i ri v4 me një farë të re
+                sekrete dhe të tre modelet u vlerësuan një herë. E dinim cilat lloje ishin të dobëta; prandaj
+                raportojmë sipas llojit, edhe ku v3 u përkeqësua.
+              </li>
+            </ul>
           </More>
           <More title="Rrjeti i kompanive">
             <p>
@@ -631,8 +704,9 @@ export function MethodologyPage() {
             </p>
             <ul className="list-disc space-y-1 pl-6">
               <li>
-                <strong>Rotacioni</strong>: dy kompani fitojnë me radhë te i njëjti institucion dhe atje nuk
-                konkurrojnë vërtet. Gjasat që të jetë rastësi duhet të jenë ≤ 0,25.
+                <strong>Rotacioni</strong> (grafi 1.3, për v3): një grup i vogël kompanish fiton me radhë te i
+                njëjti institucion më rregullisht se rastësia, me oferta mbuluese si provë shtesë. Testi është i
+                rreptë: shënon pak, por rrallë gabim.
               </li>
               <li>
                 <strong>Pronari i përbashkët</strong>: dy ofertues të të njëjtit tender kanë një pronar të

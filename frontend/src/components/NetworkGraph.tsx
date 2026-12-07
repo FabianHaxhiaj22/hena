@@ -35,6 +35,8 @@ interface Props {
   minWins: number;
   fullscreen: boolean;
   onToggleFullscreen: () => void;
+  /** What a node's rotation_pairs count: graph 1.2 pairs (v2) or graph 1.3 groups (v3). */
+  rotationUnit?: "pair" | "group";
 }
 
 /**
@@ -50,6 +52,7 @@ export function NetworkGraph({
   minWins,
   fullscreen,
   onToggleFullscreen,
+  rotationUnit = "pair",
 }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -254,7 +257,10 @@ export function NetworkGraph({
           </p>
           {tipNode.rotation_pairs > 0 && (
             <p className="font-semibold text-risk">
-              {tipNode.rotation_pairs} çift{tipNode.rotation_pairs > 1 ? "e" : ""} me rotacion të mundshëm
+              {rotationUnit === "group"
+                ? `${tipNode.rotation_pairs} grup${tipNode.rotation_pairs > 1 ? "e" : ""}`
+                : `${tipNode.rotation_pairs} çift${tipNode.rotation_pairs > 1 ? "e" : ""}`}{" "}
+              me rotacion të mundshëm
             </p>
           )}
           <p className="mt-1 text-muted">{neighbours.size} lidhje · kliko për detajet</p>

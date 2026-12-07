@@ -110,48 +110,57 @@ describe("Tenderët", () => {
   });
 });
 
-describe("Tenderët: model v2 / v3", () => {
-  it("shows v2 by default, with both models labelled", async () => {
-    mockApi();
+describe("Tenderët: model v3 / v2", () => {
+  const V3_META = {
+    ...META,
+    default_model: "v3",
+    models: [
+      { code: "v3", label: "v3", version: "risk-3.0-test" },
+      { code: "v2", label: "v2", version: "risk-2.0-test" },
+    ],
+  };
+
+  it("shows v3, the app's model, by default, with both models labelled", async () => {
+    mockApi(V3_META);
     renderAt("/tenderet");
     await screen.findByRole("link", { name: "Blerje reagentësh" });
     const group = screen.getByRole("group", { name: "Modeli i rrezikut që rendit listën" });
-    const v2 = within(group).getByRole("radio", { name: /Modeli v2 · i ngrirë, modeli i aplikacionit/ });
-    const v3 = within(group).getByRole("radio", { name: /Modeli v3 · i ri, në provë/ });
-    expect(v2).toBeChecked();
-    expect(v3).not.toBeChecked();
-    expect(screen.queryByText(/Po shihni renditjen e modelit v3/)).toBeNull();
+    const v3 = within(group).getByRole("radio", { name: /Modeli v3 · modeli i aplikacionit/ });
+    const v2 = within(group).getByRole("radio", { name: /Modeli v2 · modeli i mëparshëm/ });
+    expect(v3).toBeChecked();
+    expect(v2).not.toBeChecked();
+    expect(screen.queryByText(/modelit të mëparshëm, v2/)).toBeNull();
     expect(calls).toContain("/api/tenders?page=1&page_size=25");
   });
 
-  it("switches the list and the CSV export to v3 through the URL, not as a filter", async () => {
-    mockApi();
+  it("switches the list and the CSV export to v2 through the URL, not as a filter", async () => {
+    mockApi(V3_META);
     const router = renderAt("/tenderet?flag=single_bidder&page=3");
     await screen.findByRole("link", { name: "Blerje reagentësh" });
-    await userEvent.click(screen.getByRole("radio", { name: /Modeli v3/ }));
+    await userEvent.click(screen.getByRole("radio", { name: /Modeli v2/ }));
     const sp = new URLSearchParams(router.state.location.search);
-    expect(sp.get("model")).toBe("v3");
+    expect(sp.get("model")).toBe("v2");
     expect(sp.get("page")).toBeNull();
     expect(sp.getAll("flag")).toEqual(["single_bidder"]);
-    expect(await screen.findByText(/Po shihni renditjen e modelit v3/)).toBeInTheDocument();
-    expect(screen.getByText(/tregojnë ende modelin v2/)).toBeInTheDocument();
-    expect(calls).toContain("/api/tenders?model=v3&flag=single_bidder&page=1&page_size=25");
+    expect(await screen.findByText(/modelit të mëparshëm, v2/)).toBeInTheDocument();
+    expect(calls).toContain("/api/tenders?model=v2&flag=single_bidder&page=1&page_size=25");
     expect(screen.getAllByRole("link", { name: /Eksporto CSV/ })[0]).toHaveAttribute(
       "href",
-      "/api/tenders/export.csv?model=v3&flag=single_bidder",
+      "/api/tenders/export.csv?model=v2&flag=single_bidder",
     );
     // One filter is active (the indicator); the model is not counted as one.
     expect(screen.getByRole("button", { name: "pastro filtrat (1)" })).toBeInTheDocument();
-    // Back to v2 removes the parameter.
-    await userEvent.click(screen.getByRole("radio", { name: /Modeli v2/ }));
+    // Back to v3 removes the parameter.
+    await userEvent.click(screen.getByRole("radio", { name: /Modeli v3/ }));
     expect(new URLSearchParams(router.state.location.search).get("model")).toBeNull();
   });
 
-  it("cannot switch to v3 before it has been computed", async () => {
-    mockApi({ ...META, models: [{ code: "v2", label: "v2", version: "risk-2.0-test" }] });
+  it("falls back to v2 when v3 has not been computed, and v3 cannot be chosen", async () => {
+    mockApi({ ...META, default_model: "v2", models: [{ code: "v2", label: "v2", version: "risk-2.0-test" }] });
     renderAt("/tenderet");
     await screen.findByRole("link", { name: "Blerje reagentësh" });
     expect(screen.getByRole("radio", { name: /Modeli v3/ })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /Modeli v2/ })).toBeChecked();
   });
 });
 

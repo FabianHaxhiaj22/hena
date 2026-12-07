@@ -3,7 +3,7 @@ import { ArrowLeft, Network } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { EntityLink } from "../components/Bits";
 import { BarList, StatTile } from "../components/charts";
-import { RiskOverviewCard, RotationList, SectionCard, YearChart } from "../components/Profile";
+import { RiskOverviewCard, RotationGroupList, RotationList, SectionCard, YearChart } from "../components/Profile";
 import { TenderTable } from "../components/TenderTable";
 import { Term } from "../components/Term";
 import { Alert } from "../components/ui/Alert";
@@ -105,9 +105,13 @@ export function CompanyPage() {
           </SectionCard>
           <SectionCard
             title="Rotacion i mundshëm"
-            description="Çifte kompanish që fitojnë me radhë te i njëjti institucion."
+            description="Kompani që fitojnë me radhë te i njëjti institucion."
           >
-            <RotationList pairs={c.rotation} self={c.id} />
+            {c.rotation_groups ? (
+              <RotationGroupList groups={c.rotation_groups} self={c.id} />
+            ) : (
+              <RotationList pairs={c.rotation} self={c.id} />
+            )}
           </SectionCard>
         </div>
       </div>

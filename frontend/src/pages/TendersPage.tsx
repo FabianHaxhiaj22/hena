@@ -224,18 +224,19 @@ function Filters({ meta }: { meta: RiskMeta }) {
 }
 
 const MODEL_TEXT: Record<ModelCode, { name: string; note: string }> = {
-  v2: { name: "v2", note: "i ngrirë, modeli i aplikacionit" },
-  v3: { name: "v3", note: "i ri, në provë" },
+  v3: { name: "v3", note: "modeli i aplikacionit" },
+  v2: { name: "v2", note: "modeli i mëparshëm" },
 };
 
-/** v2 / v3: which risk model ranks this list. Kept in the URL (?model=v3). */
+/** v3 / v2: which risk model ranks this list. Kept in the URL (?model=v2). */
 function ModelSwitch({ meta }: { meta: RiskMeta }) {
   const [sp, setSp] = useSearchParams();
-  const current = modelOf(sp);
+  const appModel = meta.default_model ?? DEFAULT_MODEL;
+  const current: ModelCode = sp.get("model") === "v2" ? "v2" : modelOf(sp) === appModel ? appModel : "v2";
   const available = new Map((meta.models ?? []).map((m) => [m.code, m.version]));
   const choose = (m: ModelCode) => {
     const next = new URLSearchParams(sp);
-    if (m === DEFAULT_MODEL) next.delete("model");
+    if (m === appModel) next.delete("model");
     else next.set("model", m);
     next.delete("page");
     setSp(next);
@@ -245,11 +246,11 @@ function ModelSwitch({ meta }: { meta: RiskMeta }) {
       <legend className="mb-1 text-sm font-bold">Modeli i rrezikut që rendit listën</legend>
       <div className="grid max-w-xl gap-2 sm:grid-cols-2">
         {(Object.keys(MODEL_TEXT) as ModelCode[]).map((m) => {
-          const missing = m !== DEFAULT_MODEL && !available.get(m);
+          const missing = m !== appModel && !available.get(m);
           return (
             <label
               key={m}
-              title={missing ? "Modeli v3 nuk është llogaritur ende në këtë bazë të dhënash." : undefined}
+              title={missing ? `Modeli ${m} nuk është llogaritur ende në këtë bazë të dhënash.` : undefined}
               className={cx(
                 "flex items-center gap-2.5 border px-3 py-2.5 text-base",
                 "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2",
@@ -276,11 +277,11 @@ function ModelSwitch({ meta }: { meta: RiskMeta }) {
           );
         })}
       </div>
-      {current === "v3" && (
-        <Alert tone="warning" title="Po shihni renditjen e modelit v3, i cili është në provë">
-          Vetëm kjo listë dhe eksporti i saj CSV përdorin v3. Faqja e çdo tenderi, profilet,
-          institucionet, paneli, dosjet PDF dhe "Eksploro modelin" tregojnë ende modelin v2.
-          Rezultati v3 krahason tenderin me të gjithë tenderët dhe me nënsektorin e vet.
+      {current !== appModel && (
+        <Alert tone="warning" title="Po shihni renditjen e modelit të mëparshëm, v2">
+          Vetëm kjo listë dhe eksporti i saj CSV përdorin v2. Faqja e çdo tenderi, profilet,
+          institucionet, paneli dhe dosjet PDF tregojnë modelin v3. Rezultati v2 krahason
+          tenderin vetëm me nënsektorin e vet.
         </Alert>
       )}
     </fieldset>
