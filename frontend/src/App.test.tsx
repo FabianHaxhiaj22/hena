@@ -179,7 +179,7 @@ describe("app shell", () => {
     expect(sources).toHaveLength(3);
     const [calibration, appeals, own] = sources as [HTMLElement, HTMLElement, HTMLElement];
     expect(within(calibration).getByRole("link", { name: "CC BY-NC-SA 4.0" })).toBeInTheDocument();
-    expect(within(appeals).getByText("Komisioni i Prokurimit Publik")).toBeInTheDocument();
+    expect(within(appeals).getByText("Ankesat")).toBeInTheDocument();
     expect(within(appeals).getByRole("link", { name: "CC BY 4.0" })).toBeInTheDocument();
     expect(within(appeals).getByRole("link", { name: "publikimi 134" })).toHaveAttribute(
       "href",
