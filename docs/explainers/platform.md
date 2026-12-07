@@ -408,6 +408,44 @@ wider filter column), the leaderboards and profile tables, the chart grids and c
 Kreu and Metodologjia, and the network graph (taller) with its details panel (24rem → 28rem
 → 32rem). Below 1792 px nothing changed. Checked at 390, 1440, 1920 and 2560 px.
 
+## Quiet text and motion
+
+**Less text.** A page title is followed by at most one short line, and sections say only
+what is not already visible. Context that is worth knowing but is not a warning is a
+quiet one-line `Note`, with details in a small "i" (`InfoTip`) on hover, focus or tap.
+Info banners (`Alert tone="info"`) are small and muted; warnings and errors keep their
+weight. Vlerësimet with no labels yet shows "Ende pa vlerësime" and a button to the
+first tender to review, not a row of zeros.
+
+**Motion** helps the eye follow what changed. It never decides what is shown. The rules:
+
+- Every animation runs for 150–500 ms with an ease-out curve. Nothing bounces or spins.
+- Text is never held back. The only hidden content is a section below the fold, and it
+  rises in as it is scrolled to.
+- Everything is off with the system setting *reduce motion*, and when printing.
+
+| Where | What moves | How |
+|---|---|---|
+| Every page | Fades in with a slight rise | `.page-enter` (AppShell) |
+| Sections below the fold | Rise in on scroll; chart marks inside wait for it | `useScrollReveal`, `.rv-wait` |
+| Top-5 tenders on Kreu | Cards fade up one after another, 60 ms apart | `data-stagger` |
+| Figures | Count up from zero (from the old value when a filter changes) | `CountUp`, `StatTile` |
+| Bars and columns | Grow from their baseline | `data-reveal="x"` / `"y"` |
+| "Pse?" on the tender page | Reason bars fill one after another | `data-reveal="x"` + `.seq` |
+| Sparklines | The line draws left to right, then its dots appear | `data-reveal="line"` / `"dot"` |
+| Verdict | The level squares fill one by one | `LevelMeter animate` |
+| Hover | Cards lift, table rows highlight, links underline with a short slide | `.lift`, `tbody tr`, `.link-slide` |
+| Tender list | When the order changes, rows slide to their place and new rows fade in; the old list dims while the new one loads | `useFlip`, `.row-in`, `.busy-fade` |
+| Loading | Grey skeleton blocks with a soft shimmer, not a spinner | `PageLoader`, `SkeletonLines` |
+| Logo | The moon grows from a thin crescent to its phase, on the first load only | `Logo` (SVG `animate`) |
+| Network graph | Nodes settle in from nearer the centre, then the links fade in; hovering a node fades the rest | `.net-settle`, `.net-node` |
+
+Two loops are allowed because they only signal waiting: the skeleton shimmer (1.6 s) and
+the three breathing squares in a busy button (0.9 s).
+
+The classes are in the "Motion" block of `index.css`, and the hooks are in
+`frontend/src/lib/motion.ts`.
+
 ## Limitations (say these before someone else does)
 
 1. **Levels are relative.** Because the score is a percentile, about 10% of every
