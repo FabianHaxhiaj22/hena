@@ -91,6 +91,7 @@ export function ColumnChart({
   height = "h-44",
   scaleTop,
   tick = formatCompact,
+  format = (v: number) => formatNumber(v),
   markedLabel = "i pazakontë",
 }: {
   columns: Column[];
@@ -101,6 +102,8 @@ export function ColumnChart({
   /** A fixed top of the scale (e.g. 1 for shares, 100 for scores) instead of the data's. */
   scaleTop?: number;
   tick?: (v: number) => string;
+  /** A column's value in words, for its label. */
+  format?: (v: number) => string;
   /** Words added to a marked column's label for screen readers. */
   markedLabel?: string;
 }) {
@@ -155,7 +158,7 @@ export function ColumnChart({
                   onFocus={() => setHover(idx)}
                   onBlur={() => setHover(null)}
                   tabIndex={0}
-                  aria-label={`${c.label}: ${tick === formatCompact ? formatNumber(c.value) : tick(c.value)}${
+                  aria-label={`${c.label}: ${format(c.value)}${
                     stacked ? `, ${highlightLabel?.toLowerCase()} ${formatNumber(c.highlight ?? 0)}` : ""
                   }${c.marked ? `, ${markedLabel}` : ""}`}
                 >
@@ -185,7 +188,7 @@ export function ColumnChart({
                       </>
                     ) : (
                       <div
-                        className={cx("h-full w-full", c.marked ? "bg-risk" : c.muted ? "bg-border" : "bg-chart")}
+                        className={cx("h-full w-full", c.marked ? "bg-risk" : c.muted ? "bg-border dark:bg-chart-soft/70" : "bg-chart")}
                         data-muted={c.muted || undefined}
                         data-marked={c.marked || undefined}
                       />

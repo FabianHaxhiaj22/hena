@@ -83,7 +83,7 @@ export const METRICS: { code: MetricCode; title: string; description: string; un
 ];
 
 export const METRIC_SHORT: Record<MetricCode, string> = {
-  tenders: "tenderë",
+  tenders: "numri i tenderëve",
   single_bid_share: "një ofertues",
   avg_score: "rreziku",
   top1_share: "furnitori kryesor",
@@ -105,7 +105,7 @@ export function formatTick(unit: Unit, v: number): string {
 function gap(unit: Unit, g: number): string {
   if (unit === "share") return `${formatNumber(g * 100)} pikë përqindjeje`;
   if (unit === "score") return `${formatNumber(g)} pikë`;
-  return `${formatNumber(g)} tenderë`;
+  return formatNumber(g);
 }
 
 /** The rule in one plain sentence (the page's text); the middle words carry the tooltip. */

@@ -54,6 +54,7 @@ function MetricChart({
         height="h-36"
         scaleTop={SCALE_TOP[unit]}
         tick={(v) => formatTick(unit, v)}
+        format={(v) => fmt(v)}
         markedLabel="vit i pazakontë"
         columns={years.map((y) => {
           const usual = y.usual[code];
@@ -106,7 +107,7 @@ function Legend({ min }: { min: number }) {
   return (
     <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
       <span className="inline-flex items-center gap-1.5">
-        <span className="inline-block size-3 bg-chart" aria-hidden="true" /> Viti
+        <span className="inline-block size-3 bg-chart" aria-hidden="true" /> {min} tenderë e më shumë
       </span>
       <span className="inline-flex items-center gap-1.5">
         <span className="inline-block size-3 bg-risk" aria-hidden="true" />
@@ -116,7 +117,8 @@ function Legend({ min }: { min: number }) {
         Vit i pazakontë
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span className="inline-block size-3 bg-border" aria-hidden="true" /> Më pak se {min} tenderë
+        <span className="inline-block size-3 bg-border dark:bg-chart-soft/70" aria-hidden="true" /> Më pak se {min}{" "}
+        tenderë: nuk krahasohet
       </span>
     </p>
   );
@@ -208,7 +210,14 @@ export function Sparkline({ points, width = 112, height = 30 }: { points: SparkP
       )}
       {g.dots.map((d) =>
         d.kind === "grey" ? (
-          <circle key={`g${d.year}`} cx={d.x} cy={d.y} r={1.8} className="fill-border" data-kind="grey" />
+          <circle
+            key={`g${d.year}`}
+            cx={d.x}
+            cy={d.y}
+            r={1.8}
+            className="fill-chart-soft opacity-70"
+            data-kind="grey"
+          />
         ) : (
           <circle
             key={`j${d.year}`}
