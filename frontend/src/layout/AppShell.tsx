@@ -1,5 +1,5 @@
-import { LogOut, Menu, Moon, Sun, UserCog, Users, X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, LogOut, Menu, Moon, Sun, UserCog, Users, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { FooterNotice, Wordmark } from "../components/Brand";
 import { cx } from "../components/ui/cx";
@@ -32,7 +32,7 @@ function MastButton({
       aria-label={label}
       title={label}
       className={cx(
-        "inline-flex h-9 items-center gap-2 rounded-[3px] border border-mast-line px-2.5 text-sm font-medium text-mast-fg hover:bg-white/10 focus-visible:outline-mast-fg",
+        "inline-flex h-9 shrink-0 items-center gap-2 rounded-[3px] border border-mast-line px-2.5 text-sm font-medium whitespace-nowrap text-mast-fg hover:bg-white/10 focus-visible:outline-mast-fg",
         className,
       )}
       {...rest}
@@ -98,6 +98,101 @@ function UserMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
   );
 }
 
+/** Closes a popover on a click outside ``ref`` or on Escape, while ``open``. */
+function useDismiss(open: boolean, ref: RefObject<HTMLElement | null>, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) close();
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open, ref, close]);
+}
+
+/** One top-bar link: 15px and tight below xl, so the bar fits on one line from 1024px. */
+const topLink = (active: boolean) =>
+  cx(
+    "flex items-center border-b-[3px] px-2 pt-[3px] text-[0.9375rem] font-medium whitespace-nowrap transition-colors xl:px-3 xl:text-base",
+    active ? "border-mast-fg text-mast-fg" : "border-transparent text-mast-muted hover:text-mast-fg",
+  );
+
+function TopLink({ item, className }: { item: NavItem; className?: string }) {
+  const { to, label, short } = item;
+  return (
+    <NavLink
+      to={to}
+      end={to === "/"}
+      data-tour={`nav-${to.replace(/\//g, "") || "kreu"}`}
+      aria-label={short ? label : undefined}
+      title={short ? label : undefined}
+      className={({ isActive }) => cx(topLink(isActive), className)}
+    >
+      {short ? (
+        <>
+          <span className="2xl:hidden">{short}</span>
+          <span className="hidden 2xl:inline">{label}</span>
+        </>
+      ) : (
+        label
+      )}
+    </NavLink>
+  );
+}
+
+/** "Më shumë": the less-used pages, below 2xl. Above it they stand in the bar itself. */
+function MoreMenu({ items }: { items: NavItem[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(open, ref, close);
+  const [lastPath, setLastPath] = useState(location.pathname);
+  if (lastPath !== location.pathname) {
+    setLastPath(location.pathname);
+    setOpen(false);
+  }
+  const active = items.some((i) => location.pathname.startsWith(i.to));
+  return (
+    <div ref={ref} className="relative flex 2xl:hidden">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls="nav-more"
+        className={cx(topLink(active || open), "gap-1 focus-visible:outline-mast-fg")}
+      >
+        Më shumë
+        <ChevronDown className={cx("size-4 transition-transform", open && "rotate-180")} aria-hidden="true" />
+      </button>
+      {open && (
+        <ul id="nav-more" className="absolute top-full left-0 z-50 mt-px w-56 border border-rule bg-surface py-2 shadow-xl">
+          {items.map((i) => (
+            <li key={i.to}>
+              <NavLink
+                to={i.to}
+                className={({ isActive }) =>
+                  cx(
+                    "block border-l-4 px-4 py-2.5 text-base text-text hover:bg-surface-2",
+                    isActive ? "border-rule font-semibold" : "border-transparent",
+                  )
+                }
+              >
+                {i.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function AppShell({
   user,
   nav: navProp,
@@ -138,31 +233,17 @@ export function AppShell({
         Kalo te përmbajtja
       </a>
       <header className="sticky top-0 z-40 bg-mast text-mast-fg">
-        <div className="container-page flex h-16 items-center gap-8">
+        <div className="container-page flex h-16 items-center gap-5 xl:gap-8">
           <Link to="/" aria-label="Hëna, kreu" className="shrink-0">
             <Wordmark />
           </Link>
-          <nav aria-label="Navigimi kryesor" className="hidden h-full items-stretch gap-1 lg:flex" data-tour="nav">
-            {nav.map(({ to, label }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={to === "/"}
-                data-tour={`nav-${to.replace(/\//g, "") || "kreu"}`}
-                className={({ isActive }) =>
-                  cx(
-                    "flex items-center border-b-[3px] px-3 pt-[3px] text-base font-medium transition-colors",
-                    isActive
-                      ? "border-mast-fg text-mast-fg"
-                      : "border-transparent text-mast-muted hover:text-mast-fg",
-                  )
-                }
-              >
-                {label}
-              </NavLink>
+          <nav aria-label="Navigimi kryesor" className="hidden h-full min-w-0 items-stretch gap-0.5 lg:flex xl:gap-1" data-tour="nav">
+            {nav.map((item) => (
+              <TopLink key={item.to} item={item} className={item.more ? "hidden 2xl:flex" : undefined} />
             ))}
+            {nav.some((i) => i.more) && <MoreMenu items={nav.filter((i) => i.more)} />}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             {actions}
             <HelpButton onClick={tour.start} />
             <MastButton onClick={toggle} label={themeLabel} className="hidden sm:inline-flex">

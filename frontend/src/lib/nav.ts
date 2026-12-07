@@ -3,6 +3,10 @@ import type { User } from "./api";
 export interface NavItem {
   to: string;
   label: string;
+  /** A shorter label for the top bar below 2xl (1536px); the full label stays its name. */
+  short?: string;
+  /** Less-used pages: under "Më shumë" in the top bar below 2xl, inline above it. */
+  more?: boolean;
 }
 
 export const NAV: NavItem[] = [
@@ -10,9 +14,9 @@ export const NAV: NavItem[] = [
   { to: "/tenderet", label: "Tenderët" },
   { to: "/institucionet", label: "Institucionet" },
   { to: "/rrjeti", label: "Rrjeti" },
-  { to: "/eksploro", label: "Eksploro modelin" },
-  { to: "/metodologjia", label: "Metodologjia" },
-  { to: "/rreth-nesh", label: "Rreth nesh" },
+  { to: "/eksploro", label: "Eksploro modelin", short: "Eksploro" },
+  { to: "/metodologjia", label: "Metodologjia", more: true },
+  { to: "/rreth-nesh", label: "Rreth nesh", more: true },
 ];
 
 /** Analysts and admins also get the feedback page (labels are never shown to viewers). */

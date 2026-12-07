@@ -49,6 +49,28 @@ function renderAt(path: string) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("app shell", () => {
+  it("keeps the top bar short: the less-used pages are under Më shumë", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      "GET /api/auth/me": () => ({ status: 200, body: { ...admin, tour_seen_at: "2026-01-02T10:00:00Z" } }),
+    });
+    renderAt("/rreth-nesh");
+    const nav = await screen.findByRole("navigation", { name: "Navigimi kryesor" });
+    const more = within(nav).getByRole("button", { name: /Më shumë/ });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    await user.click(more);
+    expect(more).toHaveAttribute("aria-expanded", "true");
+    const list = document.getElementById("nav-more")!;
+    expect(within(list).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+      "/metodologjia",
+      "/rreth-nesh",
+    ]);
+    await user.keyboard("{Escape}");
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    // A short label in the bar keeps the page's full name.
+    expect(within(nav).getByRole("link", { name: "Eksploro modelin" })).toHaveAttribute("href", "/eksploro");
+  });
+
   it("sends anonymous visitors to the login page", async () => {
     mockApi({ "GET /api/auth/me": () => ({ status: 401, body: { detail: "x" } }) });
     const router = renderAt("/");
