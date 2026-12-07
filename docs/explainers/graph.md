@@ -270,6 +270,143 @@ third of all tenders carries no information. It was replaced, before any freeze,
 single probability above, which tests exactly the rule the team chose. No answer key was
 read before or after.
 
+## Rotation in graph 1.3: turn-taking of a small group
+
+Code: `backend/app/graph/turns.py`, settings `TurnTakingThresholds` in
+`backend/app/graph/config.py`, tests `backend/tests/test_graph_turns.py`. Used by
+[risk model v3](risk-model.md#risk-model-v3). Graph 1.2 stays exactly as it was: risk model
+v2 and the network page (`python -m app.graph.run`, table `network_rotation_pairs`) keep
+using it, and `GRAPH_CODE_VERSION` is still `graph-1.2`, so v2's version does not change.
+Graph 1.3 has its own version string (`ROTATION_CODE_VERSION = "graph-1.3"`), which goes
+into v3's model version.
+
+### Why a new test
+
+In the one blind evaluation of v2, graph 1.2's rotation flag fired on **11% of all
+tenders and on none of the 16 planted rotation tenders**. Two causes can be seen in the
+definition itself, without looking at any answer key:
+
+1. **"Alternation ≥ 50%" is what chance gives.** Two companies with equal win counts in
+   random order change winner about half the time. The threshold separated nothing.
+2. **Two-way cover bids counted as genuine competition.** In a rotation scheme, B covers on
+   A's turns and A covers on B's turns, so each "beats" the other. Graph 1.2 called that
+   *contested* and threw the pair out. Its own limitations section already said so
+   (limitation 6 below).
+
+### How real rotation schemes work (the design is built on this)
+
+The OECD *Guidelines for Fighting Bid Rigging in Public Procurement* (2009) and the
+detection checklists that competition authorities publish describe bid rotation like this:
+- **A small group of regular suppliers** (typically 2–5 firms) shares out the contracts of
+  **one buyer** in one market.
+- **The designated winner changes from tender to tender**, so that every member gets its
+  turn and the shares stay roughly even. That is the point of rotating: nobody wins all,
+  and no single supplier looks dominant.
+- **The others submit cover bids** that are meant to lose, so the tender looks competitive.
+  Cover bidders turn up on the group's tenders. Each member covers for the others, so the
+  covers go both ways.
+- While the scheme runs, **the group holds most of that market**. Outsiders rarely win
+  where the group bids, otherwise the scheme fails.
+
+Honest competition can look similar in parts: a few regular suppliers, frequent meetings,
+wins spread between them. What it does not produce is a winner order that changes *more
+regularly than chance*, combined with members showing up *specifically on each other's*
+tenders.
+
+### The test
+
+Per cell (one buyer × one subsector), tenders in date order. Candidate groups: 2 or 3
+companies, each with **at least 3 wins** in the cell.
+
+| Step | Question | Measure |
+|---|---|---|
+| Turns | In what order did the group win? A date on which two members won (e.g. lots) is not a turn. | sequence, `changes` |
+| Turn-taking beyond chance | If the same wins came in random order, how likely are at least this many winner changes? | `p_turns`, exact count of orders |
+| Stable small group | From the first to the last turn, of the cell's tenders on which a member bid, what share did the group win? | `group_share` ≥ 0.5 |
+| Cover bids (supporting) | On how many turns did another member bid and lose, compared with how often each member bids on tenders that outsiders won? | `p_cover` |
+| Combined | Turns and covers together (Fisher's method); covers may only lower the probability, and trying two readings costs a factor 2 | `p_group` |
+| Many groups | Multiply by the number of groups tested in the cell (Bonferroni) | `p_adjusted` ≤ 0.01 |
+
+A group is **flagged** when it is *tested* (every member ≥ 3 turns, `group_share` ≥ 0.5),
+`p_turns` ≤ 0.10 and `p_adjusted` ≤ 0.01. **Strength** is 0.5 at the threshold and 1 when
+`p_adjusted` is 100 times smaller: min(1, 0.5 + 0.25 × log10(0.01 / p_adjusted)). The flag
+covers the group's wins from its first to its last turn.
+
+**Examples** (all in the tests):
+- A, B, C take turns A B C A B C … four times, the other two cover-bid every time, and
+  outsiders win ten other tenders without the group bidding: `p_turns` = 0.032,
+  `p_cover` < 10⁻⁹, flagged at full strength. Graph 1.2 rejects the same pairs as
+  "contested".
+- A B A B A B with nothing else: one random order in ten does that. **Not flagged.**
+- A B × 6 (twelve turns), no cover bids, no outsiders: `p_turns` = 2/924 = 0.002, flagged
+  with strength 0.67. Turn-taking alone is enough when it is long.
+- The same group in blocks (A A A A B B B B C C C C) with cover bids everywhere:
+  `p_cover` is tiny, but the order is not turn-taking (`p_turns` = 1). **Not flagged**:
+  covers only support.
+
+### Why each value (domain reasons, set before any v3 or v4 result)
+
+- **3 wins each.** With 2 turns each, even a perfect A B A B is what a random order gives
+  one time in three. Turn-taking cannot be told from chance below 3.
+- **Groups of 2 or 3.** Documented rotation cartels are small. Every extra member size
+  multiplies the number of candidate groups, and so the correction, faster than it adds
+  cases.
+- **`group_share` ≥ 0.5, counted where a member bid.** A scheme holds most of the market it
+  shares out. Only tenders on which a member bid count, because a subsector is not always
+  one market: "Tjetër" mixes fuel, cleaning, food and repairs, and tenders for things the
+  group never offers say nothing about it.
+- **`p_turns` ≤ 0.10.** The order itself must lean towards rotation. Cover bids without
+  turn-taking describe a different pattern (one dominant firm with companions), which the
+  repeat-winner and shared-owner indicators cover.
+- **Cover bids judged against outsider tenders** with the rule of succession,
+  (bids + 1) / (tenders + 2). Honest regular bidders bid on many tenders, so meeting each
+  other is expected. Cover bidders turn up on the group's own tenders. With fewer than 5
+  outsider tenders there is nothing to compare with, and cover bids are not used (the
+  project's usual minimum of 5 tenders, as for repeat winners and trends).
+- **Bonferroni over the groups tested, α = 0.01 per cell.** Thousands of groups are
+  examined, so chance patterns are certain somewhere. A rotation flag names companies, so a
+  false alarm is costly. Only groups that pass the two structural gates count as tested.
+  Neither gate depends on which member won which turn, and that order is exactly what the
+  turn-order test shuffles, so leaving the other groups out of the count is valid
+  ("independent filtering", Bourgon, Gentleman & Huber, *PNAS* 2010).
+- **Strength 0.5 to 1.** A flag at the threshold is real but borderline evidence. 100
+  times stronger than needed is as strong as this test gets.
+
+### What changed during development (with the output in view, no labels)
+
+On a development dataset generated with a **public** seed (`hena-v3-dev-public-seed`; its
+answer key was never opened), the first implementation flagged **0 groups**. Only 8 of
+27,814 candidate groups passed the structural gates. Two parts of the definition were
+wrong for the data's structure, not for its labels:
+1. `group_share` was measured against *all* of the buyer's tenders in the cell. In the
+   catch-all "Tjetër" cells no single product group can hold half. It is now measured on
+   the tenders where a member bid (reason above).
+2. The Bonferroni factor counted every candidate group, up to 11,480 in one cell, including
+   groups that could never pass. It now counts the groups that pass the order-independent
+   gates (independent filtering, above).
+
+After these two changes, 2,315 groups are tested on the development data and **none is
+flagged** (graph 1.2 flags 6% of the same tenders). No threshold was changed after that.
+The design was frozen before the v4 test set existed.
+
+### Graph 1.3 limitations
+
+1. **Specialised suppliers can alternate honestly.** If a buyer orders product X from A in
+   spring and product Y from B in autumn, A B A B is a purchasing calendar, not a cartel.
+   Cover bids help (specialists don't bid on each other's products), but they only support.
+2. **Block rotation is missed.** A cartel that gives each member a whole year (A A A B B B)
+   does not alternate tender by tender, and this test looks for that.
+3. **Small schemes stay invisible.** A rotation of 3 + 3 tenders is a 1-in-10 pattern, and
+   no honest statistic can call it strong. The test is built to stay quiet there.
+4. **Bonferroni is conservative** for overlapping groups (a trio and its pairs are not
+   independent tests), so the test misses some real patterns in large cells, by design.
+5. **No bid prices.** Cover bids are usually priced to lose (well above the winner), and
+   the winning bid stays close to the estimate. Bids have prices in the data, but this
+   test does not use them yet. That is the natural next step.
+6. **The p-values assume an exchangeable order of wins.** Seasonal purchasing or contract
+   periods break that assumption. They mostly produce *fewer* changes than chance, which
+   makes the test conservative rather than wrong.
+
 ## How blind is this?
 
 - The benchmark answer key was **not read**. No graph result was compared with it.

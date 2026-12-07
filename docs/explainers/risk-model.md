@@ -329,6 +329,160 @@ test set.
 6. **Same generator, same designers.** v3 has new positions but the same anomaly types,
    and the person who chose v2's indicators knew which types are planted.
 
+## Risk model v3
+
+Code: `backend/app/risk/v3/` (config, indicators, score) and `backend/app/graph/turns.py`
+(graph 1.3). Run it with
+`docker compose exec backend python -m app.risk.run --model v3 [--export …]`. Tests:
+`backend/tests/test_risk_v3.py`, `backend/tests/test_graph_turns.py`.
+
+v3 is a **new version next to v1 and v2**. v1 (`backend/app/risk/*.py`) and v2
+(`backend/app/risk/v2/`) are unchanged and still give their frozen outputs (see
+[How v3 is evaluated](#how-v3-is-evaluated)). v3's scores are stored next to v2's. **The app
+still shows v2 everywhere**, except that the tender search can switch to v3
+([below](#v3-in-the-app)).
+
+### What changed, and why
+
+The blind evaluation of v2 on the v3 test set showed three weaknesses. v3 changes exactly
+those three things and keeps everything else from v2: the ten other indicators with
+their thresholds and weights, the Isolation Forest at 10%, and the SHAP reasons.
+
+**1. Bid rotation: graph 1.3 instead of graph 1.2.**
+- *The weakness:* the rotation indicator fired on 11% of all tenders and on none of the
+  16 planted rotations.
+- *The change:* a new test of a **small group taking turns at one buyer**: turns beyond
+  chance, the group's share of its market, cover bids as supporting evidence, and a 1%
+  error rate per buyer market after correcting for every group tested. It is built on how
+  real rotation cartels work. Full design and reasons:
+  [graph explainer, Rotation in graph 1.3](graph.md#rotation-in-graph-13-turn-taking-of-a-small-group).
+- *Weight:* 0.50 at full strength (v2: 0.40), the same as the strongest v2 indicator.
+  Graph 1.3 only fires when the pattern survives that strict test, and bid rotation is a
+  cartel offence in its own right (the first form of bid rigging the OECD guidelines
+  list). At the threshold (strength 0.5) it adds 0.25, less than one full v1 red flag.
+
+**2. The score combines the overall risk level with the comparison inside the subsector.**
+- *The weakness:* ranking only within the subsector cost accuracy. The rule component
+  alone reached AUC 0.94, the final score 0.89.
+- *Why that happens:* the tender list, the CSV export and every analyst read **one list
+  across all subsectors**. A percentile within the subsector puts the best tender of a
+  small, quiet subsector at 100 even when its evidence is weak, above a Tjetër tender with
+  far more evidence that only ranks 97th in its crowded subsector. Percentiles from
+  different subsectors are put in one list as if they meant the same thing, and they
+  don't.
+- *Why not drop the subsector view:* markets differ. Single bidding is normal in a
+  specialised equipment market with three suppliers, and rare in office supplies. The
+  subsector rank says how *unusual* the evidence is *in its market*, which is what v1 and
+  v2 were built for and is worth keeping.
+- *The change:* score = percentile, among all tenders, of
+  ½ × (rank of raw among all tenders) + ½ × (rank of raw within the subsector). Both views
+  count, and the final score is again a percentile, so **90 still means "the top 10%"**,
+  now of the whole list.
+- *Why equal halves:* there are no labels to say which view matters more. Equal weights
+  are the standard, robust choice for combining standardised measures without a criterion
+  to fit (Dawes 1979, *The robust beauty of improper linear models*; Wainer 1976).
+
+**3. Strong combinations of independent indicators count more.**
+- *The weakness:* the top of the list got worse (precision@50 58%, v1 68%).
+- *The domain reason:* each red flag on its own has common innocent explanations. A single
+  bid is normal in a niche market, a bid at the ceiling follows from it, and a buyer can
+  have a favourite supplier for good reasons. A scheme to steer a contract usually needs
+  **several manipulations at once**: restrict competition, *and* keep the price up, *and*
+  favour the same supplier. Honest explanations for different mechanisms are unrelated,
+  so seeing evidence from **two different mechanisms** in one tender is more telling than
+  the sum of the parts. The research composite indices count flags across mechanisms for
+  the same reason (Fazekas, Tóth & King 2016, *An objective corruption risk index using
+  public procurement data*).
+- *What was wrong in v2:* the noisy-OR treats all eleven indicators alike. Two flags of
+  the **same** mechanism (single bidder and bid at the ceiling: v2's own limitations say
+  they go together) count as much as two flags of **different** mechanisms.
+- *The change:* indicators are grouped into **families** (below). Inside a family they add
+  up as in v2. **Every family after the strongest counts double.** Context about the buyer
+  never counts as corroboration.
+
+### The families
+
+| Family | Indicators | Why together |
+|---|---|---|
+| competition | single bidder, bid ≥ 98% of the ceiling, short deadline, non-open procedure | Ways to keep bidders out, and their result: one bid, no price pressure |
+| splitting | split purchase | Manipulating the size of the procedure |
+| supplier | repeat winner | A buyer–supplier relationship over many tenders |
+| collusion | bid rotation, shared-owner co-bidding | Bidders that are not independent of each other |
+| appeal | upheld appeal, same winner | An official finding about this tender that did not change the award |
+| context *(never corroborates)* | upheld appeal at the institution last year, buyer concentration | About the buyer, shared by all its tenders, so not a second line of evidence about *this* tender |
+
+### How the score is put together
+
+1. **Indicators** exactly as in v2, except bid rotation (graph 1.3). Each has a strength
+   from 0 to 1 and a weight.
+2. **Evidence per indicator** L = −ln(1 − weight × strength), v2's additive form.
+   **Per family**, add them up (that is v2's noisy-OR inside the family).
+3. **Corroboration.** Take the tender-level families with evidence, strongest first:
+   S = L_context + L₁ + 2 × (L₂ + L₃ + …).
+4. **Rule component** = 1 − exp(−S). With one family only, this is exactly v2's rule
+   component.
+5. **raw** = 0.90 × rule + 0.10 × anomaly (Isolation Forest, as in v2).
+6. **Score** = percentile among all tenders of ½ × overall rank + ½ × subsector rank of raw.
+7. **Reasons** split raw exactly, as in v2: each indicator gets its share of S (counted
+   double when its family corroborates), and the forest's part goes to the SHAP features.
+   Every reason now also names its family.
+
+**Worked examples** (rule component; v2 in brackets):
+
+| Tender | v3 | v2 |
+|---|---:|---:|
+| single bidder + bid at the ceiling (one family) | 0.475 | (0.475) |
+| single bidder + bid at the ceiling + short deadline (one family) | 0.580 | (0.580) |
+| repeat winner at full strength, nothing else | 0.500 | (0.500) |
+| single bidder + split purchase (two families) | **0.682** | (0.545) |
+| single bidder + bid at the ceiling + repeat winner 4 of 8 (two families) | **0.805** | (0.680) |
+| split purchase + institution appeal last year (context doesn't corroborate) | 0.480 | (0.480) |
+
+**The rule "every further family counts double"** has a concrete meaning: **any two
+full-strength yes/no red flags from different tender-level families outrank the strongest
+single indicator at full strength** (repeat winner, 0.50). A test checks every such pair.
+The factor 2 itself cannot be estimated without labelled cases, so it is the simplest
+round value that has this meaning.
+
+### Design choices and where they come from
+
+- **The brief** named the three fixes above. They came from the per-type aggregate
+  findings in `docs/benchmark/` (the reports of v1 and v2). Nothing else from those reports
+  was used, and no answer key was opened.
+- **Every value** in `backend/app/risk/v3/config.py` and `TurnTakingThresholds` has its
+  domain reason written next to it. None was tuned against the v3 test set or any answer
+  key.
+- **Deliberately not changed:** the ten other indicators, their thresholds and weights,
+  the forest's features, settings and 10% weight, and the reasons format. Fewer changes
+  make the comparison with v2 easier to read.
+
+**What was looked at during development.** No answer key, and no v3 output on the v3 test
+set before the freeze. Two things were looked at:
+- **A development dataset with a public seed** (`hena-v3-dev-public-seed`, answer key
+  never opened), to see whether graph 1.3 runs and how often it fires. The first version
+  fired on nothing, and two definition errors were fixed (graph explainer:
+  [What changed during development](graph.md#what-changed-during-development-with-the-output-in-view-no-labels)).
+  After that it still fires on **none** of the development tenders, and nothing was
+  changed.
+- **On the same data:** 307 tenders had evidence from two tender-level families and 28 from
+  three, out of 4,422.
+
+### How v3 is evaluated
+
+The order is fixed, and the git history shows it:
+1. **Freeze v3** (`benchmark/freeze_v3.json`): model version, configuration, code commit,
+   scores hash. Committed.
+2. **Only then generate v4** with a new secret seed (`HENA_SYNTH_SEED_V4`, only in `.env`).
+3. **Run v1, v2 and v3 on v4** in a separate database, and freeze all three outputs before
+   the key is read. `freeze.py --expect-model` refuses unless each model's version and
+   configuration equal its earlier freeze (`freeze.json`, `freeze_v2.json`,
+   `freeze_v3.json`).
+4. **Evaluate once**, all three side by side. Fake competition stays in its own section.
+
+**v1 and v2 still reproduce their frozen outputs.** Before the freeze, v1 and v2 were run
+again on the v3 test set in a fresh database. `benchmark/reproduce.py` checks that every
+tender's score and components equal the frozen exports.
+
 ## What-if exploration ("Eksploro modelin")
 
 Page `/eksploro`. Code: `backend/app/whatif/engine.py`, `backend/app/routers/whatif.py`,
