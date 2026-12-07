@@ -16,7 +16,7 @@ export function RiskOverviewCard({
 }: {
   risk: RiskOverview;
   title: string;
-  description: string;
+  description?: string;
   /** Search filter of these tenders, e.g. { company: 12 }: each indicator links to it. */
   filter: Record<string, number>;
 }) {

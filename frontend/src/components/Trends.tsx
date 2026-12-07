@@ -138,7 +138,6 @@ export function TrendSection({ institutionId }: { institutionId: number }) {
       <SectionHead
         id="si-ka-ndryshuar"
         title="Si ka ndryshuar"
-        description="Katër tregues për çdo vit, krahasuar me vitet e mëparshme të këtij institucioni."
         as="h3"
         thin
       />

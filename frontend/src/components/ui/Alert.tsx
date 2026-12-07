@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
 import type { ReactNode } from "react";
+import { Term } from "../Term";
 import { cx } from "./cx";
 
 type Tone = "info" | "success" | "warning" | "danger";
@@ -53,5 +54,34 @@ export function EmptyState({
       <p className="text-lg font-bold text-text">{title}</p>
       {children && <div className="max-w-md font-serif text-base text-muted">{children}</div>}
     </div>
+  );
+}
+
+/** A small "i": the details of a note or a label, on hover, focus or tap. */
+export function InfoTip({ text, label = "Më shumë" }: { text: ReactNode; label?: string }) {
+  return (
+    <Term t={label} text={text} label={label} plain>
+      <Info className="size-4" aria-hidden="true" />
+    </Term>
+  );
+}
+
+/**
+ * A quiet one-line note, for context that is worth knowing but is not a warning. Details
+ * go in the optional tooltip, so the page stays calm.
+ */
+export function Note({ children, tip, className }: { children: ReactNode; tip?: ReactNode; className?: string }) {
+  return (
+    <p role="note" className={cx("flex items-start gap-1.5 text-sm text-muted", className)}>
+      <span className="min-w-0">
+        {children}
+        {tip && (
+          <>
+            {" "}
+            <InfoTip text={tip} />
+          </>
+        )}
+      </span>
+    </p>
   );
 }

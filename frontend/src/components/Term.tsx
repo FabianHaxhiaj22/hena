@@ -6,7 +6,21 @@ import { GLOSSARY } from "../lib/glossary";
  * A technical term with its plain meaning on hover, focus or tap. The tooltip is placed
  * in the viewport (never off-screen on a phone) and announced with aria-describedby.
  */
-export function Term({ t, text: given, children }: { t: string; text?: string; children?: ReactNode }) {
+export function Term({
+  t,
+  text: given,
+  children,
+  label,
+  plain = false,
+}: {
+  t: string;
+  text?: ReactNode;
+  children?: ReactNode;
+  /** Accessible name when the trigger is an icon. */
+  label?: string;
+  /** No dotted underline (for an icon trigger such as InfoTip). */
+  plain?: boolean;
+}) {
   const text = given ?? GLOSSARY[t] ?? t;
   const id = useId();
   const ref = useRef<HTMLButtonElement>(null);
@@ -41,7 +55,12 @@ export function Term({ t, text: given, children }: { t: string; text?: string; c
       <button
         ref={ref}
         type="button"
-        className="cursor-help border-b border-dotted border-current font-[inherit] text-[inherit] leading-[inherit] tracking-[inherit] [text-transform:inherit]"
+        className={
+          plain
+            ? "inline-flex cursor-help items-center align-[-0.15em] text-muted hover:text-text"
+            : "cursor-help border-b border-dotted border-current font-[inherit] text-[inherit] leading-[inherit] tracking-[inherit] [text-transform:inherit]"
+        }
+        aria-label={label}
         aria-describedby={pos ? id : undefined}
         onMouseEnter={show}
         onMouseLeave={hide}

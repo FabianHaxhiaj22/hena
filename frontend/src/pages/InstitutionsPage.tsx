@@ -6,7 +6,7 @@ import { RiskOverviewCard, RotationGroupList, RotationList, SectionCard, YearCha
 import { TenderTable } from "../components/TenderTable";
 import { Term } from "../components/Term";
 import { Sparkline, TrendSection } from "../components/Trends";
-import { Alert } from "../components/ui/Alert";
+import { Alert, Note } from "../components/ui/Alert";
 import { PageHeader } from "../components/ui/Card";
 import { cx } from "../components/ui/cx";
 import { Select } from "../components/ui/Field";
@@ -68,10 +68,7 @@ export function InstitutionsPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Institucionet">
-        Blerësit, të renditur sipas rrezikut mesatar të tenderëve të tyre. Klikoni një kolonë për të renditur
-        sipas saj.
-      </PageHeader>
+      <PageHeader title="Institucionet">Blerësit, sipas rrezikut mesatar të tenderëve të tyre.</PageHeader>
 
       <div className="flex flex-wrap items-center gap-3 border-t-[3px] border-rule pt-4 text-base">
         <label htmlFor="inst-min" className="font-semibold">
@@ -116,12 +113,11 @@ export function InstitutionsPage() {
 
       {rising && q.data && (
         <p className="max-w-measure text-sm text-muted" data-testid="rising-note">
-          Vetëm institucionet me një vit të{" "}
+          Vetëm me një vit të{" "}
           <Term t="vit i pazakontë" text={ruleDetail(q.data.rule)}>
             pazakontë
           </Term>{" "}
-          që nga {q.data.recent_from ?? "—"}: një tregues (rreziku, një ofertues, furnitori kryesor ose numri i
-          tenderëve) doli qartë mbi nivelin e zakonshëm të vetë institucionit.
+          që nga {q.data.recent_from ?? "—"}.
         </p>
       )}
       {q.isError && <Alert tone="danger">{q.error.message}</Alert>}
@@ -211,11 +207,11 @@ export function InstitutionsPage() {
           </ol>
         ))
       )}
-      <p className="max-w-measure text-sm text-muted">
-        Rreziku mesatar: rezultati është renditje brenda nënsektorit, prandaj mesatarja e të gjithëve është rreth 50.
-        Institucionet me pak tenderë kanë mesatare të paqëndrueshme. Vija e vogël: rreziku mesatar për çdo vit
-        (vija me pika = 50); pikat gri janë vite me pak tenderë, pikat e kuqe vite të pazakonta.
-      </p>
+      <Note
+        tip="Rezultati është renditje, prandaj mesatarja e të gjithë tenderëve është rreth 50. Me pak tenderë mesatarja është e paqëndrueshme. Vija me pika = 50; pikat gri janë vite me pak tenderë, pikat e kuqe vite të pazakonta."
+      >
+        Vija e vogël: rreziku mesatar për çdo vit.
+      </Note>
     </div>
   );
 }
@@ -292,10 +288,9 @@ export function InstitutionDetailPage() {
         <RiskOverviewCard
           risk={i.risk}
           title="Rreziku i tenderëve"
-          description="Nivelet dhe sinjalet e tenderëve të këtij institucioni."
           filter={{ institution: i.id }}
         />
-        <SectionCard title="Tenderët sipas vitit" description="Sa tenderë shpalli çdo vit.">
+        <SectionCard title="Tenderët sipas vitit">
           <YearChart rows={i.by_year} noun="Tenderë" />
         </SectionCard>
       </div>

@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Download, Search, X } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { TenderTable } from "../components/TenderTable";
-import { Alert, EmptyState } from "../components/ui/Alert";
+import { Alert, EmptyState, InfoTip, Note } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
 import { PageHeader } from "../components/ui/Card";
 import { cx } from "../components/ui/cx";
@@ -202,9 +202,8 @@ function Filters({ meta }: { meta: RiskMeta }) {
       />
 
       <div className="space-y-3">
-        <p className="border-t border-border pt-3 text-sm text-muted">
-          <strong className="text-text">Sinjalet.</strong> Shfaqen vetëm tenderët ku janë ndezur{" "}
-          <strong className="text-text">të gjithë</strong> sinjalet e zgjedhur.
+        <p className="flex items-center gap-1.5 border-t border-border pt-3 text-sm font-bold">
+          Sinjalet <InfoTip text="Shfaqen vetëm tenderët ku janë ndezur të gjithë sinjalet e zgjedhur." />
         </p>
         {groups.map((g) => (
           <CheckGroup
@@ -242,22 +241,24 @@ function ModelSwitch({ meta }: { meta: RiskMeta }) {
     setSp(next);
   };
   return (
-    <fieldset className="space-y-2">
-      <legend className="mb-1 text-sm font-bold">Modeli i rrezikut që rendit listën</legend>
-      <div className="grid max-w-xl gap-2 sm:grid-cols-2">
-        {(Object.keys(MODEL_TEXT) as ModelCode[]).map((m) => {
+    <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <legend className="sr-only">Modeli i rrezikut që rendit listën</legend>
+      <span className="text-sm font-semibold text-muted" aria-hidden="true">
+        Modeli
+      </span>
+      <div className="inline-flex border border-rule">
+        {(Object.keys(MODEL_TEXT) as ModelCode[]).map((m, k) => {
           const missing = m !== appModel && !available.get(m);
           return (
             <label
               key={m}
-              title={missing ? `Modeli ${m} nuk është llogaritur ende në këtë bazë të dhënash.` : undefined}
+              title={missing ? `Modeli ${m} nuk është llogaritur ende në këtë bazë të dhënash.` : MODEL_TEXT[m].note}
               className={cx(
-                "flex items-center gap-2.5 border px-3 py-2.5 text-base",
+                "relative flex h-9 items-center px-3 text-sm transition-colors duration-200",
                 "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2",
-                missing ? "cursor-not-allowed opacity-60" : "cursor-pointer",
-                current === m
-                  ? "border-rule bg-primary text-primary-fg"
-                  : "border-border bg-surface hover:bg-surface-2",
+                k > 0 && "border-l border-rule",
+                missing ? "cursor-not-allowed opacity-50" : "cursor-pointer",
+                current === m ? "bg-primary text-primary-fg" : "bg-surface hover:bg-surface-2",
               )}
             >
               <input
@@ -267,22 +268,20 @@ function ModelSwitch({ meta }: { meta: RiskMeta }) {
                 checked={current === m}
                 disabled={missing}
                 onChange={() => choose(m)}
-                className="size-4 accent-current"
+                aria-label={`Modeli ${MODEL_TEXT[m].name} · ${MODEL_TEXT[m].note}`}
+                className="sr-only"
               />
-              <span>
-                <span className="font-bold">Modeli {MODEL_TEXT[m].name}</span>{" "}
-                <span className={current === m ? "" : "text-muted"}>· {MODEL_TEXT[m].note}</span>
+              <span className="font-bold" aria-hidden="true">
+                Modeli {MODEL_TEXT[m].name}
               </span>
             </label>
           );
         })}
       </div>
       {current !== appModel && (
-        <Alert tone="warning" title="Po shihni renditjen e modelit të mëparshëm, v2">
-          Vetëm kjo listë dhe eksporti i saj CSV përdorin v2. Faqja e çdo tenderi, profilet,
-          institucionet, paneli dhe dosjet PDF tregojnë modelin v3. Rezultati v2 krahason
-          tenderin vetëm me nënsektorin e vet.
-        </Alert>
+        <Note tip="Vetëm kjo listë dhe eksporti CSV përdorin v2. Faqet e tjera tregojnë v3. Rezultati v2 e krahason tenderin vetëm me nënsektorin e vet.">
+          Renditja e modelit të mëparshëm, v2.
+        </Note>
       )}
     </fieldset>
   );
@@ -348,11 +347,7 @@ export function TendersPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Tenderët">
-        Më të rrezikshmit së pari. Filtrat ruhen në adresë, ndaj një kërkim mund të ndahet si lidhje.
-      </PageHeader>
-
-      <ModelSwitch meta={meta.data} />
+      <PageHeader title="Tenderët" action={<ModelSwitch meta={meta.data} />} />
 
       <div className="grid gap-8 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-12 3xl:grid-cols-[21rem_minmax(0,1fr)] 3xl:gap-16">
         <aside>
@@ -455,10 +450,9 @@ export function TendersPage() {
             )}
           </div>
 
-          <p className="text-sm text-muted">
-            Eksporti CSV ka të gjithë tenderët e filtruar dhe një shënim: të dhëna sintetike, sipas
-            statistikave të Veljanov &amp; Fazekas (2026), licenca CC BY-NC-SA 4.0. {meta.data.disclaimer}
-          </p>
+          <Note tip="Të dhëna sintetike, sipas statistikave të Veljanov & Fazekas (2026), licenca CC BY-NC-SA 4.0.">
+            Eksporti CSV përfshin të gjithë tenderët e filtruar dhe shënimin e licencës.
+          </Note>
         </section>
       </div>
     </div>
