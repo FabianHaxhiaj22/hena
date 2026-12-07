@@ -45,6 +45,11 @@ A three-person university AI course project, built in four phases with a review 
   from the tender's facts only, with a guard that rejects any number or name not in those facts.
 - **Company and institution profiles**: wins, risk mix, most frequent flags, wins per year,
   supplier concentration (HHI) and a leaderboard of institutions.
+- **Institution trends** (*Si ka ndryshuar*): yearly tenders, single-bid share, average
+  risk and top supplier's share, with a year marked when a metric jumps clearly above the
+  institution's own earlier years (years with few tenders are greyed and never marked). The
+  leaderboard shows a sparkline of average risk per year and can keep only institutions
+  with a recent jump ([explainer](docs/explainers/platform.md#institution-trends-si-ka-ndryshuar)).
 - **Company network**: who wins from whom, with communities, possible bid rotation and
   companies with a shared owner. Zoom, pan, full screen.
 - **Visual methodology page**: the pipeline, an interactive example, benchmark charts.

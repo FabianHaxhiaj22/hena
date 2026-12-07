@@ -24,8 +24,8 @@ sinjale rreziku, jo provë korrupsioni.*
 | Tenderët | `/tenderet` | Search with filters, sorted by the v2 score, 25 per page, CSV export |
 | Tenderi | `/tenderet/:id` | Level and score, SHAP reasons, the 11 indicators with evidence, "Ma shpjego", network signals, document analysis (Gemini and rules), subsector (rules and classifier), bids, appeals |
 | Kompania | `/kompanite/:id` | Wins, win rate, value, buyers, wins per year, sister companies, rotation pairs, risk of its won tenders |
-| Institucionet | `/institucionet` | Leaderboard: average risk, share of high-risk tenders, single-bid share, HHI, top supplier's share |
-| Institucioni | `/institucionet/:id` | Rank, risk overview, tenders per year, top suppliers, rotation pairs, KPP appeals |
+| Institucionet | `/institucionet` | Leaderboard: average risk, share of high-risk tenders, single-bid share, HHI, top supplier's share, a sparkline of average risk per year, the filter *Me rritje të dukshme* ([trends](#institution-trends-si-ka-ndryshuar)) |
+| Institucioni | `/institucionet/:id` | Rank, risk overview, tenders per year, *Si ka ndryshuar* (four yearly charts with unusual years marked), top suppliers, rotation pairs, KPP appeals |
 | Rrjeti | `/rrjeti?nyje=c:12` | The existing network page. The selected node is now in the URL, and the side panel links to the profile pages |
 | Vlerësimet | `/vleresimet` | Analysts and admins only: labels on tenders, how they compare with the model, Cohen's kappa, *Shqyrto më pas* (Phase 4c, [feedback.md](feedback.md)) |
 | Metodologjia | `/metodologjia` | Synthetic data, risk model v2 and its weights, levels, benchmarks, graph, LLM and its fallback, sources |
@@ -265,6 +265,123 @@ unnoticed. A second test stores a label with a note and checks it never reaches 
 For the LLM, the dossier never asks it anything. It only reuses text that already passed
 the grounding check, checks it again, and otherwise prints the fixed template. The "risk
 signal, not proof" sentence is printed by the code on every page.
+
+## Institution trends (Si ka ndryshuar)
+
+**What it is.** Each institution's page has a section *Si ka ndryshuar* ("how it has
+changed") with four yearly charts:
+- number of tenders
+- single-bid share
+- average risk score
+- top supplier's share
+
+A year is marked (red column, ▲) when a metric is clearly above the institution's **own**
+usual level. The page says this in one plain sentence. The exact rule is in a tooltip on
+the words *i pazakontë*. On the *Institucionet* leaderboard, each institution has a small
+line of its average risk per year. The filter *Me rritje të dukshme* keeps the
+institutions with a marked year in the last three years of the data.
+
+### The rule
+
+Code: `backend/app/explore/trends.py` (`mark`). For each institution, year and metric:
+
+1. **The year needs at least 5 tenders.** Smaller years are drawn grey, not hidden, with
+   "Pak tenderë: nuk krahasohet" in the tooltip and the table view. They are never
+   marked, and they are left out of every baseline.
+2. **The baseline is the institution's earlier years**, only those with at least 5
+   tenders. There must be at least 3 of them, or the year isn't judged.
+3. **Marked when the value is above `mean + max(2 × sd, floor)`**, using the sample
+   standard deviation of the baseline. The floor is +5 tenders, +10 points of risk, or
+   +10 percentage points for the two shares. Without it, a flat history (sd ≈ 0) would
+   mark a change of one tender.
+
+Why only earlier years: a year's mark never depends on what came after it. A new year of
+data adds new marks but never changes an old one. Why the institution's own history:
+hospitals differ a lot in size and in what they buy. A regional hospital with 25%
+single-bid tenders every year is not news; one that goes from 10% to 60% is.
+
+**The metrics.** Tenders are counted by `announced_on`. The single-bid share and the
+average score are the same numbers as the profile's "tenders per year" (a test checks
+this). The top supplier's share is the company graph's own definition (share of the value
+won, by winning bid; by count if no values), applied to one year. The biggest supplier
+can be a different company each year. A test checks that all years pooled give exactly
+the graph's stored `top1_share`.
+
+**Read-only.** Everything is computed on request from the tenders, the stored v2 scores
+and the winning bids: two grouped queries for all institutions, then the rule in Python.
+Nothing is stored. `app/risk/`, `app/graph/`, `benchmark/` and the data are untouched.
+No answer key is read.
+
+### On the dev data
+
+108 institutions over 2013–2025. Of 844 institution-years, 620 have fewer than 5 tenders,
+so most years of small institutions are grey. 536 metric-years could be judged; 40 were
+marked (7.5%) at 14 institutions. 8 institutions have a marked year in 2023–2025, so the
+filter keeps 8 of the 66 on the default leaderboard (≥ 10 tenders).
+
+### Tests
+
+- `backend/tests/test_trends.py` (15 tests):
+  - the rule on hand-made series: a clear jump is marked; the floor stops a flat history
+    from marking a small change; exactly at the threshold is not marked; it needs 3
+    earlier years; small years are never marked and never in a baseline; later years
+    don't change an earlier mark; each metric has its own floor
+  - the top supplier's tie-breaking, and the recent window
+  - on a generated dataset (public seed) plus one hand-made institution with a known
+    jump: the yearly numbers equal an independent count from the database and the
+    profile's "by year"; all years pooled give the graph's stored top supplier share;
+    the leaderboard's line equals the institution page; the filter keeps exactly the
+    institutions with a recent mark and combines with the minimum tenders; login
+    required; nothing written
+- `frontend/src/lib/trends.test.ts`: the sentence, the tooltip built from the backend's
+  constants, formats, the sparkline's breaks at small years, its fixed 0–100 scale and its
+  words for screen readers.
+- `frontend/src/pages/InstitutionsPage.test.tsx`: the four charts, a small year greyed
+  and not marked even with a higher value, only the metric that jumped is marked, the
+  tooltip, the table view's usual level and threshold, the sparkline and the "▲ 2025: …"
+  note, and the filter in the URL (`?rritje=1` → `jump=true`).
+
+Browser check: the leaderboard (with and without the filter) and two institution pages,
+light and dark, at 1400 px and 390 px, with the test account. No console errors, failed
+requests or horizontal scroll.
+
+### Limitations of the trends
+
+- **Some marks are chance.** With normal year-to-year noise, a value lands above
+  `mean + 2 sd` of 3 earlier years about 1 time in 9, and of 10 earlier years about 1 in
+  20. With four metrics and up to 13 years, an institution will sometimes be marked for
+  nothing. The floor lowers this; it doesn't remove it. A mark is a reason to look.
+- **Small years are noisy even at 5 tenders.** With 5 tenders, a share moves in steps of
+  20 points, and the top supplier holds at least 20% by construction. That's why there's
+  a floor and a minimum, but a 5-tender year is still a thin basis.
+- **Only rises are marked.** A sudden drop in tenders or competition isn't flagged.
+- **The average score mixes subsectors**, like the leaderboard (limitation 2 below). A
+  year that buys a different mix of things can move it.
+- **Early years have no baseline.** The first three years with enough tenders can't be
+  judged, so an institution that was unusual from the start looks "usual".
+
+### Two questions a professor will likely ask
+
+**1. "Why compare an institution with its own past, and why 2 standard deviations?"**
+Institutions aren't alike. A big regional hospital and a small health centre have
+different sizes, suppliers and markets, so one national threshold would always mark the
+same institutions. The question here is "did this buyer change?", so the baseline is its
+own earlier years. Mean + 2 sd is the usual control-chart rule of thumb: for normal noise
+about 2–3% of years would cross it if the mean and sd were known. Ours are estimated from
+few years, so the real rate is higher (about 1 in 9 with 3 earlier years), and we say so.
+The minimum of 5 tenders and the floor exist because a standard deviation from three tiny
+years means little. The numbers are display choices, not tuned on any answer key, and
+they live in one file.
+
+**2. "Isn't marking a jump with many metrics and years just multiple testing?"**
+Yes, and we don't hide it. Four metrics over up to 13 years is dozens of checks per
+institution, so some marks are chance. On the dev data 7.5% of checks were marked, within the
+range chance alone could give with short baselines. So a mark is shown as "arsye për të
+parë më nga afër, jo provë", like every risk signal in Hëna, and it never changes a score.
+What makes it useful is what comes next: the analyst opens that year's tenders and reads
+the evidence. Correcting for multiple tests (e.g. Bonferroni) would mark almost nothing
+with 3–10 points per series. A model of all institutions together (a hierarchical model)
+would be the next step with real data.
 
 ## Limitations (say these before someone else does)
 
