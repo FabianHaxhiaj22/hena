@@ -191,7 +191,7 @@ export function useDebounced<T>(value: T, ms: number): T {
  * rank (left) to its new rank (right). Ranks past N sit on one "> N" row, a little below #N.
  */
 export function slopeY(rank: number, topN: number, height: number, pad = 10): number {
-  const row = Math.min(rank, topN + 4);
+  const row = rank > topN ? topN + 4 : rank;
   const usable = height - 2 * pad;
   return pad + ((row - 1) / (topN + 3)) * usable;
 }
