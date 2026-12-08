@@ -95,7 +95,7 @@ services:
       retries: 10
 
   grafana:
-    image: grafana/grafana:13.2.7
+    image: grafana/grafana:13.2.8
     environment:
       # Admin login from .env (applied when Grafana's database is first created).
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
@@ -140,7 +140,7 @@ services:
     # No ports: scraped by Prometheus on the Docker network (postgres-exporter:9187).
 
   blackbox-exporter:
-    image: prom/blackbox-exporter:v0.29.1
+    image: prom/blackbox-exporter:v0.30.0
     command:
       - --config.file=/etc/blackbox/blackbox.yml
     volumes:
