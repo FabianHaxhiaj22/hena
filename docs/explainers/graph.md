@@ -20,8 +20,10 @@ their own tables. They **do not change the v1 risk score**. Risk model v2 uses t
 them as inputs (bid rotation, shared-owner co-bidding, buyer concentration), recomputed
 with this same code ([risk-model explainer](risk-model.md#risk-model-v2)). Risk model v3
 uses a redesigned rotation test, **graph 1.3**: a small group taking turns at one buyer
-([below](#rotation-in-graph-13-turn-taking-of-a-small-group)). The network page still
-shows graph 1.2's rotation pairs. Like everything in Hëna, a signal is a *tregues rreziku*, not proof
+([below](#rotation-in-graph-13-turn-taking-of-a-small-group)). With v3 as the app's
+model, the network page shows graph 1.3's groups, read back from v3's stored flags; graph
+1.2's pairs are shown only when the app runs on v2
+([risk-model explainer](risk-model.md#v3-in-the-app)). Like everything in Hëna, a signal is a *tregues rreziku*, not proof
 (*Rezultati tregon sinjale rreziku, jo provë korrupsioni*).
 
 ## How it works, step by step
@@ -131,7 +133,8 @@ All endpoints need a login. They read the latest run.
 | `GET /api/network/graph` | nodes (with community and position), edges (wins, value), `owner_edges` (sister companies), communities |
 | `GET /api/network/companies/{id}` | company signals, top buyers, rotation pairs, `shared_owner_with` (sister companies and the tenders where both bid) |
 | `GET /api/network/institutions/{id}` | concentration, top suppliers, flagged rotation pairs |
-| `GET /api/network/rotation?flagged_only=true` | rotation pairs: flagged first, then nearest misses |
+| `GET /api/network/rotation?flagged_only=true` | graph 1.2's rotation pairs (v2): flagged first, then nearest misses |
+| `GET /api/network/rotation-groups` | graph 1.3's turn-taking groups (v3, the app's model), from v3's stored flags |
 | `GET /api/network/concentration` | most concentrated institutions (≥ 5 tenders), by HHI |
 | `GET /api/network/tenders/{id}` | the network signals of one tender |
 
@@ -278,8 +281,8 @@ read before or after.
 Code: `backend/app/graph/turns.py`, settings `TurnTakingThresholds` in
 `backend/app/graph/config.py`, tests `backend/tests/test_graph_turns.py`. Used by
 [risk model v3](risk-model.md#risk-model-v3). Graph 1.2 stays exactly as it was: risk model
-v2 and the network page (`python -m app.graph.run`, table `network_rotation_pairs`) keep
-using it, and `GRAPH_CODE_VERSION` is still `graph-1.2`, so v2's version does not change.
+v2 keeps using it (`python -m app.graph.run`, table `network_rotation_pairs`), the network
+page shows its pairs when the app runs on v2, and `GRAPH_CODE_VERSION` is still `graph-1.2`, so v2's version does not change.
 Graph 1.3 has its own version string (`ROTATION_CODE_VERSION = "graph-1.3"`), which goes
 into v3's model version.
 

@@ -11,8 +11,10 @@ korrupsioni*). The score comes from two sources:
 - **red flags:** simple, explainable rules
 - **an anomaly detector:** an Isolation Forest that notices tenders unlike their peers
 
-The 0–100 is a **rank within the tender's subsector**. A score of 95 means "riskier than
-95% of tenders in the same subsector".
+In v1 and v2 the 0–100 is a **rank within the tender's subsector**: a score of 95 means
+"riskier than 95% of tenders in the same subsector". v3, the app's model, ranks half within
+the subsector and half among all tenders, so its 95 means "in the top 5% of the whole
+list" ([below](#risk-model-v3)).
 
 **Three versions.** The step-by-step below is **v1**, the first model, frozen and evaluated
 twice. **v2** (the previous app model) builds on it with graded repeat-winner evidence, a
@@ -21,8 +23,8 @@ a small secondary signal: see [Risk model v2](#risk-model-v2). **v3** (the app's
 since the v4 evaluation) redesigns bid rotation, lets independent kinds of evidence corroborate each other and
 combines the overall rank with the subsector rank: see [Risk model v3](#risk-model-v3).
 v1 and v2 stay in the code unchanged and still reproduce their frozen outputs, so all three
-can be compared on the same fresh data. The tender search can switch between v3 and v2;
-every other page shows v2.
+can be compared on the same fresh data. The tender search and "Eksploro modelin" can switch
+between v3 and v2; every other page shows v3 ([v3 in the app](#v3-in-the-app)).
 
 ## How it works, step by step
 
@@ -342,9 +344,9 @@ Code: `backend/app/risk/v3/` (config, indicators, score) and `backend/app/graph/
 
 v3 is a **new version next to v1 and v2**. v1 (`backend/app/risk/*.py`) and v2
 (`backend/app/risk/v2/`) are unchanged and still give their frozen outputs (see
-[How v3 is evaluated](#how-v3-is-evaluated)). v3's scores are stored next to v2's. **The app
-still shows v2 everywhere**, except that the tender search can switch to v3
-([below](#v3-in-the-app)).
+[How v3 is evaluated](#how-v3-is-evaluated)). v3's scores are stored next to v2's. When v3 was first stored the app still showed v2,
+with v3 behind a switch on the tender search; since the blind evaluation on v4 **v3 is the
+app's model** and v2 is the one behind the switch ([below](#v3-in-the-app)).
 
 ### What changed, and why
 
@@ -854,7 +856,8 @@ answered by the frozen benchmark on v4, never by this page.
 We don't claim it measures corruption. It ranks tenders by known *risk indicators*. We
 test it the only honest way available without labelled corruption cases. We planted
 realistic anomaly patterns at secret positions, froze the model, and only then measured
-whether it ranks them high: precision@50 = 72% against 5% at random. On real data, we
+whether it ranks them high. v1's first benchmark: precision@50 = 72% against 5% at random;
+v3, the app's model, on the latest blind test set (v4): 82% against 5.5%. On real data, we
 would validate against outcomes such as upheld appeals or audit findings.
 
 **2. "Why Isolation Forest and not a supervised classifier?"**
