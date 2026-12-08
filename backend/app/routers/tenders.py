@@ -17,7 +17,7 @@ from app.dossier import pdf as dossier_pdf
 from app.explain import facts as facts_mod
 from app.explain import llm as explain_llm
 from app.explain import template
-from app.llm.client import get_client, llm_status
+from app.llm.client import get_client, llm_status, reason_code
 from app.models import (
     Dataset,
     DocumentAnalysis,
@@ -133,7 +133,8 @@ def explanation(
     """ "Ma shpjego": plain-Albanian explanation, built only from the tender's facts.
 
     mode=auto uses the LLM when configured (cached per set of facts), else the template;
-    mode=template always uses the template.
+    mode=template always uses the template. ``fallback_reason`` is a code from
+    ``app.llm.client.REASONS`` (the frontend has the Albanian text), never error text.
     """
     t = get_tender(db, tender_id)
     facts = facts_mod.gather(db, t)
@@ -147,7 +148,7 @@ def explanation(
     }
     client = get_client() if mode == "auto" else None
     if client is None:
-        reason = None if mode == "template" else llm_status().reason
+        reason = None if mode == "template" else reason_code(llm_status().reason)
         return {
             **result,
             "mode": "template",

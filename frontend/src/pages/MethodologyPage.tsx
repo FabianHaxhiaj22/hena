@@ -10,7 +10,7 @@ import { InfoTip } from "../components/ui/Alert";
 import { PageHeader, SectionHead } from "../components/ui/Card";
 import { cx } from "../components/ui/cx";
 import { SkeletonLines } from "../components/ui/Spinner";
-import type { TenderRef } from "../lib/ai";
+import { fallbackReasonText, type FallbackReason, type TenderRef } from "../lib/ai";
 import { api } from "../lib/api";
 import { formatLek, formatNumber, formatPercent } from "../lib/format";
 import { combined, FAMILIES_V3, FAMILY_NAMES, ruleScore, ruleScoreV3 } from "../lib/method";
@@ -36,7 +36,7 @@ interface LlmStatus {
   mode: "llm" | "rules";
   provider: string | null;
   model: string | null;
-  reason: string | null;
+  reason: FallbackReason | null;
 }
 
 const BY_NC_SA = { name: MENDELEY_CITATION.license, href: MENDELEY_CITATION.licenseUrl };
@@ -861,7 +861,7 @@ export function MethodologyPage() {
                 Tani:{" "}
                 {llm.data.mode === "llm"
                   ? `modeli gjuhësor është aktiv (${llm.data.provider}, ${llm.data.model}).`
-                  : `përdoren rregullat dhe shabllonet${llm.data.reason ? ` (${llm.data.reason})` : ""}.`}{" "}
+                  : `përdoren rregullat dhe shabllonet${llm.data.reason ? ` (${fallbackReasonText(llm.data.reason)})` : ""}.`}{" "}
                 Vetëm dokumente sintetike i dërgohen ofruesit.
               </p>
             )}

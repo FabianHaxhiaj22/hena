@@ -227,7 +227,10 @@ small card (enter a tender key).
 3. **LLM** (`llm.py`, only with a key): the model gets the facts and the template text and
    rewrites them for a non-expert, in JSON. `check` **rejects** the answer if it contains
    a number that is not in the facts, or a capitalised name that is not in the facts
-   (apart from a short list of ordinary words). Rejected → template, with the reason.
+   (apart from a short list of ordinary words). Rejected → template, with a reason code
+   (`guard_rejected`, `rate_limited`, `no_key`, …; the list is `REASONS` in
+   `app/llm/client.py`). The browser only ever gets the code and shows the Albanian text
+   for it; the details (status code, the word the guard caught) go to the server log.
 4. **The disclaimer is added by the code**, never left to the model.
 5. **Cache**: an accepted LLM text is stored with the SHA-256 of its facts
    (`tender_explanations`). When a fact changes (new risk run, new document analysis),
@@ -239,7 +242,7 @@ small card (enter a tender key).
 |---|---|
 | `GET /api/classifier` | latest held-out evaluation (accuracy, confusion matrices) |
 | `POST /api/classifier/predict` `{title}` | classifier + keyword rules for any title |
-| `GET /api/llm/status` | mode (`llm`/`rules`), provider, model; never the key |
+| `GET /api/llm/status` | mode (`llm`/`rules`), provider, model, reason code; never the key |
 | `GET /api/tenders/lookup?key=` | tender by key or reference |
 | `GET /api/tenders/{id}/document` | criteria document + every analysis (rules / LLM) |
 | `GET /api/documents` | summary of the latest document-analysis run |

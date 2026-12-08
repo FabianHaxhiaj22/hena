@@ -84,12 +84,12 @@ const explanation = {
   disclaimer: "Rezultati tregon sinjale rreziku, jo provë korrupsioni.",
 };
 
-function setup(tender: typeof detail = detail) {
+function setup(tender: typeof detail = detail, expl: object = explanation) {
   const calls: string[] = [];
   const handlers: Record<string, unknown> = {
     "/api/auth/me": user,
     "/api/tenders/7": tender,
-    "/api/tenders/7/explanation": explanation,
+    "/api/tenders/7/explanation": expl,
   };
   vi.stubGlobal(
     "fetch",
@@ -140,6 +140,21 @@ describe("tender page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Ma shpjego" }));
     expect(await screen.findByText("Spitalin e shërbeu një ofertues i vetëm.")).toBeInTheDocument();
     expect(calls).toContain("/api/tenders/7/explanation");
+  });
+
+  it("names why the template was used in Albanian, from the code the API sends", async () => {
+    setup(detail, {
+      ...explanation,
+      mode: "template",
+      provider: undefined,
+      llm_model: undefined,
+      fallback_reason: "guard_rejected",
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Ma shpjego" }));
+    expect(
+      await screen.findByText(/U përdor shablloni: teksti i modelit përmendte një numër ose emër/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/guard_rejected/)).not.toBeInTheDocument();
   });
 
   it("rounds the bid ratio once, so the lede agrees with the evidence", async () => {

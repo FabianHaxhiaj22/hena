@@ -5,6 +5,9 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import type { User } from "../lib/api";
 import { makeQueryClient, routes } from "../routes";
 
+/** Every regex metacharacter escaped, backslash included, so a label matches literally. */
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const viewer: User = {
   id: 1,
   username: "vera",
@@ -219,7 +222,7 @@ describe("Eksploro modelin", () => {
     const { rankCalls } = setup();
     await screen.findByText("Njësoj si modeli v3");
     for (const name of ["Modeli v3 (i ngrirë)", "Vetëm rregullat", "Pa rrjetin", "Vetëm brenda nënsektorit"])
-      expect(screen.getByRole("button", { name: new RegExp(name.replace(/[()]/g, "\\$&")) })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: new RegExp(escapeRegExp(name)) })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Vetëm brenda nënsektorit/ }));
     await waitFor(() => expect(rankCalls().at(-1)!.body!.overall_weight).toBe(0));
     expect(screen.getByRole("button", { name: /Vetëm brenda nënsektorit/ })).toHaveAttribute("aria-pressed", "true");

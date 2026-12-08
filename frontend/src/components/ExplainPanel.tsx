@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MessageSquareText } from "lucide-react";
 import { useState } from "react";
 import { api, ApiError } from "../lib/api";
-import { MODE_LABELS, type Explanation } from "../lib/ai";
+import { fallbackReasonText, MODE_LABELS, type Explanation } from "../lib/ai";
 import { Term } from "./Term";
 import { Alert } from "./ui/Alert";
 import { Button } from "./ui/Button";
@@ -79,7 +79,7 @@ export function ExplainPanel({ tenderId }: { tenderId: number }) {
                   <>{MODE_LABELS[e.mode]}: tekst i ndërtuar nga të dhënat.</>
                 )}
                 {e.cached ? " Nga memoria." : ""}
-                {e.fallback_reason ? ` U përdor shablloni: ${e.fallback_reason}.` : ""}
+                {e.fallback_reason ? ` U përdor shablloni: ${fallbackReasonText(e.fallback_reason)}.` : ""}
               </p>
             </>
           )}

@@ -40,13 +40,13 @@ REASONS = [
 class FakeLLM:
     provider, model = "fake", "fake-1"
 
-    def __init__(self, paragraphs=None, error=None):
-        self.paragraphs, self.error, self.calls = paragraphs, error, 0
+    def __init__(self, paragraphs=None, error=None, code="provider_error"):
+        self.paragraphs, self.error, self.code, self.calls = paragraphs, error, code, 0
 
     def complete_json(self, system, user, schema, max_tokens=4096):
         self.calls += 1
         if self.error:
-            raise LLMError(self.error)
+            raise LLMError(self.error, self.code)
         return {"paragraphs": self.paragraphs}
 
 
@@ -173,9 +173,46 @@ def test_llm_answer_is_used_only_when_grounded(tender_id):
     assert problem is None and paras[-1] == template.DISCLAIMER and "93 pikë" in paras[0]
     bad = FakeLLM(["Kompania fitoi 12 tenderë të tjerë në 2019."])
     paras, problem = explain_llm.write(bad, f, base)
-    assert "refuzua" in problem and paras == [*base, template.DISCLAIMER]
+    assert problem == "guard_rejected" and paras == [*base, template.DISCLAIMER]
     paras, problem = explain_llm.write(FakeLLM(error="provider error 503"), f, base)
-    assert "503" in problem and paras == [*base, template.DISCLAIMER]
+    assert problem == "provider_error" and paras == [*base, template.DISCLAIMER]
+    paras, problem = explain_llm.write(FakeLLM([]), f, base)
+    assert problem == "empty_answer" and paras == [*base, template.DISCLAIMER]
+
+
+@pytest.mark.parametrize("code", llm_client.REASONS)
+def test_reason_codes_pass_through_only_from_the_allowlist(code):
+    assert llm_client.reason_code(code) == code
+
+
+@pytest.mark.parametrize(
+    "code", [None, "", "provider error 503", "Traceback (most recent call last)"]
+)
+def test_unknown_reason_codes_become_provider_error(code):
+    assert llm_client.reason_code(code) == "provider_error"
+
+
+def test_explanation_api_sends_codes_never_error_text(tender_id, admin_client: TestClient):
+    """The detail (status code, what the guard caught) stays in the server log."""
+    with session_factory()() as db:
+        db.execute(delete(TenderExplanation))
+        db.commit()
+    detail = "provider error 503 at /internal/path"
+    llm_client.set_client_for_tests(FakeLLM(error=detail, code="rate_limited"))
+    r = admin_client.get(f"/api/tenders/{tender_id}/explanation")
+    assert r.status_code == 200 and r.json()["fallback_reason"] == "rate_limited"
+    assert "503" not in r.text and "/internal/path" not in r.text
+
+    llm_client.clear_override()
+    invented = "Kompania Zzyzx fitoi 12 tenderë të tjerë."
+    llm_client.set_client_for_tests(FakeLLM([invented]))
+    r = admin_client.get(f"/api/tenders/{tender_id}/explanation")
+    assert r.json()["fallback_reason"] == "guard_rejected" and "Zzyzx" not in r.text
+
+    llm_client.clear_override()
+    llm_client.set_client_for_tests(None)
+    r = admin_client.get(f"/api/tenders/{tender_id}/explanation")
+    assert r.json()["fallback_reason"] in llm_client.REASONS
 
 
 def test_explanation_api_template_and_llm_cache(tender_id, admin_client: TestClient):

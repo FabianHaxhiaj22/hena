@@ -10,15 +10,19 @@ when the same word is in the facts in any case form (Albanian adds endings: "Spi
 "Spitalit" and "Spitali" are one word), or when it is an ordinary noun that the model
 merely capitalised ("Spitali", "Institucioni", "Kompania"). Only invented names fail,
 such as a company, place or institution that the facts never mention.
-A rejected answer is replaced by the template text, and the reason is returned. The
-disclaimer is always appended by the code, never left to the model.
+A rejected answer is replaced by the template text, and a reason code from
+``app.llm.client.REASONS`` is returned; what exactly failed goes to the server log only.
+The disclaimer is always appended by the code, never left to the model.
 """
 
 import json
+import logging
 import re
 
 from app.explain.template import DISCLAIMER
-from app.llm.client import LLMClient, LLMError
+from app.llm.client import LLMClient, LLMError, reason_code
+
+log = logging.getLogger("hena.explain")
 
 SYSTEM = """Ti shpjegon në shqip të thjeshtë, për një qytetar pa njohuri teknike, pse një \
 tender publik në shëndetësi ka marrë sinjale rreziku. Të dhënat janë sintetike.
@@ -137,7 +141,7 @@ def check(paragraphs: list[str], facts: dict, template_text: str) -> str | None:
 def write(
     client: LLMClient, facts: dict, template_paragraphs: list[str]
 ) -> tuple[list[str], str | None]:
-    """The LLM paragraphs, or the template with the reason it was used instead."""
+    """The LLM paragraphs, or the template with the reason code it was used instead."""
     template_text = "\n".join(template_paragraphs)
     user = (
         "Faktet (JSON):\n"
@@ -148,12 +152,15 @@ def write(
     try:
         raw = client.complete_json(SYSTEM, user, SCHEMA, max_tokens=1500)
     except LLMError as e:
-        return [*template_paragraphs, DISCLAIMER], f"LLM: {e}"
+        log.warning("explanation: LLM call failed (%s), using the template", e)
+        return [*template_paragraphs, DISCLAIMER], reason_code(e.code)
     paras = [p.strip() for p in raw.get("paragraphs", []) if isinstance(p, str) and p.strip()]
     if not paras:
-        return [*template_paragraphs, DISCLAIMER], "LLM: përgjigje bosh"
+        log.warning("explanation: empty LLM answer, using the template")
+        return [*template_paragraphs, DISCLAIMER], reason_code("empty_answer")
     paras = [p for p in paras if p != DISCLAIMER]
     problem = check(paras, facts, template_text)
     if problem:
-        return [*template_paragraphs, DISCLAIMER], f"LLM u refuzua: {problem}"
+        log.info("explanation: LLM answer rejected (%s), using the template", problem)
+        return [*template_paragraphs, DISCLAIMER], reason_code("guard_rejected")
     return [*paras, DISCLAIMER], None

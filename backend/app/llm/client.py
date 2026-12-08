@@ -23,9 +23,40 @@ from typing import Protocol
 
 from app.config import get_settings
 
+# Why the LLM was not used, as sent to the browser. Only these constants ever leave the
+# server; the frontend maps them to Albanian text. Details (status codes, what the guard
+# rejected) stay in the server log.
+REASONS = (
+    "disabled",  # HENA_LLM_PROVIDER=none
+    "no_key",
+    "unknown_provider",
+    "key_rejected",
+    "rate_limited",
+    "provider_error",
+    "unreachable",
+    "declined",
+    "truncated",
+    "empty_answer",
+    "invalid_answer",
+    "guard_rejected",  # the answer named a number or a name that is not in the facts
+)
+_REASON_CONSTANTS = {r: r for r in REASONS}
+
 
 class LLMError(Exception):
-    """An LLM call that produced no usable answer. The message never contains the key."""
+    """An LLM call that produced no usable answer. The message never contains the key.
+
+    ``code`` is one of REASONS; the message is for the server log only.
+    """
+
+    def __init__(self, message: str, code: str = "provider_error"):
+        super().__init__(message)
+        self.code = code
+
+
+def reason_code(code: str | None) -> str:
+    """The client-safe constant for ``code``: a member of REASONS, never caller text."""
+    return _REASON_CONSTANTS.get(code or "", "provider_error")
 
 
 class LLMClient(Protocol):
@@ -69,26 +100,26 @@ class AnthropicClient:
                 messages=[{"role": "user", "content": user}],
             )
         except a.RateLimitError as e:
-            raise LLMError("rate limited by the provider") from e
+            raise LLMError("rate limited by the provider", "rate_limited") from e
         except a.AuthenticationError as e:
-            raise LLMError("the API key was rejected") from e
+            raise LLMError("the API key was rejected", "key_rejected") from e
         except a.APIStatusError as e:
-            raise LLMError(f"provider error {e.status_code}") from e
+            raise LLMError(f"provider error {e.status_code}", "provider_error") from e
         except a.APIConnectionError as e:
-            raise LLMError("could not reach the provider") from e
+            raise LLMError("could not reach the provider", "unreachable") from e
         if resp.stop_reason == "refusal":
-            raise LLMError("the model declined the request")
+            raise LLMError("the model declined the request", "declined")
         if resp.stop_reason == "max_tokens":
-            raise LLMError("the answer was cut off (max_tokens)")
+            raise LLMError("the answer was cut off (max_tokens)", "truncated")
         text = next((b.text for b in resp.content if b.type == "text"), None)
         if not text:
-            raise LLMError("empty answer")
+            raise LLMError("empty answer", "empty_answer")
         try:
             data = json.loads(text)
         except json.JSONDecodeError as e:
-            raise LLMError("the answer was not valid JSON") from e
+            raise LLMError("the answer was not valid JSON", "invalid_answer") from e
         if not isinstance(data, dict):
-            raise LLMError("the answer was not a JSON object")
+            raise LLMError("the answer was not a JSON object", "invalid_answer")
         return data
 
 
@@ -128,27 +159,29 @@ class GeminiClient:
         except errors.APIError as e:
             code = getattr(e, "code", None)
             if code == 429:
-                raise LLMError("rate limited by the provider") from e
+                raise LLMError("rate limited by the provider", "rate_limited") from e
             if code in (401, 403):
-                raise LLMError("the API key was rejected") from e
-            raise LLMError(f"provider error {code}") from e
+                raise LLMError("the API key was rejected", "key_rejected") from e
+            raise LLMError(f"provider error {code}", "provider_error") from e
         except Exception as e:  # network errors from the HTTP layer
-            raise LLMError(f"could not reach the provider ({type(e).__name__})") from e
+            raise LLMError(
+                f"could not reach the provider ({type(e).__name__})", "unreachable"
+            ) from e
         cand = resp.candidates[0] if resp.candidates else None
         reason = getattr(getattr(cand, "finish_reason", None), "name", None)
         if cand is None or reason in {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"}:
-            raise LLMError("the model declined the request")
+            raise LLMError("the model declined the request", "declined")
         if reason == "MAX_TOKENS":
-            raise LLMError("the answer was cut off (max_tokens)")
+            raise LLMError("the answer was cut off (max_tokens)", "truncated")
         text = resp.text
         if not text:
-            raise LLMError("empty answer")
+            raise LLMError("empty answer", "empty_answer")
         try:
             data = json.loads(text)
         except json.JSONDecodeError as e:
-            raise LLMError("the answer was not valid JSON") from e
+            raise LLMError("the answer was not valid JSON", "invalid_answer") from e
         if not isinstance(data, dict):
-            raise LLMError("the answer was not a JSON object")
+            raise LLMError("the answer was not a JSON object", "invalid_answer")
         return data
 
 
@@ -161,7 +194,7 @@ class LLMStatus:
     mode: str  # "llm" or "rules"
     provider: str | None
     model: str | None
-    reason: str | None  # why the fallback is used
+    reason: str | None  # why the fallback is used: one of REASONS
 
     def as_dict(self) -> dict:
         return {
@@ -186,12 +219,12 @@ def _key_and_provider() -> tuple[str, str]:
 def llm_status() -> LLMStatus:
     s = get_settings()
     if (s.llm_provider or "").strip().lower() in {"none", "off", "rules"}:
-        return LLMStatus("rules", None, None, "HENA_LLM_PROVIDER=none")
+        return LLMStatus("rules", None, None, "disabled")
     key, provider = _key_and_provider()
     if not key:
-        return LLMStatus("rules", None, None, "no API key (GEMINI_API_KEY / HENA_LLM_API_KEY)")
+        return LLMStatus("rules", None, None, "no_key")
     if provider not in PROVIDERS:
-        return LLMStatus("rules", None, None, f"unknown provider '{provider}'")
+        return LLMStatus("rules", None, None, "unknown_provider")
     model = (s.llm_model or "").strip() or DEFAULT_MODELS[provider]
     return LLMStatus("llm", provider, model, None)
 
