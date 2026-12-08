@@ -15,9 +15,9 @@ rejects state-changing requests from any other `Origin`.
 
 ## On the host (once)
 
-1. In `.env`, set your LAN subnet in `HENA_CORS_NETWORKS`, e.g.
-   `127.0.0.0/8,::1/128,192.168.1.0/24,100.64.0.0/10`. Run `ipconfig`: an address
-   `192.168.1.11` with mask `255.255.255.0` means `192.168.1.0/24`.
+1. In `.env`, set your LAN subnet in `HENA_CORS_NETWORKS`:
+   `127.0.0.0/8,::1/128,<lan-subnet>,100.64.0.0/10`. Run `ipconfig`: an address
+   `<a.b.c.d>` with mask `255.255.255.0` means `<lan-subnet>` = `a.b.c.0/24`.
 2. Open the firewall for 5173 on **private networks and Tailscale only** (never public).
    Run in an **Administrator** PowerShell:
    ```powershell
@@ -28,26 +28,26 @@ rejects state-changing requests from any other `Origin`.
    Re-run it after installing Tailscale; the Tailscale rule needs the Tailscale adapter.
    `-Remove` deletes the rules.
 3. `docker compose up --build -d`
-4. Find your addresses: `ipconfig` (LAN, e.g. `192.168.1.11`) and `tailscale ip -4`
-   (e.g. `100.101.102.103`).
+4. Find your addresses: `ipconfig` (the LAN address, `<lan-ip>`) and `tailscale ip -4`
+   (the Tailscale address, `<tailscale-ip>`, always in `100.64.0.0/10`).
 
 ## Teammates connect
 
 | Where they are | Open |
 |---|---|
-| Same Wi-Fi / LAN | `http://<host LAN IP>:5173`, e.g. `http://192.168.1.11:5173` |
-| Anywhere, via Tailscale | `http://<host Tailscale IP>:5173`, e.g. `http://100.101.102.103:5173` |
+| Same Wi-Fi / LAN | `http://<lan-ip>:5173` |
+| Anywhere, via Tailscale | `http://<tailscale-ip>:5173` |
 
 For Tailscale: install it, sign in, and accept the invitation to the host's tailnet (or
 have the host share the machine with you). `tailscale status` should list the host.
 
 Log in with the account the admin created for you under **Përdoruesit**.
 
-**Using a MagicDNS name** (e.g. `http://hena-pc.tail1234.ts.net:5173`) instead of the IP:
+**Using a MagicDNS name** (`http://<machine>.<tailnet>.ts.net:5173`) instead of the IP:
 add it to `.env` on the host and restart (`docker compose up -d`):
 ```
-HENA_ALLOWED_HOSTS=hena-pc.tail1234.ts.net     # dev server accepts this Host header
-HENA_CORS_HOSTS=localhost,.tail1234.ts.net      # API accepts this Origin
+HENA_ALLOWED_HOSTS=<machine>.<tailnet>.ts.net   # dev server accepts this Host header
+HENA_CORS_HOSTS=localhost,.<tailnet>.ts.net      # API accepts this Origin
 ```
 The dev server answers only to IPs, `localhost` and listed names (DNS-rebinding protection).
 
