@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -10,6 +10,8 @@ from app.deps import get_current_user
 from app.models import AuditEvent, User
 from app.schemas import ChangePasswordIn, LoginIn, MessageOut, UserOut
 from app.security import (
+    client_key,
+    client_throttle,
     create_session_token,
     hash_password,
     login_throttle,
@@ -38,9 +40,14 @@ def _set_session(response: Response, user: User) -> None:
 
 
 @router.post("/login", response_model=UserOut)
-def login(body: LoginIn, response: Response, db: Session = Depends(get_db)) -> User:
+def login(
+    body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)
+) -> User:
     key = body.username.strip().lower()
-    if login_throttle.is_locked(key):
+    client = client_key(
+        request.headers.get("x-forwarded-for"), request.client.host if request.client else None
+    )
+    if login_throttle.is_locked(key) or client_throttle.is_locked(client):
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
             "Shumë përpjekje të dështuara. Provoni përsëri pas disa minutash.",
@@ -49,6 +56,7 @@ def login(body: LoginIn, response: Response, db: Session = Depends(get_db)) -> U
     ok = verify_password(user.password_hash if user else _DUMMY_HASH, body.password)
     if not user or not ok or not user.is_active:
         login_throttle.record_failure(key)
+        client_throttle.record_failure(client)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, BAD_CREDENTIALS)
 
     login_throttle.reset(key)

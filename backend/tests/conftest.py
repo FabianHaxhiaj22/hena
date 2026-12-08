@@ -22,7 +22,7 @@ from sqlalchemy import delete  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.db import reset_engine, session_factory  # noqa: E402
 from app.models import AuditEvent, TenderLabel, User  # noqa: E402
-from app.security import login_throttle  # noqa: E402
+from app.security import client_throttle, login_throttle  # noqa: E402
 
 ADMIN_PASSWORD = os.environ["HENA_ADMIN_PASSWORD"]
 CSRF = {"X-Hena-Request": "1"}
@@ -47,6 +47,7 @@ def _clean_users():
         db.execute(delete(User))
         db.commit()
     login_throttle.reset()
+    client_throttle.reset()
     yield
 
 

@@ -23,7 +23,9 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     allowedHosts,
-    proxy: { "/api": { target: apiTarget, changeOrigin: false } },
+    // xfwd: append the browser's address to X-Forwarded-For, so the API can throttle
+    // failed logins per client (it reads only the last entry, the one this proxy adds).
+    proxy: { "/api": { target: apiTarget, changeOrigin: false, xfwd: true } },
   },
   test: {
     environment: "jsdom",
