@@ -1,5 +1,5 @@
 # --- dev: Vite dev server with /api proxied to the backend (docker-compose) ---
-FROM node:24-alpine AS dev
+FROM node:26-alpine AS dev
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
