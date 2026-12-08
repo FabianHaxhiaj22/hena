@@ -2,9 +2,10 @@
 
     python -m app.risk.run [--model v2|v1|v3] [--export /data/scores/<file>.json]
 
-v2 (the default) is the app's model; v1 is kept unchanged so its frozen version can still
-be run for comparison; v3 is the new model, stored next to v2. Writes, for every synthetic
-tender:
+v2 is this command's default (unchanged, so the frozen benchmark steps keep working); v3,
+stored next to v2, is the app's model once a v3 run exists (``app.explore.levels``); v1 is
+kept unchanged so its frozen version can still be run for comparison. Writes, for every
+synthetic tender:
 * subsector_labels (label_source="rule"; v1 and v2 only, v3 uses the same rules)
 * red_flags (every indicator of the model, triggered or not, with observed value,
   threshold and, for v2 and v3, the evidence and strength)

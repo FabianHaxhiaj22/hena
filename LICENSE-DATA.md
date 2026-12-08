@@ -24,6 +24,7 @@ Data Registry, publication 134, [CC BY 4.0](https://creativecommons.org/licenses
 | [`synthetic/real_names_blocklist.txt`](synthetic/real_names_blocklist.txt) | Names of real contracting authorities (public bodies) and places that the synthetic data must never use | Institution names only; no company or person names |
 | Synthetic datasets produced by `python -m synthetic.generate` (not committed) | Fictional tenders generated from a model calibrated to `calibration.json` | Generated, not copied |
 | CSV exports from the app (`/api/tenders/export.csv`) | Rows of the synthetic dataset | The export carries this license and the attribution |
+| Tender dossiers from the app (`/api/tenders/{id}/dossier.pdf`) | One synthetic tender, its scores and evidence, as a PDF | The methodology section names the source and this license |
 
 Each committed file above states the license and the source in its own header or metadata.
 

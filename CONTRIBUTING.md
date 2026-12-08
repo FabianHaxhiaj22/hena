@@ -4,9 +4,9 @@
 
 | Member | GitHub | Owns |
 |---|---|---|
-| Fabian Haxhiaj | @FabianHaxhiaj22 | `pipeline/` crawling + cleaning, cloud/deployment, graph analysis. Repo owner. |
-| Avni Zeneli | @Duke-sketch | Risk model: red flags, Isolation Forest, scoring, SHAP, validation page. |
-| Arbi Varvarica | @A4bi | LLM layer (quantity extraction, explanations), backend API and frontend. |
+| Fabian Haxhiaj | @FabianHaxhiaj22 | `pipeline/` and calibration, the company graph, monitoring, institution trends. Repo owner. |
+| Avni Zeneli | @Duke-sketch | Risk models v1–v3 (red flags, Isolation Forest, SHAP, scoring), the blind benchmarks, analyst feedback, what-if exploration. |
+| Arbi Varvarica | @A4bi | LLM layer (document analysis, "Ma shpjego"), backend API and frontend, the PDF dossier. |
 
 Everyone reviews everyone; the owner of an area has the final say on its PRs.
 
@@ -70,8 +70,9 @@ co-author trailer of its own (`attribution` is empty).
    gh pr create --fill --base main
    ```
 4. CI must be green (privacy scan, backend, frontend, pipeline, compose smoke test).
-5. At least one teammate reviews. Merge with **"Squash and merge"** or **"Create a merge
-   commit"**; delete the branch afterwards.
+5. At least one teammate reviews. The repo owner merges by **fast-forward**
+   (`git merge --ff-only`, then push), so every commit keeps its own author and the
+   history stays linear. Rebase the branch on `main` first if it has moved.
 
 ## Commit messages
 
