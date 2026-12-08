@@ -44,6 +44,9 @@ async def lifespan(_: FastAPI):
 
 
 def create_app() -> FastAPI:
+    # Fail fast: without DATABASE_URL and a real HENA_SECRET_KEY the app is not created,
+    # so uvicorn exits instead of serving with a weak or missing secret.
+    get_settings()
     app = FastAPI(title="Hëna API", version="0.1.0", lifespan=lifespan)
 
     # CORS only for localhost, the configured LAN and Tailscale (app/origins.py).

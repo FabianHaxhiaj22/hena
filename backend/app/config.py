@@ -1,24 +1,43 @@
 """Application settings, read from environment variables (see /.env.example).
 
-Secrets are never hard-coded here: SECRET_KEY has no default and the first
-admin account is only created when HENA_ADMIN_USERNAME / HENA_ADMIN_PASSWORD
-are provided at runtime.
+Secrets are never hard-coded here. DATABASE_URL and HENA_SECRET_KEY have no default:
+without them the backend refuses to start (the app validates its settings at startup),
+and so does a value still holding a ``change-me`` placeholder from .env.example. The
+first admin account is only created when HENA_ADMIN_USERNAME / HENA_ADMIN_PASSWORD are
+provided at runtime.
 """
 
 from functools import lru_cache
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Every placeholder secret in .env.example contains this marker.
+PLACEHOLDER_MARKER = "change-me"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=None, extra="ignore")
 
-    database_url: str = Field(
-        default="postgresql+psycopg://hena:hena@localhost:5432/hena",
-        alias="DATABASE_URL",
-    )
+    database_url: str = Field(alias="DATABASE_URL", min_length=1)
     secret_key: SecretStr = Field(alias="HENA_SECRET_KEY", min_length=32)
+
+    @field_validator("database_url")
+    @classmethod
+    def _no_placeholder_db_password(cls, v: str) -> str:
+        if PLACEHOLDER_MARKER in v.lower():
+            raise ValueError("DATABASE_URL still has the example password; set POSTGRES_PASSWORD")
+        return v
+
+    @field_validator("secret_key")
+    @classmethod
+    def _strong_secret_key(cls, v: SecretStr) -> SecretStr:
+        key = v.get_secret_value()
+        if PLACEHOLDER_MARKER in key.lower():
+            raise ValueError("HENA_SECRET_KEY is the example placeholder; generate a random one")
+        if len(set(key)) < 10:
+            raise ValueError("HENA_SECRET_KEY is too repetitive; generate a random one")
+        return v
 
     # Session cookie
     session_cookie_name: str = "hena_session"
@@ -29,8 +48,10 @@ class Settings(BaseSettings):
     admin_username: str | None = Field(default=None, alias="HENA_ADMIN_USERNAME")
     admin_password: SecretStr | None = Field(default=None, alias="HENA_ADMIN_PASSWORD")
 
-    # Login throttling
+    # Login throttling: failures per username, and per client address (against trying
+    # one password on many usernames), both counted over the same window.
     login_max_failures: int = 5
+    login_max_failures_per_client: int = 20
     login_lockout_seconds: int = 300
 
     # Browser origins allowed for CORS and for state-changing requests (see app/origins.py).
@@ -61,6 +82,19 @@ class Settings(BaseSettings):
     metrics_addr: str = Field(default="0.0.0.0", alias="HENA_METRICS_ADDR")  # noqa: S104
 
 
+class SettingsError(RuntimeError):
+    """The environment is missing a required setting or holds an unsafe one."""
+
+
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()  # type: ignore[call-arg]
+    try:
+        return Settings()  # type: ignore[call-arg]
+    except ValidationError as e:
+        # Name the settings and the problems, never the values: a rejected secret must
+        # not end up in a log.
+        problems = "; ".join(
+            f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
+            for err in e.errors(include_input=False, include_url=False)
+        )
+        raise SettingsError(f"Invalid settings, refusing to start: {problems}") from None

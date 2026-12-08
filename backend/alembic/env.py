@@ -15,7 +15,10 @@ target_metadata = Base.metadata
 
 
 def _url() -> str:
-    return os.environ.get("DATABASE_URL", "postgresql+psycopg://hena:hena@localhost:5432/hena")
+    url = os.environ.get("DATABASE_URL", "").strip()
+    if not url:
+        raise SystemExit("DATABASE_URL is not set; refusing to guess a database.")
+    return url
 
 
 def run_migrations_offline() -> None:
