@@ -12,7 +12,7 @@ FROM dev AS build
 RUN npm run build
 
 # --- prod: static files behind nginx, /api proxied to the backend ---
-FROM nginx:1.30-alpine AS prod
+FROM nginx:1.31-alpine AS prod
 # Security updates the base image doesn't have yet (no new packages).
 RUN apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
