@@ -16,15 +16,16 @@ labels:
 - how much analysts agree with each other (Cohen's kappa)
 - a list called **Shqyrto më pas** that suggests which tenders to review next
 
-**The labels change nothing in the model.** The frozen v2 scores stay exactly as they
-are. The labels are collected for a future model and can be exported as a CSV.
+**The labels change nothing in the model.** The frozen scores (v3, the app's model, and
+v2 next to it) stay exactly as they are. The labels are collected for a future model and can be exported as a CSV.
 
 ## Why labels matter
 
 The risk model has a basic problem, written in its own explainer: there are **no labelled
 cases**. Nobody has told us which real tenders were corrupt. That's why:
-- v2's weights are *reasoned, not learned*
-- the only test so far uses anomalies we planted ourselves in synthetic data
+- the models' weights (v2 and v3) are *reasoned, not learned*
+- every test so far (four blind benchmarks) uses anomalies we planted ourselves in
+  synthetic data
 
 Analysts' labels are the first step out of that:
 
@@ -180,11 +181,12 @@ Why not let the labels nudge the scores right away? See question 2 below.
   - the summary numbers, including top-k
   - the order and exclusions of the review list
   - the CSV, including formula safety
-- `frontend/src/pages/FeedbackPage.test.tsx` (4 tests):
+- `frontend/src/pages/FeedbackPage.test.tsx` (5 tests):
   - a viewer sees no panel, loads no label and has no menu item
   - an analyst labels with a note (counter, 280 limit) and gets the next-tender link
   - the page is closed to viewers
   - the page shows the queue with its one-sentence reason, the comparison and kappa
+  - with no labels yet, one calm empty state and a link to the first tender
 
 ## Limitations (say these before someone else does)
 
@@ -229,8 +231,8 @@ Why not let the labels nudge the scores right away? See question 2 below.
 ## Five questions a professor will likely ask
 
 **1. "If the labels never change the model, what are they for?"**
-They are the ground truth we never had. Today v2 is checked only against anomalies we
-planted ourselves. Labels are an independent, human signal. They let us (a) see where
+They are the ground truth we never had. Today the models are checked only against anomalies
+we planted ourselves. Labels are an independent, human signal. They let us (a) see where
 analysts and the model disagree, and (b) later train or tune a model on real judgements.
 Keeping them separate from the scores means every score in the app still comes from one
 frozen, versioned model that can be reproduced and benchmarked.
@@ -272,7 +274,7 @@ distance to the line where the app's decision (i lartë or not) flips. A tender 
 one at 90.1 get different labels in the app for almost no reason, so a human label there
 resolves the most doubt about that decision. Other options:
 - calibrate the score to a probability, once enough random labels exist
-- **query by committee**: label where v1 and v2 disagree most
+- **query by committee**: label where v2 and v3 disagree most
 
 ## The pages and the data, at a glance
 
@@ -281,5 +283,5 @@ tender page ──(analyst / admin)──► POST /api/tenders/{id}/labels ─�
                                                                          │
 Vlerësimet ◄── /api/feedback/summary, /next, /export.csv ◄── reads ──────┤
                                                                          │
-risk_scores (frozen v2) ── read only ────────────────────────────────────┘
+risk_scores (frozen v3) ── read only ────────────────────────────────────┘
 ```

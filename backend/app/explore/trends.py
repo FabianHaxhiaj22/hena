@@ -4,7 +4,7 @@ For each institution and year (by ``announced_on``):
 
 * ``tenders``           number of tenders
 * ``single_bid_share``  share of tenders with a single bidder (same as the profile pages)
-* ``avg_score``         mean risk model v2 score of its scored tenders
+* ``avg_score``         mean score of its scored tenders, from the app's model (v3 when stored)
 * ``top1_share``        that year's biggest supplier's share of the value won, the company
                         graph's definition of ``top1_share`` (``app/graph/concentration.py``)
                         applied to one year: by winning bid, by count if no values
@@ -23,7 +23,7 @@ institution's own usual level, judged only from its *earlier* years:
 Earlier years only, so a year's mark never depends on what came after it, and adding a new
 year of data never changes an old mark.
 
-Read-only: computed on request from the tenders, the stored v2 scores and the winning bids.
+Read-only: computed on request from the tenders, the stored scores and the winning bids.
 Nothing is stored, and the risk model and the graph are not touched. A mark is a reason to
 look, not a finding.
 """

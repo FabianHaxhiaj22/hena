@@ -1,7 +1,8 @@
 """Tender search: the filters of the Tenderët page, shared by the list and the CSV export.
 
-Sorted by the frozen v2 score (highest first) unless another order is asked for. A
-tender without a v2 score (the model has not run) sorts last.
+Sorted by the score of the frozen model asked for (the app's model, v3 when stored, unless
+``model=v2``), highest first, unless another order is asked for. A
+tender without a score from that model (it has not run) sorts last.
 """
 
 from dataclasses import dataclass, field
@@ -69,7 +70,7 @@ class TenderFilters:
 
 
 def base_query(version: str | None, f: TenderFilters) -> Select:
-    """Tender, institution name, winner name and the v2 risk score, filtered."""
+    """Tender, institution name, winner name and the risk score of ``version``, filtered."""
     winner = aliased(Company)
     score_join = and_(RiskScore.tender_id == Tender.id, RiskScore.model_version == version)
     q = (

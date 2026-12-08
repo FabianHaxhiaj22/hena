@@ -44,8 +44,8 @@ in migration 0003.
 | `appeals` | KPP appeals from OCDS, linked to tenders when matched; `upheld` |
 | `subsector_labels` | Analyst ground truth, rule labels and model predictions |
 | `derived_values` | Derived quantities and unit prices with evidence |
-| `red_flags` | Per-tender result of each indicator of the risk model (7 for v1, 11 for v2): triggered, observed value, threshold, model version; for v2 also `evidence` (strength 0–1 and what it is based on) |
-| `risk_scores` | 0–100 score within subsector, rule and anomaly components, SHAP-based reasons ([explainer](explainers/risk-model.md)) |
+| `red_flags` | Per-tender result of each indicator of the risk model (7 for v1, 11 for v2 and v3): triggered, observed value, threshold, model version; for v2 and v3 also `evidence` (strength 0–1 and what it is based on) |
+| `risk_scores` | 0–100 score (v1, v2: percentile within the subsector; v3: half the rank among all tenders, half within the subsector), rule and anomaly components, SHAP-based reasons ([explainer](explainers/risk-model.md)) |
 
 ## Network signals (Phase 3, migration 0004)
 

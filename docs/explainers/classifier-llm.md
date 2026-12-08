@@ -75,8 +75,8 @@ classifier, 95% CI −19.7 to −12.5. What the numbers say:
 - **The rules fail silently to "Tjetër".** On 46% of held-out titles no keyword matched
   and the rules fell back to "Tjetër". Their precision is ~100%, their recall low.
 
-**What the app does with it.** The risk model keeps the keyword rules (frozen v2 is not
-touched). The classifier's label and probability are stored as a second opinion
+**What the app does with it.** The risk models keep the keyword rules (the frozen v2 and
+v3 are not touched). The classifier's label and probability are stored as a second opinion
 (`subsector_labels`, `label_source="model"`). On the app's 4,416 v3 tenders it agrees with
 the rules on 85%. "Ma shpjego" mentions a disagreement. The honest next step is a
 **combination** (rules when a keyword fires, classifier otherwise) or more diverse

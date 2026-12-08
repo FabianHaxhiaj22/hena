@@ -80,11 +80,13 @@ synthetic/calibration.json        aggregates only: shares, quantiles, counts (co
 | v1 | `data/synthetic/dataset.json`, `data/benchmark/answer_key.json` (copies in `data/archive/v1/`, never touched) | `HENA_SYNTH_SEED` | Tenders, bids, appeals, 6 anomaly types. Used for the risk-model v1 benchmark, so **its answer key has been seen**. |
 | v2 | `data/synthetic/dataset_v2.json`, `data/benchmark/answer_key_v2.json` | `HENA_SYNTH_SEED_V2` (new) | v1 content generated afresh, plus **anonymous company owners** and a 7th anomaly type, **fake competition**. Answer key read **once**, by the blind replication of the frozen v1 risk model (aggregates per type only), so it is no longer a blind test set. |
 | v3 (in the app) | `data/synthetic/dataset_v3.json`, `data/benchmark/answer_key_v3.json` | `HENA_SYNTH_SEED_V3` (new, created after the v2 freeze `1b9a2b5`) | Same generator as v2, new positions (4,416 tenders, fingerprint `ebaa6cbeee94`). Answer key read **once**, by the side-by-side evaluation of frozen v1 and v2 ([report](benchmark/risk-model-v2-evaluation-v3.md)), so it is no longer a blind test set either. |
+| v4 | `data/synthetic/dataset_v4.json`, `data/benchmark/answer_key_v4.json` | `HENA_SYNTH_SEED_V4` (new, created after the v3 freeze `2ced18d`) | Same generator, new positions (4,417 tenders, fingerprint `f443d6c38969`), loaded only into a separate database for the evaluation; the app keeps v3. Answer key read **once**, by the side-by-side evaluation of frozen v1, v2 and v3 ([report](benchmark/risk-model-v3-evaluation-v4.md)), so it is spent too: the next test set is **v5**. |
 
 v2 uses a **new** secret seed, so all anomaly positions in v2 were unknown, including those
 of the six old types, until the v1 replication read the key ([report](benchmark/risk-model-v1-replication-v2.md)).
 **The final risk model v2 must be evaluated on a fresh v3 test set:** freeze v2 first,
-then generate v3 with a new secret seed created at that freeze, then evaluate once. `generate(seed, ownership=False)` / `--no-ownership` reproduces the v1
+then generate v3 with a new secret seed created at that freeze, then evaluate once. That was done on 29.11.2026, and risk model v3 went through the same order on v4 on
+07.12.2026. `generate(seed, ownership=False)` / `--no-ownership` reproduces the v1
 generator exactly. Ownership uses its own random stream derived from the seed, so with
 the same seed the tenders, bids and other anomalies are identical with or without it,
 except for the cover bids that fake competition adds (tested in

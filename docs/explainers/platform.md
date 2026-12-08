@@ -51,7 +51,7 @@ charts, Profile, ExplainPanel), `lib/platform.ts`.
    the subsector; v2: within the subsector), so the levels are bands of that ranking
    (`levels.py`):
 
-   | Level | Score | Share of the subsector |
+   | Level | Score | Share of the ranking (v3: the whole list; v2: the subsector) |
    |---|---|---|
    | i lartë | ≥ 90 | top 10%, the operating point of every benchmark report |
    | i mesëm | 70–89.9 | the next 20% |
@@ -59,15 +59,15 @@ charts, Profile, ExplainPanel), `lib/platform.ts`.
 
    They are a display choice. They change no score and were chosen without looking at
    any answer key. The tender page shows the level first, with the number smaller.
-3. **Search** (`search.py`). One query joins the tender, institution, winner and the v2
-   score, then adds each filter:
+3. **Search** (`search.py`). One query joins the tender, institution, winner and the
+   score of the model in use (v3 unless the switch says v2), then adds each filter:
    - **Date range**: on `announced_on`.
    - **Subsector**: the rules' subsector, the one the score is ranked in.
    - **Risk level**: one or more bands.
    - **Institution / winner**: by id.
    - **Value range**: on the winning bid, else the fondi limit.
    - **Free text**: on title, key or reference.
-   - **Indicators**: a tender stays only if **every** selected indicator fired in the v2 run
+   - **Indicators**: a tender stays only if **every** selected indicator fired in that model's run
      (AND, one `IN (…)` subquery per indicator). "Fired" means `red_flags.triggered`: strength above 0 for the graded ones.
    - **Sort**: by score (default, highest first), date or value; the tender key breaks ties.
    - **Model** (`model=v3|v2`, default: the app's model, v3 when stored): which stored
@@ -128,8 +128,9 @@ table `tender_labels` and never to the model's tables ([feedback.md](feedback.md
 
 ## Tests
 
-- `backend/tests/test_platform.py` (16 tests). Runs the real graph and the frozen v2 on a
-  small synthetic dataset (public test seed) and checks:
+- `backend/tests/test_platform.py` (19 tests). Runs the real graph and the frozen v2 on a
+  small synthetic dataset (public test seed), adds a v3 run where a test needs it, and
+  checks:
   - login is required everywhere
   - the level bands
   - sorting and pages
@@ -141,7 +142,10 @@ table `tender_labels` and never to the model's tables ([feedback.md](feedback.md
   - company totals against the search
   - the leaderboard order and the institution page
   - the dashboard sums
+  - the bid ratio is sent unrounded
   - v2 still shown after a v1 run
+  - v3 becomes the app's model once stored, the search can switch back to v2, and v3's
+    rotation evidence describes the whole group
   - read-only
 - `frontend/src/lib/platform.test.ts`: URL ↔ API parameters, export link, active-filter
   count, axis ticks, filled years.
@@ -314,8 +318,8 @@ won, by winning bid; by count if no values), applied to one year. The biggest su
 can be a different company each year. A test checks that all years pooled give exactly
 the graph's stored `top1_share`.
 
-**Read-only.** Everything is computed on request from the tenders, the stored v2 scores
-and the winning bids: two grouped queries for all institutions, then the rule in Python.
+**Read-only.** Everything is computed on request from the tenders, the stored scores of
+the app's model (v3) and the winning bids: two grouped queries for all institutions, then the rule in Python.
 Nothing is stored. `app/risk/`, `app/graph/`, `benchmark/` and the data are untouched.
 No answer key is read.
 
@@ -506,8 +510,9 @@ The classes are in the "Motion" block of `index.css`, and the hooks are in
 
 ## Limitations (say these before someone else does)
 
-1. **Levels are relative.** Because the score is a percentile, about 10% of every
-   subsector is "i lartë" by construction, even in a clean dataset. The level means
+1. **Levels are relative.** Because the score is a percentile, about 10% of the tenders
+   are "i lartë" by construction (v3: of the whole list; v2: of every subsector), even in
+   a clean dataset. The level means
    "riskier than its peers". It doesn't mean "risky" in absolute terms.
 2. **The average score of an institution or company is a rough summary.** It mixes
    subsectors (each ranked separately), and with few tenders it is unstable. That's why the
@@ -558,7 +563,7 @@ obviously synthetic keys (SIN-T-…, NIPT SIN…). Cells are escaped so a spread
 run them as formulas.
 
 **4. "How do you know the platform doesn't change the model's results?"**
-It only reads. The frozen v2 and the graph code are untouched (the diff touches neither
+It only reads. The frozen models (v1, v2, v3) and the graph code are untouched (the diff touches neither
 `app/risk/` nor `app/graph/`), and a test calls every new endpoint and checks the model
 tables are unchanged. The version shown on every page is the stored one, and a later v1
 run doesn't replace it.
