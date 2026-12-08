@@ -149,6 +149,11 @@ describe("tender page", () => {
     expect(screen.queryByText(/99,8%/)).not.toBeInTheDocument();
   });
 
+  it("says what the level is relative to: the whole list for v3, the subsector for v2", async () => {
+    setup({ ...detail, model: "v3" } as typeof detail);
+    expect(await screen.findByText(/Ndër 10% më të rrezikshmit të të gjithë tenderëve/)).toBeInTheDocument();
+  });
+
   it("offers the dossier as a PDF made on the server, without fetching it first", async () => {
     const calls = setup();
     const link = await screen.findByRole("link", { name: "Shkarko dosjen (PDF)" });

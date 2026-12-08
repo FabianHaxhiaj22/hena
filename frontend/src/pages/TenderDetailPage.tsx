@@ -99,7 +99,17 @@ function Verdict({ d, labelling }: { d: TenderDetail; labelling: boolean }) {
         <RiskLevel level={r.level} score={r.score} size="lg" />
       </div>
       <p className="mt-3 text-base">
-        {share} të <Term t="nënsektori">nënsektorit</Term> «{d.subsector.rules?.name ?? MISSING}».
+        {d.model === "v3" ? (
+          // v3 ranks half among all tenders and half within the subsector, as one list.
+          <>
+            {share} të të gjithë tenderëve, krahasuar edhe brenda{" "}
+            <Term t="nënsektori">nënsektorit</Term> «{d.subsector.rules?.name ?? MISSING}».
+          </>
+        ) : (
+          <>
+            {share} të <Term t="nënsektori">nënsektorit</Term> «{d.subsector.rules?.name ?? MISSING}».
+          </>
+        )}
       </p>
       <p className="mt-1 text-sm text-muted">
         <Term t="rezultati">Rezultati</Term> {formatNumber(r.score, 0)} nga 100 · {d.disclaimer}
