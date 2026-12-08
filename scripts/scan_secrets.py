@@ -9,8 +9,11 @@ Blocks email addresses, API keys/tokens, private keys, hard-coded passwords and
   python scripts/scan_secrets.py --commits A..B    # pre-push: identities + messages
 
 The only email addresses allowed are GitHub noreply addresses
-(<id>+<user>@users.noreply.github.com) and GitHub's web-merge noreply address in
-commit metadata. Matches are printed redacted, never in full.
+(<id>+<user>@users.noreply.github.com). Commit metadata (author, committer, message)
+may also carry exactly three GitHub identities, matched in full: the web-merge noreply
+address, and Dependabot's author and Signed-off-by addresses. No other bot or address is
+allowed, and in files all three are blocked like any other address. Matches are printed
+redacted, never in full.
 
 Fake passwords used by tests are allowed only in test files (tests/, *.test.ts[x]);
 email and key patterns apply everywhere.
@@ -24,12 +27,22 @@ import subprocess
 import sys
 from dataclasses import dataclass
 
-EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+# The local part admits [ and ] so bot addresses ("...[bot]@...") are found, not skipped.
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\[\]-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 ALLOWED_EMAIL_RE = re.compile(r"^[0-9]+\+[A-Za-z0-9-]+@users\.noreply\.github\.com$", re.I)
 # Allowed only in commit metadata (author/committer/trailers), never in files.
 # (Assembled at runtime so this file itself contains no email address.)
-# Only GitHub's own web-merge identity; AI-assistant co-author trailers are rejected.
-ALLOWED_COMMIT_EMAILS = {"noreply" + "@" + "github.com"}
+# Exactly these, matched in full. AI-assistant co-author trailers and other bots are rejected.
+ALLOWED_COMMIT_EMAILS = {
+    "noreply" + "@" + "github.com",  # GitHub web merges (committer)
+    "49699333+dependabot[bot]" + "@" + "users.noreply.github.com",  # Dependabot (author)
+    "support" + "@" + "github.com",  # Dependabot's Signed-off-by trailer
+}
+
+
+def commit_email_allowed(email: str) -> bool:
+    """A personal GitHub noreply address, or exactly one of ALLOWED_COMMIT_EMAILS."""
+    return bool(ALLOWED_EMAIL_RE.match(email)) or email.lower() in ALLOWED_COMMIT_EMAILS
 
 SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("private key", re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY")),
@@ -155,17 +168,22 @@ def scan_commits(rev_range: str) -> list[Finding]:
     log = git("log", "--format=%H%x00%ae%x00%ce%x00%B%x1e", *rev_range.split())
     for entry in filter(None, (e.strip() for e in log.split("\x1e"))):
         sha, author, committer, body = entry.split("\x00", 3)
-        short = sha[:8]
-        for role, email in (("author", author), ("committer", committer)):
-            if not (ALLOWED_EMAIL_RE.match(email) or email.lower() in ALLOWED_COMMIT_EMAILS):
-                findings.append(Finding(f"commit {short}", f"{role} email", redact(email)))
-        for m in EMAIL_RE.finditer(body):
-            e = m.group(0)
-            if not (ALLOWED_EMAIL_RE.match(e) or e.lower() in ALLOWED_COMMIT_EMAILS):
-                findings.append(Finding(f"commit {short} message", "email address", redact(e)))
-        for name, pat in SECRET_PATTERNS:
-            for m in pat.finditer(body):
-                findings.append(Finding(f"commit {short} message", name, redact(m.group(0))))
+        findings += check_commit(sha[:8], author, committer, body)
+    return findings
+
+
+def check_commit(short: str, author: str, committer: str, body: str) -> list[Finding]:
+    """The identities and the message of one commit."""
+    findings: list[Finding] = []
+    for role, email in (("author", author), ("committer", committer)):
+        if not commit_email_allowed(email):
+            findings.append(Finding(f"commit {short}", f"{role} email", redact(email)))
+    for m in EMAIL_RE.finditer(body):
+        if not commit_email_allowed(m.group(0)):
+            findings.append(Finding(f"commit {short} message", "email address", redact(m.group(0))))
+    for name, pat in SECRET_PATTERNS:
+        for m in pat.finditer(body):
+            findings.append(Finding(f"commit {short} message", name, redact(m.group(0))))
     return findings
 
 
