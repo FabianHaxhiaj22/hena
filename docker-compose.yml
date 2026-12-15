@@ -78,7 +78,7 @@ services:
   # Explained in docs/explainers/monitoring.md. Configs live in monitoring/.
 
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -95,7 +95,7 @@ services:
       retries: 10
 
   grafana:
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0
     environment:
       # Admin login from .env (applied when Grafana's database is first created).
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
